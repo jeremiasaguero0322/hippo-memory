@@ -309,11 +309,22 @@ class Hippo:
     # Auth keys
     # -------------------------------------------------------------------
 
-    async def auth_create(self, *, label: str | None = None) -> AuthCreated:
-        """POST /v1/auth/keys. Mint a new API key; plaintext lands ONCE in response."""
+    async def auth_create(
+        self,
+        *,
+        label: str | None = None,
+        role: Literal["admin", "member"] | None = None,
+    ) -> AuthCreated:
+        """POST /v1/auth/keys. Mint a new API key; plaintext lands ONCE in response.
+
+        ``role`` (v1.12.3+): 'admin' | 'member'. Defaults to 'admin' server-side.
+        Member keys are 403-blocked from admin-gated routes (e.g. ``/v1/sleep``).
+        """
         body: dict[str, Any] = {}
         if label is not None:
             body["label"] = label
+        if role is not None:
+            body["role"] = role
         data = await self._request("POST", "/v1/auth/keys", json=body)
         return AuthCreated.model_validate(data)
 
