@@ -3,7 +3,7 @@
 **Status:** Draft v2.1 (R2 PASS score 8 — 1 must-fix + 4 LOW polish folded inline)
 **Episode:** 01KSGB90ZC21XYTBGRASHDGFA3
 **Branch:** feat-dag-e3-rebuild-summaries (off feat-dag-e2-dirty-propagation; stacked PR — do NOT --delete-branch E2 on merge or this auto-closes)
-**Owner:** Claude (Keith review)
+**Owner:** Claude (Jeremias review)
 
 ## Discover refinement (hoisted per "Discover IS a scope-decision stage" memory)
 
@@ -63,13 +63,17 @@ export function loadAllDirtySummaries(hippoRoot: string): MemoryEntry[] {
   initStore(hippoRoot);
   const db = openHippoDb(hippoRoot);
   try {
-    const rows = db.prepare(`
+    const rows = db
+      .prepare(
+        `
       SELECT ${MEMORY_SELECT_COLUMNS}
         FROM memories
        WHERE summary_dirty = 1
          AND kind != 'archived'
        ORDER BY latest_at DESC NULLS LAST, id ASC
-    `).all() as MemoryRow[];
+    `,
+      )
+      .all() as MemoryRow[];
     return rows.map(rowToEntry);
   } finally {
     closeHippoDb(db);
@@ -94,18 +98,22 @@ export function loadChildrenOfSummary(
   summaryId: string,
   tenantId: string,
 ): MemoryEntry[] {
-  assertTenantId('loadChildrenOfSummary', tenantId);
+  assertTenantId("loadChildrenOfSummary", tenantId);
   initStore(hippoRoot);
   const db = openHippoDb(hippoRoot);
   try {
-    const rows = db.prepare(`
+    const rows = db
+      .prepare(
+        `
       SELECT ${MEMORY_SELECT_COLUMNS}
         FROM memories
        WHERE dag_parent_id = ?
          AND tenant_id = ?
          AND kind != 'archived'
        ORDER BY created ASC
-    `).all(summaryId, tenantId) as MemoryRow[];
+    `,
+      )
+      .all(summaryId, tenantId) as MemoryRow[];
     return rows.map(rowToEntry);
   } finally {
     closeHippoDb(db);
@@ -127,11 +135,11 @@ Lives in store.ts (R1 fix) where audit + syncFtsRow + assertTenantId are in scop
  * Returns true on actual rebuild (changes > 0), false on race-loss / unknown id.
  */
 export interface RebuildPatch {
-  content: string;            // new content for normal rebuild; summary.content for zero-child
+  content: string; // new content for normal rebuild; summary.content for zero-child
   descendant_count: number;
   earliest_at: string | null;
   latest_at: string | null;
-  bumpRebuildCount: boolean;  // true on normal rebuild; false on zero-child
+  bumpRebuildCount: boolean; // true on normal rebuild; false on zero-child
   zeroChildren: boolean;
   actor: string;
 }
@@ -141,11 +149,11 @@ export function applyRebuildResult(
   summary: MemoryEntry,
   patch: RebuildPatch,
 ): boolean {
-  assertTenantId('applyRebuildResult', summary.tenantId);
+  assertTenantId("applyRebuildResult", summary.tenantId);
   initStore(hippoRoot);
   const db = openHippoDb(hippoRoot);
   try {
-    db.exec('SAVEPOINT rebuild_summary');
+    db.exec("SAVEPOINT rebuild_summary");
     try {
       const nowIso = new Date().toISOString();
       // ONE prepared statement per branch. Test #8 inspects this SQL string.
@@ -175,22 +183,26 @@ export function applyRebuildResult(
               AND kind != 'archived'`;
 
       const result = patch.bumpRebuildCount
-        ? db.prepare(sql).run(
-            patch.content,
-            patch.descendant_count,
-            patch.earliest_at,
-            patch.latest_at,
-            nowIso,
-            summary.id,
-            summary.tenantId,
-          )
-        : db.prepare(sql).run(
-            patch.descendant_count,
-            patch.earliest_at,
-            patch.latest_at,
-            summary.id,
-            summary.tenantId,
-          );
+        ? db
+            .prepare(sql)
+            .run(
+              patch.content,
+              patch.descendant_count,
+              patch.earliest_at,
+              patch.latest_at,
+              nowIso,
+              summary.id,
+              summary.tenantId,
+            )
+        : db
+            .prepare(sql)
+            .run(
+              patch.descendant_count,
+              patch.earliest_at,
+              patch.latest_at,
+              summary.id,
+              summary.tenantId,
+            );
 
       const changed = (result.changes ?? 0) > 0;
 
@@ -207,7 +219,9 @@ export function applyRebuildResult(
           earliest_at: patch.earliest_at,
           latest_at: patch.latest_at,
           summary_dirty: 0,
-          last_rebuilt_at: patch.bumpRebuildCount ? nowIso : summary.last_rebuilt_at,
+          last_rebuilt_at: patch.bumpRebuildCount
+            ? nowIso
+            : summary.last_rebuilt_at,
           rebuild_count: patch.bumpRebuildCount
             ? (summary.rebuild_count ?? 0) + 1
             : summary.rebuild_count,
@@ -216,11 +230,11 @@ export function applyRebuildResult(
 
         audit(
           db,
-          'summary_rebuilt',
+          "summary_rebuilt",
           summary.id,
           {
             dag_level: 2,
-            source: 'E3-rebuild',
+            source: "E3-rebuild",
             zero_children: patch.zeroChildren,
             descendant_count: patch.descendant_count,
           },
@@ -229,12 +243,12 @@ export function applyRebuildResult(
         );
       }
 
-      db.exec('RELEASE SAVEPOINT rebuild_summary');
+      db.exec("RELEASE SAVEPOINT rebuild_summary");
       return changed;
     } catch (e) {
       try {
-        db.exec('ROLLBACK TO SAVEPOINT rebuild_summary');
-        db.exec('RELEASE SAVEPOINT rebuild_summary');
+        db.exec("ROLLBACK TO SAVEPOINT rebuild_summary");
+        db.exec("RELEASE SAVEPOINT rebuild_summary");
       } catch {}
       throw e;
     }
@@ -265,13 +279,15 @@ export function clearSummaryDirtyAfterBuild(
   hippoRoot: string,
   summaryId: string,
   tenantId: string,
-  actor: string = 'cli',
+  actor: string = "cli",
 ): void {
-  assertTenantId('clearSummaryDirtyAfterBuild', tenantId);
+  assertTenantId("clearSummaryDirtyAfterBuild", tenantId);
   initStore(hippoRoot);
   const db = openHippoDb(hippoRoot);
   try {
-    const result = db.prepare(`
+    const result = db
+      .prepare(
+        `
       UPDATE memories
          SET summary_dirty = 0
        WHERE id = ?
@@ -279,9 +295,18 @@ export function clearSummaryDirtyAfterBuild(
          AND dag_level = 2
          AND summary_dirty = 1
          AND kind != 'archived'
-    `).run(summaryId, tenantId);
+    `,
+      )
+      .run(summaryId, tenantId);
     if ((result.changes ?? 0) > 0) {
-      audit(db, 'summary_marked_clean', summaryId, { dag_level: 2, source: 'buildDag-clean' }, actor, tenantId);
+      audit(
+        db,
+        "summary_marked_clean",
+        summaryId,
+        { dag_level: 2, source: "buildDag-clean" },
+        actor,
+        tenantId,
+      );
     }
   } finally {
     closeHippoDb(db);
@@ -294,14 +319,18 @@ export function clearSummaryDirtyAfterBuild(
 Thin orchestrator. Loads queue via store.ts, iterates per-summary with try/catch isolation, calls LLM via generateDagSummary, applies via applyRebuildResult.
 
 ```typescript
-import { loadAllDirtySummaries, loadChildrenOfSummary, applyRebuildResult } from './store.js';
+import {
+  loadAllDirtySummaries,
+  loadChildrenOfSummary,
+  applyRebuildResult,
+} from "./store.js";
 
 export interface DagRebuildResult {
-  attempted: number;            // summaries we tried (≤ cap)
-  rebuilt: number;              // successful regenerations
-  zeroChildSkipped: number;     // dirty-cleared without LLM
-  failed: number;               // LLM null, fetch error, or applyRebuildResult throw
-  capped: boolean;              // queue had more than cap entries
+  attempted: number; // summaries we tried (≤ cap)
+  rebuilt: number; // successful regenerations
+  zeroChildSkipped: number; // dirty-cleared without LLM
+  failed: number; // LLM null, fetch error, or applyRebuildResult throw
+  capped: boolean; // queue had more than cap entries
 }
 
 export async function rebuildDirtySummaries(
@@ -323,7 +352,11 @@ export async function rebuildDirtySummaries(
 
   for (const summary of queue) {
     try {
-      const children = loadChildrenOfSummary(hippoRoot, summary.id, summary.tenantId);
+      const children = loadChildrenOfSummary(
+        hippoRoot,
+        summary.id,
+        summary.tenantId,
+      );
 
       if (children.length === 0) {
         // Zero-child case: no LLM call, no rebuild_count bump, clear dirty + zero counts.
@@ -334,7 +367,7 @@ export async function rebuildDirtySummaries(
           latest_at: null,
           bumpRebuildCount: false,
           zeroChildren: true,
-          actor: 'sleep',
+          actor: "sleep",
         });
         if (changed) result.zeroChildSkipped++;
         // changed=false → race lost or row vanished; silently skip
@@ -343,11 +376,12 @@ export async function rebuildDirtySummaries(
 
       // Derive label from summary's existing entity tags (mirrors dag.ts clusterFacts)
       const entityTags = summary.tags.filter(
-        (t) => t.startsWith('speaker:') || t.startsWith('topic:'),
+        (t) => t.startsWith("speaker:") || t.startsWith("topic:"),
       );
-      const label = entityTags.length > 0
-        ? entityTags.map((t) => t.split(':')[1]).join(': ')
-        : summary.content.slice(0, 40);
+      const label =
+        entityTags.length > 0
+          ? entityTags.map((t) => t.split(":")[1]).join(": ")
+          : summary.content.slice(0, 40);
 
       const newContent = await generateDagSummary(
         label,
@@ -369,7 +403,7 @@ export async function rebuildDirtySummaries(
         latest_at: childCreatedAts[childCreatedAts.length - 1],
         bumpRebuildCount: true,
         zeroChildren: false,
-        actor: 'sleep',
+        actor: "sleep",
       });
       if (changed) result.rebuilt++;
       // changed=false → race lost; not a failure, not a success, silently skip
@@ -389,22 +423,27 @@ export async function rebuildDirtySummaries(
 R1 HIGH #2 fix. Add ONE LINE after the child-link loop (current L156):
 
 ```typescript
-import { clearSummaryDirtyAfterBuild } from './store.js';  // top-of-file
+import { clearSummaryDirtyAfterBuild } from "./store.js"; // top-of-file
 
 // Inside buildDag, replace L149-156 with:
-    writeEntry(hippoRoot, summaryEntry);
-    result.summariesCreated++;
+writeEntry(hippoRoot, summaryEntry);
+result.summariesCreated++;
 
-    for (const member of cluster.members) {
-      const updated: MemoryEntry = { ...member, dag_parent_id: summaryEntry.id };
-      writeEntry(hippoRoot, updated);
-      result.factsLinked++;
-    }
-    // v0.30 / E3 — cancel the cascade of dirty-marks fired by member
-    // writeEntry calls (E2 hook on writeEntryDbOnly). The summary we just
-    // built IS fresh, no rebuild needed. Without this, E3 in the SAME
-    // sleep cycle would re-rebuild every new summary (2x LLM cost).
-    clearSummaryDirtyAfterBuild(hippoRoot, summaryEntry.id, summaryEntry.tenantId, 'buildDag');
+for (const member of cluster.members) {
+  const updated: MemoryEntry = { ...member, dag_parent_id: summaryEntry.id };
+  writeEntry(hippoRoot, updated);
+  result.factsLinked++;
+}
+// v0.30 / E3 — cancel the cascade of dirty-marks fired by member
+// writeEntry calls (E2 hook on writeEntryDbOnly). The summary we just
+// built IS fresh, no rebuild needed. Without this, E3 in the SAME
+// sleep cycle would re-rebuild every new summary (2x LLM cost).
+clearSummaryDirtyAfterBuild(
+  hippoRoot,
+  summaryEntry.id,
+  summaryEntry.tenantId,
+  "buildDag",
+);
 ```
 
 ### S7 — `consolidate.ts` wiring
@@ -433,13 +472,12 @@ Phase wiring at L312 (right after buildDag block):
 // -------------------------------------------------------------------------
 if (apiKey && !dryRun) {
   try {
-    const { rebuildDirtySummaries } = await import('./dag.js');
-    const rawCap = parseInt(process.env.HIPPO_DAG_REBUILD_CAP ?? '20', 10);
+    const { rebuildDirtySummaries } = await import("./dag.js");
+    const rawCap = parseInt(process.env.HIPPO_DAG_REBUILD_CAP ?? "20", 10);
     // R1 MED #9 must-fix — hard ceiling 1000 so misconfigured env can't
     // burn unbounded LLM cost.
-    const cap = Number.isFinite(rawCap) && rawCap > 0
-      ? Math.min(rawCap, 1000)
-      : 20;
+    const cap =
+      Number.isFinite(rawCap) && rawCap > 0 ? Math.min(rawCap, 1000) : 20;
     const rebuildResult = await rebuildDirtySummaries(hippoRoot, {
       apiKey,
       model: config.extraction.model,
@@ -449,13 +487,20 @@ if (apiKey && !dryRun) {
     result.summariesRebuildFailed = rebuildResult.failed;
     result.summariesZeroChildSkipped = rebuildResult.zeroChildSkipped;
     result.summariesRebuildCapped = rebuildResult.capped;
-    if (rebuildResult.rebuilt > 0 || rebuildResult.zeroChildSkipped > 0 || rebuildResult.failed > 0) {
+    if (
+      rebuildResult.rebuilt > 0 ||
+      rebuildResult.zeroChildSkipped > 0 ||
+      rebuildResult.failed > 0
+    ) {
       const parts: string[] = [];
-      if (rebuildResult.rebuilt > 0) parts.push(`${rebuildResult.rebuilt} rebuilt`);
-      if (rebuildResult.zeroChildSkipped > 0) parts.push(`${rebuildResult.zeroChildSkipped} zero-child-skipped`);
-      if (rebuildResult.failed > 0) parts.push(`${rebuildResult.failed} failed`);
+      if (rebuildResult.rebuilt > 0)
+        parts.push(`${rebuildResult.rebuilt} rebuilt`);
+      if (rebuildResult.zeroChildSkipped > 0)
+        parts.push(`${rebuildResult.zeroChildSkipped} zero-child-skipped`);
+      if (rebuildResult.failed > 0)
+        parts.push(`${rebuildResult.failed} failed`);
       if (rebuildResult.capped) parts.push(`CAPPED@${cap}`);
-      result.details.push(`  🌳 DAG rebuild: ${parts.join(', ')}`);
+      result.details.push(`  🌳 DAG rebuild: ${parts.join(", ")}`);
     }
   } catch {
     // Best-effort — same posture as buildDag block above.
@@ -483,6 +528,7 @@ if (apiKey && !dryRun) {
 ### S9 — Scope boundary
 
 NOT in E3:
+
 - Level-3 entity-profile summaries (E5)
 - Orphan-summary reaper (zero-child summaries linger; observed, not deleted)
 - Rebuild scheduling outside sleep cycle (manual `hippo rebuild` CLI — defer)
@@ -533,4 +579,4 @@ NOT in E3:
 
 Stacked PR off `feat-dag-e2-dirty-propagation`. PR #68 expected. Per gh-cascade memory: plain `gh pr merge 67 --rebase` on E2 merge (NO --delete-branch).
 
-No publish at end of E3 — bundled at end of E5 per Keith's "one bundled release v1.12.12" pick.
+No publish at end of E3 — bundled at end of E5 per Jeremias's "one bundled release v1.12.12" pick.

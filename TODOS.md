@@ -7,10 +7,12 @@ Cross-referenced from `ROADMAP-RESEARCH.md` §"Next 90 days". The full execution
 ### E2/E3 graph track — SHIPPED v1.16.0 → v1.22.0 (2026-06-03)
 
 The Company Brain object + graph layer shipped end-to-end:
+
 - **All eight E2 first-class objects done.** decision (v1.15.0), prediction (v1.13.0), incident / process / policy / skill / project_brief / customer_note (all v1.16.0). `handoff` is the one remaining (session-scoped today; full promotion ~3d).
 - **E3 graph layer.** extract + graph-on-consolidated guard + multi-hop `recall --hops` (v1.16.0); cross-object `references` edges (v1.17.0); **sleep enqueue-hook — graph auto-rebuilds during `hippo sleep`, no manual `graph extract`** (v1.19.0); observability + visualization (v1.20.0); graph-retrieval stream fused into RRF (v1.21.0, Track L1); entity/relation provenance anchored to the authoritative E2 object so an in-force object survives mirror decay/forget (v1.22.0, migration v38).
 
 **Next (post-v1.22.0 queue):**
+
 1. **Tenant-level graph-rebuild signal** (v1.22.0 follow-up). `graph_extraction_queue` is memory-keyed, so a whole-tenant re-derive (v38 cache drop on upgrade; mirrorless-object close) cannot be expressed — self-heals on the next memory-write, but a `graph_dirty_tenants` table / tenant-scoped queue entry makes it immediate. Coordinate with the v1.19.0 sleep-enqueue subsystem. See `docs/plans/2026-06-03-graph-e2-provenance.md`.
 2. **Recall-surfacing of source-object-anchored entities** (v1.22.0 follow-up). v1.22.0 keeps the object in the graph; recall does not yet preferentially surface it. Self-contained.
 3. **A7.2 — unify cli/api/mcp recall re-ranking pipelines** (v1.18.0 follow-up; ROADMAP-RESEARCH Deferred #4). Only `applyGoalStackBoost` is shared across the three surfaces today, so a recall ranks differently per surface. Hot-path refactor; needs its own plan + outside-voice.
@@ -48,7 +50,7 @@ All B-sized originally; bundle when needed.
 - [x] **Per-tenant `/v1/sleep` scoping decision** (A follow-up). DONE v1.12.0 sub-1 via option (a) admin-gate. Non-admin Bearer → 403. Loopback path unchanged (defaults to admin).
 - [x] **`audit_log` emission on sleep consolidation phases**. DONE-by-design v1.11.5 — option (a) chosen: one `'consolidate'` audit row per `api.sleep` invocation with phase counters in metadata (see `api.ts:2086-2100` finally block). v1.12.2 added DI-seam tests for the `partial:true` + `errorMessage` branch of this same row. Per-phase rows (option b) explicitly rejected for the 5× audit-log volume cost. Reproduce-checked 2026-05-24.
 - [x] **`api.recall` last-retrieval-ids parity with `cmdRecall`**. DONE-by-design v1.11.5 — option (b) chosen: document the divergence permanently. Locked in 3 places: (1) `api.ts:412-421` JSDoc, (2) `tests/api-recall-no-side-effects.test.ts` runtime contract, (3) `python/README.md` Limitations. Adding the side-effect would break SDK consumers who batch recall calls (each call would overwrite the previous `last_retrieval_ids`). Reproduce-checked 2026-05-24 (mid-episode abort; 4th roadmap-sync gap of the session).
-- [x] **CLI render snapshot tests** (`printContextMarkdown`, `renderSleepResult`). DONE-by-design v1.11.5 — `tests/cli-context-render-snapshot.test.ts` ships 12 cases against the renderer layer: 8 `printContextMarkdown` branches (markdown default + 3 framings + verified-only + empty + global-only + no-tags + many-tags) + 4 `renderSleepResult` branches (dry-run + full + minimal + audit-only). Determinism via `vi.useFakeTimers` + `afterAll(useRealTimers)` belt-and-braces. Snapshot file at `tests/__snapshots__/cli-context-render-snapshot.test.ts.snap` (109 lines). The originally-listed dispatch-level cases (pinnedOnly flag, json format, q='*' fallback, hybrid local/global mode) target `cmdContext`'s routing layer, not the renderer — separate task if revived (low priority — render layer is where byte-identical drift actually hides). Reproduce-checked 2026-05-24 (6th roadmap-sync gap of the v1.12.x sweep arc).
+- [x] **CLI render snapshot tests** (`printContextMarkdown`, `renderSleepResult`). DONE-by-design v1.11.5 — `tests/cli-context-render-snapshot.test.ts` ships 12 cases against the renderer layer: 8 `printContextMarkdown` branches (markdown default + 3 framings + verified-only + empty + global-only + no-tags + many-tags) + 4 `renderSleepResult` branches (dry-run + full + minimal + audit-only). Determinism via `vi.useFakeTimers` + `afterAll(useRealTimers)` belt-and-braces. Snapshot file at `tests/__snapshots__/cli-context-render-snapshot.test.ts.snap` (109 lines). The originally-listed dispatch-level cases (pinnedOnly flag, json format, q='\*' fallback, hybrid local/global mode) target `cmdContext`'s routing layer, not the renderer — separate task if revived (low priority — render layer is where byte-identical drift actually hides). Reproduce-checked 2026-05-24 (6th roadmap-sync gap of the v1.12.x sweep arc).
 
 ### ~~F9 hybrid retrieval~~ — DONE 2026-05-20 (PR #27)
 
@@ -59,6 +61,7 @@ See `docs/evals/2026-05-20-f9-hybrid-rrf-result.md`. Phase 1 oracle: best `turn_
 The 8-file background-pipelines slice shipped as v1.12.1 (A5 v2 sub-2 — `feat/v1.12.1-l9-tenant-scoping`). `tenantId?: string` plumbed as optional through `invalidateMatching`, `RefineOptions`, `deduplicateLesson`, `CaptureOptions`, `ImportOptions`, `autoShare` options bag. 6 host-wide reader sites (consolidate, embeddings×2, shared.ts×3) documented with L9 JSDoc as intentionally cross-tenant. 13-case test file `tests/l9-tenant-scoping.test.ts`. See CHANGELOG.md v1.12.1 entry. RECONCILED 2026-05-29: the residual unscoped readers (cli.ts/dashboard.ts/dedupe.ts/memory.ts) are deferred-by-design under single-tenant-per-process + loopback trust (host-wide reads are correct for operator/maintenance commands); the stale cross-tenant conflict-row cleanup is ALREADY handled by `replaceDetectedConflicts` (store.ts:2148, sameTenant()+crossTenant auto-resolve). Revisit the readers only when non-loopback multi-tenant serving lands.
 
 **Still deferred (not in the L9 brief):**
+
 - `cli.ts` / `dashboard.ts` unscoped reader sites — single-tenant-per-process trust holds until non-loopback serving lands.
 - `dedupe.ts` / `memory.ts` unscoped reader sites — separate audit pass.
 - `replaceDetectedConflicts` stale cross-tenant rows lingering `status='open'` — auto-resolve in the detector's resolve-stale loop so they self-heal.
@@ -95,7 +98,7 @@ Surfaced by independent-review-critic on PR #37 round 1 (returned FAIL on a cros
 
 - **`/v1/sleep` response shape leaks aggregate cross-tenant counts.** `SleepResult.deduped.crossDups` / `audit.errorsRemoved` / `audit.warningCount` / `ambient.totalMemories` etc. aggregate across ALL tenants in the hippoRoot. Today the loopback-only guard limits blast radius (only the host operator can read), but once non-loopback serving lands (TODOS "Episode A follow-ups" above), this response shape becomes a metadata leak path. Mitigation: scope api.sleep counters by ctx.tenantId before returning, OR redact aggregated counts to the caller's own tenant when non-admin.
 - **`GET /v1/context?q=` is not length-capped.** Breaks the 256-char-cap convention established by `scope`, `session_id`, and `fresh_tail_session_id` on the adjacent GET /v1/memories route. Node's 16KB URL header is the de-facto bound but the structural drift makes future audits harder. Add a 1024-char cap on `q` (queries can legitimately be longer than 256 but should still bound).
-- **`POST /v1/outcome` does not cap `ids.length`.** A caller could POST `{ids: [10000 ids], good: true}` (within the 1 MB body cap), spawning 10000 sequential `readEntry` + `writeEntry` + `appendAuditEvent` cycles in a single request. /v1/* rate limit is per-request, not per-id. Add a 1000-id cap (or similar) with a clear 400 error. Consistent with the adjacent routes' patterns; worth raising priority because /v1/outcome WRITES per id.
+- **`POST /v1/outcome` does not cap `ids.length`.** A caller could POST `{ids: [10000 ids], good: true}` (within the 1 MB body cap), spawning 10000 sequential `readEntry` + `writeEntry` + `appendAuditEvent` cycles in a single request. /v1/\* rate limit is per-request, not per-id. Add a 1000-id cap (or similar) with a clear 400 error. Consistent with the adjacent routes' patterns; worth raising priority because /v1/outcome WRITES per id.
 - **`/v1/context?q=foo` test gap.** Existing tests in server-context-route hit no-query default + pinned-only paths only. The hybrid-search path (`q` provided + hasGlobal) emits a 'recall' audit row per api.getContext; this emission is not asserted in any HTTP-level test. Add a test that seeds memories, calls `GET /v1/context?q=foo`, and asserts both the response shape and the `recall` audit_log row.
 - **`/v1/sleep` non-loopback 403 test gap.** The 3-line per-request guard is exercised on every request but the negative case (non-loopback origin -> 403) is hard to simulate with vitest+`serve(port:0)` which binds 127.0.0.1. Options: (a) extract the guard logic into a small helper + unit-test the helper directly; (b) once `HIPPO_BIND_ALL` (or similar) env knob exists, spawn serve with a non-loopback bind and assert 403 from a fake-IP socket.
 
@@ -109,8 +112,6 @@ Surfaced by independent-review-critic on PR #36 (`refactor/api-context-sleep-out
 - **Ambient block redundant DB load.** `cmdContext` calls `loadAllEntries` for the ambient summary after `api.getContext` already loaded the same entries internally. Pre-refactor was a single load. Optimisation: have `api.getContext` either return the loaded sets (extends ContextResult) or expose an `api.ambientFromEntries(entries)` helper so the CLI computes ambient from the same in-memory rows.
 - **Episode C consideration: `ContextResult.entries` exposes full `MemoryEntry`.** `cmdContext`'s json format projects to `{id, score, strength, tags, confidence, content, global}`. Python SDK consumers reading the api directly will receive the full MemoryEntry surface (including `superseded_by`, `embeddings`, `goal_associations`, etc.). Either add a sibling `ContextResultEntryProjected` variant for SDK ergonomics, or document `MemoryEntry` as the stable shape.
 - **`api.getContext` pinnedOnly hot-path optimisation (low priority).** pinnedOnly path runs every UserPromptSubmit and currently does `loadAllEntries(...).filter(e => e.pinned)`. A `loadPinnedEntries(hippoRoot, tenantId)` helper with a SQLite `WHERE pinned = 1` would short-circuit the full-scan + filter on stores with thousands of memories. Not a regression vs master; flagged for future indexing work.
-
-
 
 ## v1.7.3 — review-tail from v1.7.2 (SHIPPED 2026-05-07)
 
@@ -126,6 +127,7 @@ All four items closed in v1.7.3. See `docs/plans/2026-05-06-v1.7.3-review-tail.m
 Redesign direction confirmed: warm parchment Field Notes aesthetic with 3D Three.js memory map. Mockup at `mockups/hybrid-v4.html`.
 
 ### Design Decisions (locked)
+
 - Light theme: warm parchment #f4efe6, not dark mode
 - Plain language: "strength" not "magnitude", "retrievals" not "observations"
 - Typography: Georgia serif headers, Consolas mono for data
@@ -138,6 +140,7 @@ Redesign direction confirmed: warm parchment Field Notes aesthetic with 3D Three
 - Selected memory label highlighted in map
 
 ### Background Effects
+
 - Golden hour sky dome (shader-based gradient + procedural clouds)
 - Living terrain (undulating brain-fold surface)
 - Mycelium network (organic branching lines)
@@ -146,6 +149,7 @@ Redesign direction confirmed: warm parchment Field Notes aesthetic with 3D Three
 - Memory halos (BackSide glow spheres)
 
 ### TODO: Implement in actual UI
+
 - [ ] Port hybrid-v4 mockup design to `ui/src/` React codebase
 - [ ] Replace current dark Three.js scene with warm sky dome + terrain
 - [ ] Update all component styles to parchment theme (header, sidebar, tooltips, search)
@@ -157,6 +161,7 @@ Redesign direction confirmed: warm parchment Field Notes aesthetic with 3D Three
 - [ ] Test with real data from `hippo dashboard`
 
 ## v0.26 — Quality Audit (done)
+
 - [x] `hippo audit` CLI command — scans for junk memories
 - [x] `hippo audit --fix` — auto-removes error-severity issues
 - [x] Sleep hook — auto-removes junk during consolidation
@@ -164,6 +169,7 @@ Redesign direction confirmed: warm parchment Field Notes aesthetic with 3D Three
 - [x] Content validation — minimum 3 chars at createMemory()
 
 ## v0.26 — Product Layer (done, needs theme update)
+
 - [x] Project scope filtering (All / Global / per-project)
 - [x] Filter panel (layers, strength range, confidence, valence, tags, at-risk)
 - [x] Stats panel (health, at-risk, layer breakdown, conflicts)
@@ -173,6 +179,7 @@ Redesign direction confirmed: warm parchment Field Notes aesthetic with 3D Three
 - [x] Camera focus on list selection
 
 ## Future
+
 - [ ] Search within 3D map (highlight matching nodes)
 - [ ] Timeline view — memory creation/retrieval over time
 - [ ] Health dashboard — decay forecasts, consolidation stats
@@ -204,44 +211,44 @@ by post-review fixes 2db5017..38339f4). Each item belongs in **A5 v2**
 (full multi-tenant) or **A6** (Postgres backend).
 
 - [ ] **M2 — `auth create` and `auth list` are unauthenticated and unaudited.**
-  Local FS access to the SQLite file is sufficient to mint or enumerate keys.
-  Acceptable for stub auth (single-tenant, single-machine deployment), but the
-  full A5 multi-tenant story needs a real authn boundary (operator API key
-  or admin session) plus audit events on `auth_create` / `auth_list`.
+      Local FS access to the SQLite file is sufficient to mint or enumerate keys.
+      Acceptable for stub auth (single-tenant, single-machine deployment), but the
+      full A5 multi-tenant story needs a real authn boundary (operator API key
+      or admin session) plus audit events on `auth_create` / `auth_list`.
 
 - [x] **M6 — Audit log unbounded growth.** SHIPPED v1.12.9 — `hippo audit prune --older-than <Nd> [--dry-run] [--tenant <t>] [--json]`. Per-tenant by default (matches audit CLI conventions). Emits an `audit_prune` event with metadata `{cutoff, count, dryRun, olderThanDays}` after each prune so the maintenance op is itself recorded in the audit trail (regulatory floor friendly). `src/audit-prune.ts` with 23 unit + 8 CLI tests. Daily cron deferred — operators can wrap the CLI in cron/systemd/scheduler of their choice.
 
 - [ ] **M7 — `validateApiKey` timing on unknown key_id.** Constant-time scrypt
-  comparison only fires when the row exists; an unknown `key_id` short-circuits
-  before any hashing. Acceptable for the stub: the 24-char base32 keyspace is
-  ~5e36, so timing-side enumeration is not a realistic threat. Document in
-  `MEMORY_ENVELOPE.md` and revisit when keys are tenant-routed.
+      comparison only fires when the row exists; an unknown `key_id` short-circuits
+      before any hashing. Acceptable for the stub: the 24-char base32 keyspace is
+      ~5e36, so timing-side enumeration is not a realistic threat. Document in
+      `MEMORY_ENVELOPE.md` and revisit when keys are tenant-routed.
 
 - [ ] **L2 — `promote` emits both `remember` and `promote` on global root.**
-  Intentional: `writeEntry` always emits `remember` (the underlying upsert),
-  and `cmdPromote` adds a `promote` event so the user-facing intent is visible.
-  Side effect: `remember` event count overstates net new content by exactly the
-  promotion count. Document in CHANGELOG when surfacing audit metrics.
+      Intentional: `writeEntry` always emits `remember` (the underlying upsert),
+      and `cmdPromote` adds a `promote` event so the user-facing intent is visible.
+      Side effect: `remember` event count overstates net new content by exactly the
+      promotion count. Document in CHANGELOG when surfacing audit metrics.
 
 - [ ] **L8 — `serializeEntry` omits `tenant_id` from frontmatter when value is
-  `'default'`.** Manual markdown edits with an explicit `tenant_id:` line are
-  honored on `rebuildIndex`. Side effect: hand-rolled markdown without the
-  field defaults to `'default'` regardless of `HIPPO_TENANT`. Acceptable for
-  single-tenant stub; revisit when tenants ship.
+      `'default'`.** Manual markdown edits with an explicit `tenant_id:` line are
+      honored on `rebuildIndex`. Side effect: hand-rolled markdown without the
+      field defaults to `'default'` regardless of `HIPPO_TENANT`. Acceptable for
+      single-tenant stub; revisit when tenants ship.
 
 - [ ] **L9 — Background pipelines bypass tenant filter.** `consolidate.ts`,
-  `embeddings.ts`, `invalidation.ts`, `refine-llm.ts`, `autolearn.ts`,
-  `capture.ts`, `importers.ts`, and `shared.ts` (autoShare,
-  syncGlobalToLocal, listPeers) all call `loadAllEntries(root)` with no
-  tenant filter. Consistent with the v0.35.0 "single tenant per deployment"
-  stub model, but a multi-tenant deployment running `hippo sleep` would
-  decay/merge/dedupe across tenants. Cross-tenant isolation must be threaded
-  through every background pass before flipping the deployment model. Track
-  with the same v2 audit as M2. (Dependent site: `refine-llm.ts:151`'s
-  per-parent `readEntry` was deferred from the v1.11.0 tenant-isolation
-  residue episode (01KS8W156) because half-scoping it without first scoping
-  the upstream `loadAllEntries(hippoRoot)` on line 130 would silently drop
-  parent text; lands together with this L9 work.)
+      `embeddings.ts`, `invalidation.ts`, `refine-llm.ts`, `autolearn.ts`,
+      `capture.ts`, `importers.ts`, and `shared.ts` (autoShare,
+      syncGlobalToLocal, listPeers) all call `loadAllEntries(root)` with no
+      tenant filter. Consistent with the v0.35.0 "single tenant per deployment"
+      stub model, but a multi-tenant deployment running `hippo sleep` would
+      decay/merge/dedupe across tenants. Cross-tenant isolation must be threaded
+      through every background pass before flipping the deployment model. Track
+      with the same v2 audit as M2. (Dependent site: `refine-llm.ts:151`'s
+      per-parent `readEntry` was deferred from the v1.11.0 tenant-isolation
+      residue episode (01KS8W156) because half-scoping it without first scoping
+      the upstream `loadAllEntries(hippoRoot)` on line 130 would silently drop
+      parent text; lands together with this L9 work.)
 
 ---
 
@@ -250,109 +257,109 @@ by post-review fixes 2db5017..38339f4). Each item belongs in **A5 v2**
 From the B3 dlPFC ship (v0.38.0). 3 of 5 items closed in v1.7.4 (2026-05-07); contract+harness for the 4th closed in v1.7.5 (2026-05-07) but the eval was inconclusive. v1.7.6 (2026-05-09) tested the budget-reduction workload knob and confirmed it is not discriminating. 1 item remains for v1.8.0 (vlPFC) plus a v1.7.7 followup for the next workload knob.
 
 - [x] **B3 follow-up: sequential-learning adapter contract.** Shipped v1.7.5.
-  `pushGoal`/`completeGoal` hooks on `interface.mjs`; `hippo.mjs` implements
-  both with `HIPPO_HOME`/`XDG_DATA_HOME` isolation; tag-fix on memory store
-  (`[task.trapCategory, ...category.tags, 'error']`); multi-seed harness
-  (`--seed`, `--n-seeds`, `--eval-strict`); `aggregate.mjs` with paired
-  permutation CI. The mechanism is now exercisable on the public benchmark.
+      `pushGoal`/`completeGoal` hooks on `interface.mjs`; `hippo.mjs` implements
+      both with `HIPPO_HOME`/`XDG_DATA_HOME` isolation; tag-fix on memory store
+      (`[task.trapCategory, ...category.tags, 'error']`); multi-seed harness
+      (`--seed`, `--n-seeds`, `--eval-strict`); `aggregate.mjs` with paired
+      permutation CI. The mechanism is now exercisable on the public benchmark.
 
 - [x] **B3 follow-up: budget-reduction workload knob (v1.7.6 calibration).**
-  Shipped v1.7.6. `--budget` plumbed through `run.mjs` → `adapter.recall(query, budget)`;
-  `calibrate.mjs` with mechanical `selectBStar` rule. Calibration sweep
-  (5 budgets × 10 seeds) confirmed budget reduction does NOT produce a
-  discriminating workload — `phases.late = 0.0` on every run. B* = NULL.
-  Hypothesis still untested. Bug-fix on starvation guard (read non-existent
-  JSON field) shipped alongside. See `docs/evals/2026-05-09-v1.7.6-calibration-result.md`.
+      Shipped v1.7.6. `--budget` plumbed through `run.mjs` → `adapter.recall(query, budget)`;
+      `calibrate.mjs` with mechanical `selectBStar` rule. Calibration sweep
+      (5 budgets × 10 seeds) confirmed budget reduction does NOT produce a
+      discriminating workload — `phases.late = 0.0` on every run. B\* = NULL.
+      Hypothesis still untested. Bug-fix on starvation guard (read non-existent
+      JSON field) shipped alongside. See `docs/evals/2026-05-09-v1.7.6-calibration-result.md`.
 
 - [x] **B3 follow-up: −10pp goal-stack lift magnitude RETRACTED v1.7.9.**
-  Cumulative evidence across three pre-registered workload variants:
-  v1.7.5 SANITY_FAIL on full-late (last 7), v1.7.6 B\*=NULL across 5
-  budgets × 10 seeds, v1.7.7 SANITY_FAIL on `--restrict-late-to 4`
-  (last 4 of 25). Every C2 hippo-base late mean returned 0% across every
-  seed. v1.7.9 retracts on cumulative evidence rather than waiting for
-  v1.8 — the v1.7.7 prereg's SANITY_FAIL ≠ NOT_SUPPORTED distinction
-  was wrong. Mechanism (`pushGoal`/`completeGoal`,
-  `--use-goal-stack`, `applyGoalStackBoost`) remains shipped from v1.7.4.
-  See `CHANGELOG.md` v1.7.9 entry,
-  `docs/evals/2026-05-09-v1.7.9-retraction-inventory.md`,
-  and `docs/RETRACTION.md`.
+      Cumulative evidence across three pre-registered workload variants:
+      v1.7.5 SANITY_FAIL on full-late (last 7), v1.7.6 B\*=NULL across 5
+      budgets × 10 seeds, v1.7.7 SANITY_FAIL on `--restrict-late-to 4`
+      (last 4 of 25). Every C2 hippo-base late mean returned 0% across every
+      seed. v1.7.9 retracts on cumulative evidence rather than waiting for
+      v1.8 — the v1.7.7 prereg's SANITY_FAIL ≠ NOT_SUPPORTED distinction
+      was wrong. Mechanism (`pushGoal`/`completeGoal`,
+      `--use-goal-stack`, `applyGoalStackBoost`) remains shipped from v1.7.4.
+      See `CHANGELOG.md` v1.7.9 entry,
+      `docs/evals/2026-05-09-v1.7.9-retraction-inventory.md`,
+      and `docs/RETRACTION.md`.
 
 - [x] **B3 follow-up: adversarial trap categories — v1.8.0 SHIPPED.**
-  Workload-validity verdict: PASS (C2 lateMean=0.25, 20/20 seeds non-zero).
-  Mechanism characterisation (sign-only): C3 = C2 on all 20 seeds
-  (0/0/20 STRICTLY_LOWER/STRICTLY_HIGHER/TIED). Hook failures: 0/0.
-  The goal-stack mechanism does not detectably change per-seed late-4
-  lattice rate on this workload. **This release does not re-assert
-  the retracted −10pp magnitude.** Per `docs/RETRACTION.md`, mechanism
-  remains shipped; no magnitude is currently claimed. See
-  `CHANGELOG.md` v1.8.0 entry and
-  `docs/evals/2026-05-09-v1.8.0-adversarial-eval-result.md`.
+      Workload-validity verdict: PASS (C2 lateMean=0.25, 20/20 seeds non-zero).
+      Mechanism characterisation (sign-only): C3 = C2 on all 20 seeds
+      (0/0/20 STRICTLY_LOWER/STRICTLY_HIGHER/TIED). Hook failures: 0/0.
+      The goal-stack mechanism does not detectably change per-seed late-4
+      lattice rate on this workload. **This release does not re-assert
+      the retracted −10pp magnitude.** Per `docs/RETRACTION.md`, mechanism
+      remains shipped; no magnitude is currently claimed. See
+      `CHANGELOG.md` v1.8.0 entry and
+      `docs/evals/2026-05-09-v1.8.0-adversarial-eval-result.md`.
 
 - [x] **B3 follow-up: v1.9 LongMemEval cross-validation pre-commitment RETRACTED v1.8.1.**
-  Outside-voice review on two v1.9 plan iterations (v1 + v2) identified six
-  structural barriers preventing the goal-stack mechanism from firing on the
-  LongMemEval corpus + canonical harness as shipped: (1) `retrieve_inprocess.mjs`
-  calls `hybridSearch` (no boost); (2) ingest tags = session_id + date only
-  (no content-derived stems for exact-equality match); (3) `pushGoal` API field
-  is `goalName` not `tag`; (4) `MAX_ACTIVE_GOAL_DEPTH=3` suspends first stem
-  with top-3 push; (5) cumulative-null trigger AND clause unreachable;
-  (6) workload-validity gate ceremonial. Three options (re-ingest, harness
-  rewrite, retract); option C chosen per `CLAUDE.md` "Root Cause Over Patches"
-  + v1.7.9 pre-emptive retraction precedent. **The dlPFC goal-stack mechanism
-  CODE remains shipped from v1.7.4.** No new eval pre-commitment in v1.8.1.
-  See `CHANGELOG.md` v1.8.1 entry, `docs/RETRACTION.md` "v1.9 pre-commitment
-  retraction" + "Mechanism-effect status" subsections, and
-  `docs/evals/2026-05-09-v1.9-pre-commitment-retraction.md`.
+      Outside-voice review on two v1.9 plan iterations (v1 + v2) identified six
+      structural barriers preventing the goal-stack mechanism from firing on the
+      LongMemEval corpus + canonical harness as shipped: (1) `retrieve_inprocess.mjs`
+      calls `hybridSearch` (no boost); (2) ingest tags = session_id + date only
+      (no content-derived stems for exact-equality match); (3) `pushGoal` API field
+      is `goalName` not `tag`; (4) `MAX_ACTIVE_GOAL_DEPTH=3` suspends first stem
+      with top-3 push; (5) cumulative-null trigger AND clause unreachable;
+      (6) workload-validity gate ceremonial. Three options (re-ingest, harness
+      rewrite, retract); option C chosen per `CLAUDE.md` "Root Cause Over Patches"
+  - v1.7.9 pre-emptive retraction precedent. **The dlPFC goal-stack mechanism
+    CODE remains shipped from v1.7.4.** No new eval pre-commitment in v1.8.1.
+    See `CHANGELOG.md` v1.8.1 entry, `docs/RETRACTION.md` "v1.9 pre-commitment
+    retraction" + "Mechanism-effect status" subsections, and
+    `docs/evals/2026-05-09-v1.9-pre-commitment-retraction.md`.
 
 - [ ] **Future eval direction (TBD; pre-registered under new discipline rule).**
-  Per `docs/RETRACTION.md` "Pre-registration discipline rule" added v1.8.1:
-  no pre-commitment is binding without (a) source-read of code paths the
-  design depends on, AND (b) a 1-question dry-run confirming the mechanism
-  FIRES before pre-reg locks. Candidate workloads where the goal-stack
-  mechanism is more likely to be testable: synthesised multi-turn
-  conversation eval with explicit per-conversation topic goals;
-  mechanism-removal A/B telemetry in dogfood usage; infrastructure-only
-  release with no eval. None pre-committed by this TODOS entry.
+      Per `docs/RETRACTION.md` "Pre-registration discipline rule" added v1.8.1:
+      no pre-commitment is binding without (a) source-read of code paths the
+      design depends on, AND (b) a 1-question dry-run confirming the mechanism
+      FIRES before pre-reg locks. Candidate workloads where the goal-stack
+      mechanism is more likely to be testable: synthesised multi-turn
+      conversation eval with explicit per-conversation topic goals;
+      mechanism-removal A/B telemetry in dogfood usage; infrastructure-only
+      release with no eval. None pre-committed by this TODOS entry.
 
 - [ ] **Re-enable starvation guard in `calibrate.mjs` with correct schema** → **v1.7.7+**.
-  v1.7.6 dropped the broken `j.conditions[cn].results[]` extraction (run.mjs::buildOutput
-  doesn't serialize per-task results in single-seed JSON). Either expose per-task
-  results from `buildOutput` or rewrite the guard against multi-seed `seeds[].phases`.
+      v1.7.6 dropped the broken `j.conditions[cn].results[]` extraction (run.mjs::buildOutput
+      doesn't serialize per-task results in single-seed JSON). Either expose per-task
+      results from `buildOutput` or rewrite the guard against multi-seed `seeds[].phases`.
 
 - [x] **Sequential-learning C2 lateMean regression: 0.25 (v1.7.7) → 0.11 (v1.12.6).**
-  RETRACTED 2026-05-24 13:50 — apples-to-oranges comparison error. The v1.8
-  baseline JSON had `restrict_late_to: 4` at the top level; my initial dry-run
-  used the default chronological-third split. Two different metrics. Re-run
-  with `--restrict-late-to 4` on master v1.12.6 produces lateMean=0.25 across
-  3 seeds, identical to v1.8 baseline. **No regression.** See
-  `docs/evals/2026-05-24-card4-dryrun.md` "What went wrong" postmortem for
-  the workload-config-comparison lesson learned. Card 4 pre-reg lock
-  unblocked.
+      RETRACTED 2026-05-24 13:50 — apples-to-oranges comparison error. The v1.8
+      baseline JSON had `restrict_late_to: 4` at the top level; my initial dry-run
+      used the default chronological-third split. Two different metrics. Re-run
+      with `--restrict-late-to 4` on master v1.12.6 produces lateMean=0.25 across
+      3 seeds, identical to v1.8 baseline. **No regression.** See
+      `docs/evals/2026-05-24-card4-dryrun.md` "What went wrong" postmortem for
+      the workload-config-comparison lesson learned. Card 4 pre-reg lock
+      unblocked.
 
 - [x] **B3 follow-up: MCP/REST session_id plumbing.** Shipped v1.7.4 as
-  `RecallOpts.sessionId` + `RecallOpts.goalTag`. Wired into `api.recall`
-  (primary BM25 band, single db handle, before fresh-tail / summary
-  appendix) AND MCP `hippo_recall`'s separate `physicsSearch`/`hybridSearch`
-  path. HTTP `/v1/memories?session_id=...` query param added. Lives on
-  `RecallOpts` not `Context` (codex finding: Context shared across all api
-  ops; goal-stack boost is recall-scoped only).
+      `RecallOpts.sessionId` + `RecallOpts.goalTag`. Wired into `api.recall`
+      (primary BM25 band, single db handle, before fresh-tail / summary
+      appendix) AND MCP `hippo_recall`'s separate `physicsSearch`/`hybridSearch`
+      path. HTTP `/v1/memories?session_id=...` query param added. Lives on
+      `RecallOpts` not `Context` (codex finding: Context shared across all api
+      ops; goal-stack boost is recall-scoped only).
 
 - [ ] **B3 follow-up: vlPFC interference handling** → **v1.8.0**. Multi-goal
-  interference suppression. RESEARCH.md folded this into dlPFC depth; v0.38
-  ships only the dlPFC half. v1.8.0 adds the inhibitory companion. Real
-  feature work — own plan + outside voice.
+      interference suppression. RESEARCH.md folded this into dlPFC depth; v0.38
+      ships only the dlPFC half. v1.8.0 adds the inhibitory companion. Real
+      feature work — own plan + outside voice.
 
 - [x] **B3 follow-up: `--no-propagate` flag on `goal complete`.** Shipped
-  v1.7.4. CLI flag + `CompleteGoalOpts.noPropagate?: boolean`. Default
-  unchanged (propagate). Status-check idempotency unaffected: a second call
-  after a propagating first call is a true no-op regardless of `noPropagate`.
+      v1.7.4. CLI flag + `CompleteGoalOpts.noPropagate?: boolean`. Default
+      unchanged (propagate). Status-check idempotency unaffected: a second call
+      after a propagating first call is a true no-op regardless of `noPropagate`.
 
 - [x] **B3 v0.39 follow-up: factor `enforceDepthCapWithinTx` helper to
-  remove DRY duplication between `pushGoalWithDb` and `resumeGoal`.**
-  Shipped v1.7.4. Renamed from `enforceDepthCap` per outside-voice review:
-  the explicit `WithinTx` suffix makes the transactional precondition
-  impossible to misread at a call site. Helper docstring documents that
-  caller MUST already be inside `BEGIN IMMEDIATE`.
+      remove DRY duplication between `pushGoalWithDb` and `resumeGoal`.**
+      Shipped v1.7.4. Renamed from `enforceDepthCap` per outside-voice review:
+      the explicit `WithinTx` suffix makes the transactional precondition
+      impossible to misread at a call site. Helper docstring documents that
+      caller MUST already be inside `BEGIN IMMEDIATE`.
 
 ---
 
@@ -391,44 +398,44 @@ From the v0.39 security hardening release. Items consciously deferred so
 v0.39 could ship the CRITICAL cross-tenant fixes without scope creep.
 
 - [x] **Tenant-guard audit on remaining MCP tools.** Audited in v0.40
-  (dev-framework-rl episode 01KS7HH20Y6SE3T898P3AE8CPM). Of the six tools,
-  `context`/`status`/`learn` were already tenant-scoped; `hippo_conflicts` and
-  `hippo_resolve` (and `hippo_status`'s conflict count) were not, and are fixed
-  in v1.11.0 — the conflict subsystem,
-  `docs/plans/2026-05-22-conflict-tenant-isolation.md`; `hippo_peers` reads the
-  cross-project global store by design. Residual work is split to the
-  follow-up below.
+      (dev-framework-rl episode 01KS7HH20Y6SE3T898P3AE8CPM). Of the six tools,
+      `context`/`status`/`learn` were already tenant-scoped; `hippo_conflicts` and
+      `hippo_resolve` (and `hippo_status`'s conflict count) were not, and are fixed
+      in v1.11.0 — the conflict subsystem,
+      `docs/plans/2026-05-22-conflict-tenant-isolation.md`; `hippo_peers` reads the
+      cross-project global store by design. Residual work is split to the
+      follow-up below.
 
 - [ ] **Tenant-isolation residue from the v1.11.0 conflict-subsystem pass.**
-  (a) Audit and tenant-scope the unscoped `readEntry` / `loadSearchEntries`
-  call sites in `cli.ts` / `dashboard.ts` / `refine-llm.ts` (lower severity:
-  CLI direct mode is single-tenant per process). (b) `replaceDetectedConflicts`
-  skips a stale pre-fix cross-tenant conflict row but never resolves it, so it
-  lingers `status='open'` (inert: hidden from scoped reads and the refMap
-  rebuild). Auto-resolve such rows in the detector's resolve-stale loop so they
-  self-heal — flagged by the v1.11.0 independent-review critic. (c) Confirm
-  `hippo_peers`' intentionally cross-project read is the right trust boundary
-  when multi-tenancy ships (A5 v2).
+      (a) Audit and tenant-scope the unscoped `readEntry` / `loadSearchEntries`
+      call sites in `cli.ts` / `dashboard.ts` / `refine-llm.ts` (lower severity:
+      CLI direct mode is single-tenant per process). (b) `replaceDetectedConflicts`
+      skips a stale pre-fix cross-tenant conflict row but never resolves it, so it
+      lingers `status='open'` (inert: hidden from scoped reads and the refMap
+      rebuild). Auto-resolve such rows in the detector's resolve-stale loop so they
+      self-heal — flagged by the v1.11.0 independent-review critic. (c) Confirm
+      `hippo_peers`' intentionally cross-project read is the right trust boundary
+      when multi-tenancy ships (A5 v2).
 
-- [x] **Request-level rate limit on /v1/*.** Shipped in v1.11.0
-  (`docs/plans/2026-05-22-v1-rate-limit.md`): a token-bucket limiter
-  (`src/rate-limit.ts`) built in `serve()` from `HIPPO_V1_RPS` (default 20
-  rps, burst 2x; a non-positive value disables it), checked in
-  `handleRequest` for `/v1/` paths, 429 on exhaustion. Note: under
-  loopback-only serving the per-IP key is effectively one global bucket;
-  true per-client keying with a trusted `X-Forwarded-For` belongs with the
-  A5 v2 non-loopback serving work.
+- [x] **Request-level rate limit on /v1/\*.** Shipped in v1.11.0
+      (`docs/plans/2026-05-22-v1-rate-limit.md`): a token-bucket limiter
+      (`src/rate-limit.ts`) built in `serve()` from `HIPPO_V1_RPS` (default 20
+      rps, burst 2x; a non-positive value disables it), checked in
+      `handleRequest` for `/v1/` paths, 429 on exhaustion. Note: under
+      loopback-only serving the per-IP key is effectively one global bucket;
+      true per-client keying with a trusted `X-Forwarded-For` belongs with the
+      A5 v2 non-loopback serving work.
 
 - [ ] **p99 hardening (long-term, no current target).** The v0.36 <50ms
-  target was retracted in v0.39 (CHANGELOG). v0.36 ships at 58.4ms
-  (sequential single-thread on a 10k store). No active target until a
-  real user asks. When/if revived, server-mode concurrent measurement
-  is the right baseline, not the current single-thread harness.
+      target was retracted in v0.39 (CHANGELOG). v0.36 ships at 58.4ms
+      (sequential single-thread on a 10k store). No active target until a
+      real user asks. When/if revived, server-mode concurrent measurement
+      is the right baseline, not the current single-thread harness.
 
 - [ ] **24h soak harness as a real release gate.** `benchmarks/a1/soak.ts`
-  is scaffold-only in v0.39. Promote to a CI-integrated, evidence-bearing
-  release gate (RSS / heap / FD / WAL drift bounds) before claiming
-  "soak-tested" anywhere user-facing.
+      is scaffold-only in v0.39. Promote to a CI-integrated, evidence-bearing
+      release gate (RSS / heap / FD / WAL drift bounds) before claiming
+      "soak-tested" anywhere user-facing.
 
 - [ ] **B3 dlPFC stretch items.**
   - Sequential-learning adapter contract (pushGoal/completeGoal hooks
@@ -446,107 +453,107 @@ v0.39 could ship the CRITICAL cross-tenant fixes without scope creep.
 ## Long-term — no current target
 
 - [ ] **A1 p99 latency hardening — current p99 = 58.42ms, retracted target.**
-  Measured via `benchmarks/a1/p99-recall.ts` on a 10k synthetic store
-  (1000 BM25 queries, cold cache, single SQLite connection, full HTTP
-  round trip). p50 = 39.5ms / p95 = 54.9ms / p99 = 58.4ms / mean = 41.0ms.
-  v0.39 retracted the <50ms target; the harness is sequential single-thread
-  and not representative of server-mode concurrent load. Likely candidates
-  if/when revived:
-    1. FTS5 candidate load in `loadSearchEntries` — current path scans
-       all rows then ranks; a tighter `MATCH` query plan + LIMIT inside
-       the FTS subquery should shave the tail.
-    2. JSON serialization of 10 results — `recall` walks each entry to
-       compute token count; pre-compute or stream.
-    3. Audit-emit roundtrip on every `recall` — opens + closes the DB to
-       insert one row. Cache the prepared stmt against a long-lived
-       handle, or batch via the same connection the recall already uses.
-    4. Hybrid embeddings: ROADMAP pins "hybrid ON" but `src/api.ts:recall`
-       is BM25-only today. Wiring hybrid will likely make p99 worse, not
-       better — re-baseline after that lands.
+      Measured via `benchmarks/a1/p99-recall.ts` on a 10k synthetic store
+      (1000 BM25 queries, cold cache, single SQLite connection, full HTTP
+      round trip). p50 = 39.5ms / p95 = 54.9ms / p99 = 58.4ms / mean = 41.0ms.
+      v0.39 retracted the <50ms target; the harness is sequential single-thread
+      and not representative of server-mode concurrent load. Likely candidates
+      if/when revived:
+  1. FTS5 candidate load in `loadSearchEntries` — current path scans
+     all rows then ranks; a tighter `MATCH` query plan + LIMIT inside
+     the FTS subquery should shave the tail.
+  2. JSON serialization of 10 results — `recall` walks each entry to
+     compute token count; pre-compute or stream.
+  3. Audit-emit roundtrip on every `recall` — opens + closes the DB to
+     insert one row. Cache the prepared stmt against a long-lived
+     handle, or batch via the same connection the recall already uses.
+  4. Hybrid embeddings: ROADMAP pins "hybrid ON" but `src/api.ts:recall`
+     is BM25-only today. Wiring hybrid will likely make p99 worse, not
+     better — re-baseline after that lands.
 
 ---
 
 ## v0.37.0 — server hardening follow-ups
 
 - [x] **H1 — stale-pidfile + PID-reuse-with-different-port.** A
-  detectServer caller can read a pidfile whose pid was reused by an
-  unrelated process on a different port; current detection only checks
-  pid liveness. Fix: round-trip the `started_at` value from `/health`
-  against the pidfile's recorded server start so a reused pid with a
-  fresh boot timestamp is treated as stale.
+      detectServer caller can read a pidfile whose pid was reused by an
+      unrelated process on a different port; current detection only checks
+      pid liveness. Fix: round-trip the `started_at` value from `/health`
+      against the pidfile's recorded server start so a reused pid with a
+      fresh boot timestamp is treated as stale.
 
 - [x] **H2 — HIPPO_API_KEY silently dropped on fallback.** When the CLI
-  thin-client cannot reach the server, it falls back to direct mode and
-  silently ignores the configured api key. That's the right default for
-  dev ergonomics but masks production misconfiguration. Add a
-  `HIPPO_REQUIRE_SERVER` env knob: when set, the fallback is an error
-  instead of a silent direct-mode call.
+      thin-client cannot reach the server, it falls back to direct mode and
+      silently ignores the configured api key. That's the right default for
+      dev ergonomics but masks production misconfiguration. Add a
+      `HIPPO_REQUIRE_SERVER` env knob: when set, the fallback is an error
+      instead of a silent direct-mode call.
 
 - [x] **H3 — concurrent serve, no winner detection.** Two `hippo serve`
-  invocations on the same hippoRoot race the listen() and overwrite
-  each other's pidfile; the loser exits with EADDRINUSE but the winner
-  may already have lost its pidfile entry. Call `detectServer` at boot
-  and refuse to start if a live peer responds on the recorded port.
+      invocations on the same hippoRoot race the listen() and overwrite
+      each other's pidfile; the loser exits with EADDRINUSE but the winner
+      may already have lost its pidfile entry. Call `detectServer` at boot
+      and refuse to start if a live peer responds on the recorded port.
 
 - [x] **L3 — pidfile JSON has no schema version.** Adding a field today
-  requires sniffing the shape. Add a `schema: 1` field so future
-  pidfile readers can branch on a real version instead of `'startedAt'
-  in payload` checks.
+      requires sniffing the shape. Add a `schema: 1` field so future
+      pidfile readers can branch on a real version instead of `'startedAt'
+in payload` checks.
 
 - [x] **M3 — BodyTooLargeError mid-stream leaves the socket open.**
-  When `readBody` aborts on the 1MB cap, the rest of the request body
-  drains into the listener after the response is sent. Call
-  `req.destroy()` on the BodyTooLargeError path so the socket closes
-  cleanly instead of accepting another MB of bytes the server will
-  immediately discard.
+      When `readBody` aborts on the 1MB cap, the rest of the request body
+      drains into the listener after the response is sent. Call
+      `req.destroy()` on the BodyTooLargeError path so the socket closes
+      cleanly instead of accepting another MB of bytes the server will
+      immediately discard.
 
 - [x] **`stop()` can unlink a newer server's pidfile.** Shipped 2026-05-21 in
-  v1.10.1 (`docs/plans/2026-05-21-stop-pidfile-ownership.md`). `serve()`'s
-  `stop()` and the `cli.ts` stale-pidfile self-heal both called `removePidfile`
-  unconditionally; the new `removePidfileIfOwned` (`src/server-detect.ts`)
-  unlinks the pidfile only when its recorded `pid` + `started_at` match the
-  caller, and both call sites are rewired to it. A residual microsecond
-  read-to-unlink window is documented and accepted, consistent with
-  `detectServer`.
+      v1.10.1 (`docs/plans/2026-05-21-stop-pidfile-ownership.md`). `serve()`'s
+      `stop()` and the `cli.ts` stale-pidfile self-heal both called `removePidfile`
+      unconditionally; the new `removePidfileIfOwned` (`src/server-detect.ts`)
+      unlinks the pidfile only when its recorded `pid` + `started_at` match the
+      caller, and both call sites are rewired to it. A residual microsecond
+      read-to-unlink window is documented and accepted, consistent with
+      `detectServer`.
 
 - [ ] **Version-parity guard across all manifests.** The v1.10.1 release found
-  `src/version.ts` `PACKAGE_VERSION` stranded at `1.8.1` and the
-  `extensions/openclaw-plugin` manifests at `1.9.3`: v1.9.x and v1.10.0 bumped
-  only some version fields. `tests/openclaw-package.test.ts` checks the root
-  `openclaw.plugin.json` against `package.json` only. Add a test or
-  release-script check asserting `package.json`, `openclaw.plugin.json`,
-  `src/version.ts`, and both `extensions/openclaw-plugin` manifests all carry
-  the same version, so the drift cannot recur. All five were synced to
-  `1.10.1` in that release.
+      `src/version.ts` `PACKAGE_VERSION` stranded at `1.8.1` and the
+      `extensions/openclaw-plugin` manifests at `1.9.3`: v1.9.x and v1.10.0 bumped
+      only some version fields. `tests/openclaw-package.test.ts` checks the root
+      `openclaw.plugin.json` against `package.json` only. Add a test or
+      release-script check asserting `package.json`, `openclaw.plugin.json`,
+      `src/version.ts`, and both `extensions/openclaw-plugin` manifests all carry
+      the same version, so the drift cannot recur. All five were synced to
+      `1.10.1` in that release.
 
 - [x] **Migration v16 partial-apply self-heal.** SHIPPED v1.12.7 — migration
-  v27 re-asserts the v16 schema (`api_keys` + `audit_log` + indexes,
-  CREATE IF NOT EXISTS). Idempotent, zero cost for healthy DBs, fixes any
-  DB in the partial state on next open. v26's ALTER also got a
-  defensive `tableExists` guard so it can't crash on the partial state
-  before v27 can heal. 5 tests at `tests/db-migration-v27-self-heal.test.ts`.
+      v27 re-asserts the v16 schema (`api_keys` + `audit_log` + indexes,
+      CREATE IF NOT EXISTS). Idempotent, zero cost for healthy DBs, fixes any
+      DB in the partial state on next open. v26's ALTER also got a
+      defensive `tableExists` guard so it can't crash on the partial state
+      before v27 can heal. 5 tests at `tests/db-migration-v27-self-heal.test.ts`.
 
   **Correction to the original 2026-05-24 TODO entry** (which proposed
   wrapping each migration in BEGIN/COMMIT as the root-cause fix): the
   runner has ALWAYS wrapped each migration in BEGIN/COMMIT (since the
   first SQLite commit `2cf72e7`). So atomicity was NOT the bug.
   Possible causes of the observed partial state: (1) `DROP TABLE
-  api_keys` issued post-migration (operator action or external SQL),
+api_keys` issued post-migration (operator action or external SQL),
   (2) restore / import from a pre-v16 backup over a v16+
   schema_version, (3) some edge case the wrapping doesn't catch. Cause
   unknown without forensic logs. The v27 self-heal fixes the symptom
   for all paths.
 
 - [ ] **Migration robustness: investigate why v16 partial-applied at all.**
-  The BEGIN/COMMIT wrapping is intact since `2cf72e7`. SQLite DDL inside
-  a transaction should be atomic. The partial state on Keith's
-  ~/.hippo/hippo.db suggests EITHER (a) the bug exists in some
-  SQLite/Node-SQLite edge case we don't understand, OR (b) the partial
-  state was induced post-migration (DROP TABLE / restore / import).
-  Defense-in-depth options if (a): add a post-migration validation
-  step that checks expected tables exist for the current
-  schema_version, log a warning + auto-heal if anything's missing.
-  This would catch future cases where someone drops a table or
-  restores from a stale backup. Low priority since v27 already
-  self-heals the known broken table-pair; revisit if a different
-  partial-apply surfaces.
+      The BEGIN/COMMIT wrapping is intact since `2cf72e7`. SQLite DDL inside
+      a transaction should be atomic. The partial state on Jeremias's
+      ~/.hippo/hippo.db suggests EITHER (a) the bug exists in some
+      SQLite/Node-SQLite edge case we don't understand, OR (b) the partial
+      state was induced post-migration (DROP TABLE / restore / import).
+      Defense-in-depth options if (a): add a post-migration validation
+      step that checks expected tables exist for the current
+      schema_version, log a warning + auto-heal if anything's missing.
+      This would catch future cases where someone drops a table or
+      restores from a stale backup. Low priority since v27 already
+      self-heals the known broken table-pair; revisit if a different
+      partial-apply surfaces.

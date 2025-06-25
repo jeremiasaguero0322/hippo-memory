@@ -7,7 +7,7 @@ Biologically-inspired memory for Claude Code. Memories decay by default, retriev
 ### From marketplace (when published)
 
 ```
-/plugin marketplace add kitfunso/hippo-memory
+/plugin marketplace add jeremiasaguero0322/hippo-memory
 /plugin install hippo-memory
 ```
 
@@ -74,12 +74,12 @@ claude-code-plugin/
 
 ## How It Differs from claude-mem
 
-| | Hippo | claude-mem |
-|---|---|---|
-| Memory model | Decay + retrieval strengthening | Save everything |
-| API calls | Zero (all local) | Uses Claude API for compression |
-| Cross-tool | Works across Claude Code, Codex, Cursor, OpenClaw | Claude Code only |
-| Token cost | ~1500 tokens/session (configurable) | Variable |
-| Outcome feedback | Yes (strengthens/weakens memories) | No |
-| Error priority | 2x half-life for errors | No distinction |
-| Memecoin | No | Yes ($CMEM on Solana) |
+|                  | Hippo                                             | claude-mem                      |
+| ---------------- | ------------------------------------------------- | ------------------------------- |
+| Memory model     | Decay + retrieval strengthening                   | Save everything                 |
+| API calls        | Zero (all local)                                  | Uses Claude API for compression |
+| Cross-tool       | Works across Claude Code, Codex, Cursor, OpenClaw | Claude Code only                |
+| Token cost       | ~1500 tokens/session (configurable)               | Variable                        |
+| Outcome feedback | Yes (strengthens/weakens memories)                | No                              |
+| Error priority   | 2x half-life for errors                           | No distinction                  |
+| Memecoin         | No                                                | Yes ($CMEM on Solana)           |

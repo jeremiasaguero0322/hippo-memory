@@ -90,8 +90,7 @@ hippo recall "data pipeline issues" --budget 2000
 
 ---
 
-Full release history: **[CHANGELOG.md](./CHANGELOG.md)** · [GitHub Releases](https://github.com/kitfunso/hippo-memory/releases)
-
+Full release history: **[CHANGELOG.md](./CHANGELOG.md)** · [GitHub Releases](https://github.com/jeremiasaguero0322/hippo-memory/releases)
 
 ### Zero-config agent integration
 
@@ -530,89 +529,89 @@ hippo watch "npm run build"
 
 ## CLI Reference
 
-| Command | What it does |
-|---------|-------------|
-| `hippo init` | Create `.hippo/` + auto-install agent hooks |
-| `hippo init --global` | Create global store at `~/.hippo/` |
-| `hippo init --no-hooks` | Create `.hippo/` without auto-installing hooks |
-| `hippo remember "<text>"` | Store a memory |
-| `hippo remember "<text>" --tag <t>` | Store with tag (repeatable) |
-| `hippo remember "<text>" --error` | Store as error (2x half-life) |
-| `hippo remember "<text>" --pin` | Store with no decay |
-| `hippo remember "<text>" --verified` | Set confidence: verified (default) |
-| `hippo remember "<text>" --observed` | Set confidence: observed |
-| `hippo remember "<text>" --inferred` | Set confidence: inferred |
-| `hippo remember "<text>" --global` | Store in global `~/.hippo/` store |
-| `hippo recall "<query>"` | Retrieve relevant memories (local + global) |
-| `hippo recall "<query>" --budget <n>` | Recall within token limit (default: 4000) |
-| `hippo recall "<query>" --limit <n>` | Cap result count |
-| `hippo recall "<query>" --why` | Show match reasons and source buckets |
-| `hippo recall "<query>" --hops <n>` | Also surface memories N hops away in the entity/relation graph (0..3, default off) |
-| `hippo recall "<query>" --json` | Output as JSON |
-| `hippo context --auto` | Smart context injection (auto-detects task from git) |
-| `hippo context "<query>" --budget <n>` | Context injection with explicit query (default: 1500) |
-| `hippo context --limit <n>` | Cap memory count in context |
-| `hippo context --budget 0` | Skip entirely (zero token cost) |
-| `hippo context --framing <mode>` | Framing: observe (default), suggest, assert |
-| `hippo context --format <fmt>` | Output format: markdown (default) or json |
-| `hippo import --chatgpt <path>` | Import from ChatGPT memory export (JSON or txt) |
-| `hippo import --claude <path>` | Import from CLAUDE.md or Claude memory.json |
-| `hippo import --cursor <path>` | Import from .cursorrules or .cursor/rules |
-| `hippo import --markdown <path>` | Import from structured markdown (headings -> tags) |
-| `hippo import --file <path>` | Import from any text file |
-| `hippo import --dry-run` | Preview import without writing |
-| `hippo import --global` | Write imported memories to `~/.hippo/` |
-| `hippo capture --stdin` | Extract memories from piped conversation text |
-| `hippo capture --file <path>` | Extract memories from a file |
-| `hippo capture --dry-run` | Preview extraction without writing |
-| `hippo sleep` | Run consolidation (decay + merge + compress) |
-| `hippo sleep --dry-run` | Preview consolidation without writing |
-| `hippo status` | Memory health: counts, strengths, last sleep |
-| `hippo outcome --good` | Strengthen last recalled memories |
-| `hippo outcome --bad` | Weaken last recalled memories |
-| `hippo outcome --id <id> --good` | Target a specific memory |
-| `hippo inspect <id>` | Full detail on one memory |
-| `hippo forget <id>` | Force remove a memory |
-| `hippo embed` | Embed all memories for semantic search |
-| `hippo embed --status` | Show embedding coverage |
-| `hippo watch "<command>"` | Run command, auto-learn from failures |
-| `hippo learn --git` | Scan recent git commits for lessons |
-| `hippo learn --git --days <n>` | Scan N days back (default: 7) |
-| `hippo learn --git --repos <paths>` | Scan multiple repos (comma-separated) |
-| `hippo daily-runner` | Sweep registered workspaces and run daily learn+sleep |
-| `hippo conflicts` | List detected open memory conflicts |
-| `hippo conflicts --json` | Output conflicts as JSON |
-| `hippo resolve <id>` | Show both conflicting memories for comparison |
-| `hippo resolve <id> --keep <mem_id>` | Resolve: keep winner, weaken loser |
-| `hippo resolve <id> --keep <mem_id> --forget` | Resolve: keep winner, delete loser |
-| `hippo promote <id>` | Copy a local memory to the global store |
-| `hippo share <id>` | Share with attribution + transfer scoring |
-| `hippo share <id> --force` | Share even if transfer score is low |
-| `hippo share --auto` | Auto-share all high-scoring memories |
-| `hippo share --auto --dry-run` | Preview what would be shared |
-| `hippo peers` | List projects contributing to global store |
-| `hippo sync` | Pull global memories into local project |
-| `hippo invalidate "<pattern>"` | Actively weaken memories matching an old pattern |
-| `hippo invalidate "<pattern>" --reason "<why>"` | Include what replaced it |
-| `hippo decide "<decision>"` | Record architectural decision (90-day half-life) |
-| `hippo decide "<decision>" --context "<why>"` | Include reasoning |
-| `hippo decide "<decision>" --supersedes <id>` | Supersede a previous decision |
-| `hippo hook list` | Show available framework hooks |
-| `hippo hook install <target>` | Install hook (claude-code also adds Stop hook for auto-sleep) |
-| `hippo hook uninstall <target>` | Remove hook |
-| `hippo handoff create --summary "..."` | Create a session handoff |
-| `hippo handoff latest` | Show the most recent handoff |
-| `hippo handoff show <id>` | Show a specific handoff by ID |
-| `hippo session latest` | Show latest task snapshot + events |
-| `hippo session resume` | Re-inject latest handoff as context |
-| `hippo current show` | Compact current state (task + session events) |
-| `hippo wm push --scope <s> --content "..."` | Push to working memory |
-| `hippo wm read --scope <s>` | Read working memory entries |
-| `hippo wm clear --scope <s>` | Clear working memory |
-| `hippo wm flush --scope <s>` | Flush working memory (session end) |
-| `hippo dashboard` | Open web dashboard at localhost:3333 |
-| `hippo dashboard --port <n>` | Use custom port |
-| `hippo mcp` | Start MCP server (stdio transport) |
+| Command                                         | What it does                                                                       |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `hippo init`                                    | Create `.hippo/` + auto-install agent hooks                                        |
+| `hippo init --global`                           | Create global store at `~/.hippo/`                                                 |
+| `hippo init --no-hooks`                         | Create `.hippo/` without auto-installing hooks                                     |
+| `hippo remember "<text>"`                       | Store a memory                                                                     |
+| `hippo remember "<text>" --tag <t>`             | Store with tag (repeatable)                                                        |
+| `hippo remember "<text>" --error`               | Store as error (2x half-life)                                                      |
+| `hippo remember "<text>" --pin`                 | Store with no decay                                                                |
+| `hippo remember "<text>" --verified`            | Set confidence: verified (default)                                                 |
+| `hippo remember "<text>" --observed`            | Set confidence: observed                                                           |
+| `hippo remember "<text>" --inferred`            | Set confidence: inferred                                                           |
+| `hippo remember "<text>" --global`              | Store in global `~/.hippo/` store                                                  |
+| `hippo recall "<query>"`                        | Retrieve relevant memories (local + global)                                        |
+| `hippo recall "<query>" --budget <n>`           | Recall within token limit (default: 4000)                                          |
+| `hippo recall "<query>" --limit <n>`            | Cap result count                                                                   |
+| `hippo recall "<query>" --why`                  | Show match reasons and source buckets                                              |
+| `hippo recall "<query>" --hops <n>`             | Also surface memories N hops away in the entity/relation graph (0..3, default off) |
+| `hippo recall "<query>" --json`                 | Output as JSON                                                                     |
+| `hippo context --auto`                          | Smart context injection (auto-detects task from git)                               |
+| `hippo context "<query>" --budget <n>`          | Context injection with explicit query (default: 1500)                              |
+| `hippo context --limit <n>`                     | Cap memory count in context                                                        |
+| `hippo context --budget 0`                      | Skip entirely (zero token cost)                                                    |
+| `hippo context --framing <mode>`                | Framing: observe (default), suggest, assert                                        |
+| `hippo context --format <fmt>`                  | Output format: markdown (default) or json                                          |
+| `hippo import --chatgpt <path>`                 | Import from ChatGPT memory export (JSON or txt)                                    |
+| `hippo import --claude <path>`                  | Import from CLAUDE.md or Claude memory.json                                        |
+| `hippo import --cursor <path>`                  | Import from .cursorrules or .cursor/rules                                          |
+| `hippo import --markdown <path>`                | Import from structured markdown (headings -> tags)                                 |
+| `hippo import --file <path>`                    | Import from any text file                                                          |
+| `hippo import --dry-run`                        | Preview import without writing                                                     |
+| `hippo import --global`                         | Write imported memories to `~/.hippo/`                                             |
+| `hippo capture --stdin`                         | Extract memories from piped conversation text                                      |
+| `hippo capture --file <path>`                   | Extract memories from a file                                                       |
+| `hippo capture --dry-run`                       | Preview extraction without writing                                                 |
+| `hippo sleep`                                   | Run consolidation (decay + merge + compress)                                       |
+| `hippo sleep --dry-run`                         | Preview consolidation without writing                                              |
+| `hippo status`                                  | Memory health: counts, strengths, last sleep                                       |
+| `hippo outcome --good`                          | Strengthen last recalled memories                                                  |
+| `hippo outcome --bad`                           | Weaken last recalled memories                                                      |
+| `hippo outcome --id <id> --good`                | Target a specific memory                                                           |
+| `hippo inspect <id>`                            | Full detail on one memory                                                          |
+| `hippo forget <id>`                             | Force remove a memory                                                              |
+| `hippo embed`                                   | Embed all memories for semantic search                                             |
+| `hippo embed --status`                          | Show embedding coverage                                                            |
+| `hippo watch "<command>"`                       | Run command, auto-learn from failures                                              |
+| `hippo learn --git`                             | Scan recent git commits for lessons                                                |
+| `hippo learn --git --days <n>`                  | Scan N days back (default: 7)                                                      |
+| `hippo learn --git --repos <paths>`             | Scan multiple repos (comma-separated)                                              |
+| `hippo daily-runner`                            | Sweep registered workspaces and run daily learn+sleep                              |
+| `hippo conflicts`                               | List detected open memory conflicts                                                |
+| `hippo conflicts --json`                        | Output conflicts as JSON                                                           |
+| `hippo resolve <id>`                            | Show both conflicting memories for comparison                                      |
+| `hippo resolve <id> --keep <mem_id>`            | Resolve: keep winner, weaken loser                                                 |
+| `hippo resolve <id> --keep <mem_id> --forget`   | Resolve: keep winner, delete loser                                                 |
+| `hippo promote <id>`                            | Copy a local memory to the global store                                            |
+| `hippo share <id>`                              | Share with attribution + transfer scoring                                          |
+| `hippo share <id> --force`                      | Share even if transfer score is low                                                |
+| `hippo share --auto`                            | Auto-share all high-scoring memories                                               |
+| `hippo share --auto --dry-run`                  | Preview what would be shared                                                       |
+| `hippo peers`                                   | List projects contributing to global store                                         |
+| `hippo sync`                                    | Pull global memories into local project                                            |
+| `hippo invalidate "<pattern>"`                  | Actively weaken memories matching an old pattern                                   |
+| `hippo invalidate "<pattern>" --reason "<why>"` | Include what replaced it                                                           |
+| `hippo decide "<decision>"`                     | Record architectural decision (90-day half-life)                                   |
+| `hippo decide "<decision>" --context "<why>"`   | Include reasoning                                                                  |
+| `hippo decide "<decision>" --supersedes <id>`   | Supersede a previous decision                                                      |
+| `hippo hook list`                               | Show available framework hooks                                                     |
+| `hippo hook install <target>`                   | Install hook (claude-code also adds Stop hook for auto-sleep)                      |
+| `hippo hook uninstall <target>`                 | Remove hook                                                                        |
+| `hippo handoff create --summary "..."`          | Create a session handoff                                                           |
+| `hippo handoff latest`                          | Show the most recent handoff                                                       |
+| `hippo handoff show <id>`                       | Show a specific handoff by ID                                                      |
+| `hippo session latest`                          | Show latest task snapshot + events                                                 |
+| `hippo session resume`                          | Re-inject latest handoff as context                                                |
+| `hippo current show`                            | Compact current state (task + session events)                                      |
+| `hippo wm push --scope <s> --content "..."`     | Push to working memory                                                             |
+| `hippo wm read --scope <s>`                     | Read working memory entries                                                        |
+| `hippo wm clear --scope <s>`                    | Clear working memory                                                               |
+| `hippo wm flush --scope <s>`                    | Flush working memory (session end)                                                 |
+| `hippo dashboard`                               | Open web dashboard at localhost:3333                                               |
+| `hippo dashboard --port <n>`                    | Use custom port                                                                    |
+| `hippo mcp`                                     | Start MCP server (stdio transport)                                                 |
 
 ---
 
@@ -622,13 +621,13 @@ hippo watch "npm run build"
 
 `hippo init` detects your agent framework and patches the right config file automatically:
 
-| Framework | Detected by | Patches |
-|-----------|------------|---------|
-| Claude Code | `CLAUDE.md` or `.claude/settings.json` | `CLAUDE.md` + `SessionStart`/`SessionEnd` hooks in `settings.json` |
-| Codex | `AGENTS.md` or `.codex` | `AGENTS.md` + automatic in-place Codex launcher wrapper |
-| Cursor | `.cursorrules` or `.cursor/rules` | `.cursorrules` |
-| OpenClaw | `.openclaw` or `AGENTS.md` | native OpenClaw plugin or `AGENTS.md` |
-| OpenCode | `.opencode/` or `opencode.json` | `AGENTS.md` + TS plugin at `~/.config/opencode/plugins/hippo.ts` (subscribes to `session.idle` + `session.created`) |
+| Framework   | Detected by                            | Patches                                                                                                             |
+| ----------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Claude Code | `CLAUDE.md` or `.claude/settings.json` | `CLAUDE.md` + `SessionStart`/`SessionEnd` hooks in `settings.json`                                                  |
+| Codex       | `AGENTS.md` or `.codex`                | `AGENTS.md` + automatic in-place Codex launcher wrapper                                                             |
+| Cursor      | `.cursorrules` or `.cursor/rules`      | `.cursorrules`                                                                                                      |
+| OpenClaw    | `.openclaw` or `AGENTS.md`             | native OpenClaw plugin or `AGENTS.md`                                                                               |
+| OpenCode    | `.opencode/` or `opencode.json`        | `AGENTS.md` + TS plugin at `~/.config/opencode/plugins/hippo.ts` (subscribes to `session.idle` + `session.created`) |
 
 No extra commands needed. Just `hippo init` and your agent knows about Hippo.
 
@@ -645,11 +644,13 @@ hippo hook install opencode      # patches AGENTS.md + installs the opencode TS 
 ```
 
 This adds a `<!-- hippo:start -->` ... `<!-- hippo:end -->` block that tells the agent to:
+
 1. Run `hippo context --auto --budget 1500` at session start
 2. Run `hippo remember "<lesson>" --error` on errors
 3. Run `hippo outcome --good` on completion
 
 For Claude Code, it also adds:
+
 - a `SessionEnd` hook so `hippo sleep` runs automatically when the session exits
 - a `SessionStart` hook that prints the previous session's consolidation output
 - a `UserPromptSubmit` hook that runs `hippo context --pinned-only --include-recent 5 --format additional-context` every turn. It re-injects pinned memories (`hippo remember <text> --pin`) plus the last 5 writes, so fresh same-session lessons appear on the next prompt before you pin them. Opt out with `{"pinnedInject":{"enabled":false}}` in `.hippo/config.json`.
@@ -750,28 +751,28 @@ For how these mechanisms connect to LLM training, continual learning, and open r
 
 The AI-memory category matured fast in 2026. Hippo's specific take — bio-decay, strengthen-on-use, outcome-weighted half-lives — is one stance among several. The table below is a feature snapshot, not a verdict: graph-first systems ([gbrain](https://hermesatlas.com/projects/garrytan/gbrain), [Zep](https://www.getzep.com/), [Cognee](https://www.cognee.ai/)), agent-managed systems ([Letta](https://github.com/letta-ai/letta)), and version-control / skill-distillation takes ([Memoria](https://github.com/matrixorigin/Memoria), [EverMind](https://evermind.ai/)) all solve adjacent problems with different mechanics.
 
-| Feature | Hippo | [MemPalace](https://github.com/milla-jovovich/mempalace) | [Mem0](https://github.com/mem0ai/mem0) | [Basic Memory](https://github.com/basicmachines-co/basic-memory) | [gbrain](https://hermesatlas.com/projects/garrytan/gbrain) | [Zep](https://www.getzep.com/) | [Letta](https://github.com/letta-ai/letta) | [Cognee](https://www.cognee.ai/) | [Memoria](https://github.com/matrixorigin/Memoria) | [EverMind](https://evermind.ai/) |
-|---------|-------|-----------|------|-------------|--------|-----|-------|--------|---------|----------|
-| Decay by default | Yes | No | No | No | No | No | No | No | No | No |
-| Retrieval strengthening | Yes | No | No | No | No | No | No | Partial (recall tuning) | No | Partial (Skill Memory distills patterns) |
-| Reward-proportional decay | Yes | No | No | No | No | No | No | No | No | No |
-| Hybrid search (BM25 + embeddings) | Yes | Embeddings + spatial | Embeddings only | No | Yes (vec + rerank + graph) | Yes (graph + vec) | ? | Yes (GraphRAG) | Yes (vector + full-text) | Yes (mRAG, multi-modal) |
-| Schema acceleration / knowledge graph | Yes (schema) | No | No | No | Yes (typed KG, self-wiring) | Yes (temporal KG) | No | Yes (auto-ontologies) | No (typed claims) | Yes (hierarchical: user/group/agent) |
-| Conflict detection + resolution | Yes | No | No | No | Yes (eval-surfaced) | Yes (auto-invalidate stale facts) | No | No | Yes (auto-detect + quarantine) | Partial (temporal tracking) |
-| Multi-agent shared memory | Yes | No | No | No | Yes (brain repo, team mounts) | Yes | No (single-agent state) | Yes | Yes (branch/merge across sessions) | Yes (multi-agent coordination) |
-| Transfer scoring | Yes | No | No | No | No | No | No | No | No | No |
-| Outcome tracking | Yes | No | No | No | No | No | No | No | No | Partial (Cases: agent trajectories) |
-| Confidence tiers | Yes | No | No | No | No (typed facts) | No | No | No | No | No |
-| Spatial organization | No | Yes (wings/halls/rooms) | No | No | No | No | No | No | No | No |
-| Lossless compression | No | Yes (AAAK, 30x) | No | No | No | No | No | No | No | No |
-| Cross-tool import (ChatGPT/Claude/Cursor) | Yes | No | No | No | Partial (data sources) | ? | No | Partial (28 data sources) | No (Git ops) | Partial (mRAG: PDFs/images/URLs) |
-| Auto-hook install | Yes | No | No | No | No | No | No | No | No | No |
-| MCP server | Yes | Yes | No | No | Yes (stdio + HTTP/OAuth) | Partial (managed) | Yes (via Letta Code) | Yes (first-party Claude/LangGraph) | Yes | ? |
-| Zero runtime deps | Yes | No (ChromaDB) | No | No | No (PGLite or PG+pgvector) | No (managed service) | No (Python deps) | No (Python deps) | Yes (single Rust binary) | No (managed + OSS) |
-| LongMemEval (best published) | 98.6% default / 99.8% voyage R@5 (s_cleaned, per-haystack)\* | 96.6% raw / 100% reranked R@5 | ~49-85% R@5 | N/A | 97.6-97.9% R@5 (s_cleaned\*) | N/A (LoCoMo 80.3%) | N/A | N/A | 88.78% overall accuracy w/ reader\*\* | 83.00% overall\*\* (LoCoMo 93.05%, HaluMem 93.04%) |
-| Git-friendly | Yes | No | No | Yes | Yes | No | No | No | Yes (Git is the model) | ? |
-| Framework agnostic | Yes | Yes | Partial | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
-| License | MIT | (open) | Apache-2.0 | (open) | MIT | Apache-2.0 (community) | Apache-2.0 | MIT (core) | Apache-2.0 | Apache-2.0 (OSS) + cloud |
+| Feature                                   | Hippo                                                        | [MemPalace](https://github.com/milla-jovovich/mempalace) | [Mem0](https://github.com/mem0ai/mem0) | [Basic Memory](https://github.com/basicmachines-co/basic-memory) | [gbrain](https://hermesatlas.com/projects/garrytan/gbrain) | [Zep](https://www.getzep.com/)    | [Letta](https://github.com/letta-ai/letta) | [Cognee](https://www.cognee.ai/)   | [Memoria](https://github.com/matrixorigin/Memoria) | [EverMind](https://evermind.ai/)                   |
+| ----------------------------------------- | ------------------------------------------------------------ | -------------------------------------------------------- | -------------------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------- | ------------------------------------------ | ---------------------------------- | -------------------------------------------------- | -------------------------------------------------- |
+| Decay by default                          | Yes                                                          | No                                                       | No                                     | No                                                               | No                                                         | No                                | No                                         | No                                 | No                                                 | No                                                 |
+| Retrieval strengthening                   | Yes                                                          | No                                                       | No                                     | No                                                               | No                                                         | No                                | No                                         | Partial (recall tuning)            | No                                                 | Partial (Skill Memory distills patterns)           |
+| Reward-proportional decay                 | Yes                                                          | No                                                       | No                                     | No                                                               | No                                                         | No                                | No                                         | No                                 | No                                                 | No                                                 |
+| Hybrid search (BM25 + embeddings)         | Yes                                                          | Embeddings + spatial                                     | Embeddings only                        | No                                                               | Yes (vec + rerank + graph)                                 | Yes (graph + vec)                 | ?                                          | Yes (GraphRAG)                     | Yes (vector + full-text)                           | Yes (mRAG, multi-modal)                            |
+| Schema acceleration / knowledge graph     | Yes (schema)                                                 | No                                                       | No                                     | No                                                               | Yes (typed KG, self-wiring)                                | Yes (temporal KG)                 | No                                         | Yes (auto-ontologies)              | No (typed claims)                                  | Yes (hierarchical: user/group/agent)               |
+| Conflict detection + resolution           | Yes                                                          | No                                                       | No                                     | No                                                               | Yes (eval-surfaced)                                        | Yes (auto-invalidate stale facts) | No                                         | No                                 | Yes (auto-detect + quarantine)                     | Partial (temporal tracking)                        |
+| Multi-agent shared memory                 | Yes                                                          | No                                                       | No                                     | No                                                               | Yes (brain repo, team mounts)                              | Yes                               | No (single-agent state)                    | Yes                                | Yes (branch/merge across sessions)                 | Yes (multi-agent coordination)                     |
+| Transfer scoring                          | Yes                                                          | No                                                       | No                                     | No                                                               | No                                                         | No                                | No                                         | No                                 | No                                                 | No                                                 |
+| Outcome tracking                          | Yes                                                          | No                                                       | No                                     | No                                                               | No                                                         | No                                | No                                         | No                                 | No                                                 | Partial (Cases: agent trajectories)                |
+| Confidence tiers                          | Yes                                                          | No                                                       | No                                     | No                                                               | No (typed facts)                                           | No                                | No                                         | No                                 | No                                                 | No                                                 |
+| Spatial organization                      | No                                                           | Yes (wings/halls/rooms)                                  | No                                     | No                                                               | No                                                         | No                                | No                                         | No                                 | No                                                 | No                                                 |
+| Lossless compression                      | No                                                           | Yes (AAAK, 30x)                                          | No                                     | No                                                               | No                                                         | No                                | No                                         | No                                 | No                                                 | No                                                 |
+| Cross-tool import (ChatGPT/Claude/Cursor) | Yes                                                          | No                                                       | No                                     | No                                                               | Partial (data sources)                                     | ?                                 | No                                         | Partial (28 data sources)          | No (Git ops)                                       | Partial (mRAG: PDFs/images/URLs)                   |
+| Auto-hook install                         | Yes                                                          | No                                                       | No                                     | No                                                               | No                                                         | No                                | No                                         | No                                 | No                                                 | No                                                 |
+| MCP server                                | Yes                                                          | Yes                                                      | No                                     | No                                                               | Yes (stdio + HTTP/OAuth)                                   | Partial (managed)                 | Yes (via Letta Code)                       | Yes (first-party Claude/LangGraph) | Yes                                                | ?                                                  |
+| Zero runtime deps                         | Yes                                                          | No (ChromaDB)                                            | No                                     | No                                                               | No (PGLite or PG+pgvector)                                 | No (managed service)              | No (Python deps)                           | No (Python deps)                   | Yes (single Rust binary)                           | No (managed + OSS)                                 |
+| LongMemEval (best published)              | 98.6% default / 99.8% voyage R@5 (s_cleaned, per-haystack)\* | 96.6% raw / 100% reranked R@5                            | ~49-85% R@5                            | N/A                                                              | 97.6-97.9% R@5 (s_cleaned\*)                               | N/A (LoCoMo 80.3%)                | N/A                                        | N/A                                | 88.78% overall accuracy w/ reader\*\*              | 83.00% overall\*\* (LoCoMo 93.05%, HaluMem 93.04%) |
+| Git-friendly                              | Yes                                                          | No                                                       | No                                     | Yes                                                              | Yes                                                        | No                                | No                                         | No                                 | Yes (Git is the model)                             | ?                                                  |
+| Framework agnostic                        | Yes                                                          | Yes                                                      | Partial                                | Yes                                                              | Yes                                                        | Yes                               | Yes                                        | Yes                                | Yes                                                | Yes                                                |
+| License                                   | MIT                                                          | (open)                                                   | Apache-2.0                             | (open)                                                           | MIT                                                        | Apache-2.0 (community)            | Apache-2.0                                 | MIT (core)                         | Apache-2.0                                         | Apache-2.0 (OSS) + cloud                           |
 
 \* Hippo's 98.6% (zero-dep default) and 99.8% (voyage-3-large) are on `longmemeval_s_cleaned`, per-question haystack, directly comparable to gbrain's 97.6% on the same split and metric (measured 2026-06-09, see [`docs/evals/2026-06-09-longmemeval-per-haystack-dual.md`](docs/evals/2026-06-09-longmemeval-per-haystack-dual.md)). gbrain's figure is their published claim. An older hippo number, 86.8% R@5 on `longmemeval_oracle` under pooled (non-per-haystack) retrieval, is not comparable to per-haystack figures.
 
@@ -791,10 +792,10 @@ Two benchmarks testing two different things. Full details in [`benchmarks/`](ben
 
 **Standard per-haystack result (`_s` split, measured 2026-06-09).** Each question is scored against its own ~48-session haystack, the same way gbrain and other published systems report. The v1.23.0 pluggable embedding provider lets you choose the embedder:
 
-| Embedder | Dense-only R@5 | Best hybrid R@5 | R@1 |
-|----------|----------------|-----------------|-----|
-| MiniLM-L6 (zero-dependency default) | 96.6 | 98.6 | 89.6 |
-| voyage-3-large (opt-in) | 99.8 | 99.8 | 94.6 |
+| Embedder                            | Dense-only R@5 | Best hybrid R@5 | R@1  |
+| ----------------------------------- | -------------- | --------------- | ---- |
+| MiniLM-L6 (zero-dependency default) | 96.6           | 98.6            | 89.6 |
+| voyage-3-large (opt-in)             | 99.8           | 99.8            | 94.6 |
 
 gbrain reports 97.6 R@5 on this split with a paid frontier embedder. Hippo's free, local, zero-dependency default reaches 98.6. Retrieval recall on the standard task is effectively saturated, so the embedder is a swappable commodity, not the differentiator. Method and the global-pool comparison: [`docs/evals/2026-06-09-longmemeval-per-haystack-dual.md`](docs/evals/2026-06-09-longmemeval-per-haystack-dual.md).
 
@@ -802,22 +803,22 @@ The differentiator is what happens as one store grows. Point retrieval at a sing
 
 **Hippo v0.28.0 oracle-split results (hybrid BM25 + cosine, full 500 questions, pooled retrieval):**
 
-| Metric | v0.28 | v0.11 (BM25 only) |
-|--------|-------|-------------------|
-| Recall@1 | 46.6% | 50.4% |
-| Recall@3 | **67.0%** | 66.6% |
-| Recall@5 | 73.8% | 74.0% |
-| Recall@10 | 81.0% | 82.6% |
-| Answer in content@5 | **49.6%** | 46.6% |
+| Metric              | v0.28     | v0.11 (BM25 only) |
+| ------------------- | --------- | ----------------- |
+| Recall@1            | 46.6%     | 50.4%             |
+| Recall@3            | **67.0%** | 66.6%             |
+| Recall@5            | 73.8%     | 74.0%             |
+| Recall@10           | 81.0%     | 82.6%             |
+| Answer in content@5 | **49.6%** | 46.6%             |
 
-| Question Type | Count | R@5 | R@10 |
-|---------------|-------|-----|------|
-| single-session-assistant | 56 | 100.0% | 100.0% |
-| knowledge-update | 78 | 89.7% | 96.2% |
-| multi-session | 133 | 72.2% | 82.0% |
-| temporal-reasoning | 133 | 72.9% | 78.9% |
-| single-session-user | 70 | 62.9% | 71.4% |
-| single-session-preference | 30 | 20.0% | 33.3% |
+| Question Type             | Count | R@5    | R@10   |
+| ------------------------- | ----- | ------ | ------ |
+| single-session-assistant  | 56    | 100.0% | 100.0% |
+| knowledge-update          | 78    | 89.7%  | 96.2%  |
+| multi-session             | 133   | 72.2%  | 82.0%  |
+| temporal-reasoning        | 133   | 72.9%  | 78.9%  |
+| single-session-user       | 70    | 62.9%  | 71.4%  |
+| single-session-preference | 30    | 20.0%  | 33.3%  |
 
 For context: MemPalace scores 96.6% (raw) using ChromaDB embeddings + spatial indexing. Hippo v0.28 achieves 73.8% R@5 with hybrid BM25 + cosine. Hybrid scoring trades a little R@1 accuracy for better top-5 content relevance (answer_in_content@5 +3pp vs v0.11).
 
@@ -834,7 +835,7 @@ python evaluate_retrieval.py --retrieval results/retrieval.jsonl --data data/lon
 
 ### Sequential Learning Benchmark (agent improvement over time)
 
-No other public benchmark tests whether memory systems produce learning curves. LongMemEval tests retrieval on a fixed corpus. This benchmark tests whether an agent with memory *performs better on task 40 than task 5*.
+No other public benchmark tests whether memory systems produce learning curves. LongMemEval tests retrieval on a fixed corpus. This benchmark tests whether an agent with memory _performs better on task 40 than task 5_.
 
 50 tasks, 10 trap categories, each appearing 2-3 times across the sequence.
 
@@ -861,6 +862,7 @@ node run.mjs --adapter all
 Issues and PRs welcome. Before contributing, run `hippo status` in the repo root to see the project's own memory.
 
 The interesting problems:
+
 - **LongMemEval retrieval (standard task: done).** Per-question-haystack R@5 is 98.6% with the zero-dependency default and 99.8% with voyage-3-large (measured 2026-06-09), at or above the published frontier. Retrieval is no longer the gap; the lifecycle stress eval (ROADMAP Part III) is the next measurement.
 - Better consolidation heuristics (LLM-powered merge vs current text overlap)
 - Web UI / dashboard for visualizing decay curves and memory health

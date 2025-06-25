@@ -1,7 +1,7 @@
 # 2026-06-09 Lifecycle Stress Eval (first slice) - Pre-Registration
 
 **Status:** DRY-RUN COMPLETE, NOT LOCKED AS A POSITIVE PRE-REG. The pre-lock dry-run (gate G3) found the HEADLINE mechanism does NOT fire on current hippo (consolidated summaries rank BELOW the strength-weakened source episodics in physicsScore), so this is reported as a MEASURED NULL rather than locked-then-run for a positive. See `docs/evals/2026-06-09-lifecycle-stress-eval-result.md`. The methodology below stands as the reusable ruler (harness in `scripts/lifecycle-stress/`).
-**Author:** Keith So (orchestrated via /dev-framework-rl episode 01KTPKDCP4N3JZ8JQCA72FCG13)
+**Author:** Jeremias (orchestrated via /dev-framework-rl episode 01KTPKDCP4N3JZ8JQCA72FCG13)
 **Roadmap anchor:** ROADMAP.md Part III "Lifecycle stress eval (keystone) [next]" - the ruler that gates the DAG consolidation feature ("build the ruler before the thing it measures").
 **Revision note:** v3, after two plan-eng-critic rounds + two codex (cross-model) rounds, grounded in a source-read of the ranking/consolidation BODIES (not just signatures). v1 was circular (handed hippo the supersession oracle). v2 named a no-op decay lever and scored by source-memory-id (which consolidation would have scored as a loss). v3: HEADLINE is the EARNED effect (the sleep consolidation pipeline compresses redundancy so more distinct facts survive a fixed budget), scoring is BY FACT VALUE (so a consolidated summary is credited), the decay arm is DROPPED (no clean query-path lever), and supersession is a fair within-hippo ablation.
 

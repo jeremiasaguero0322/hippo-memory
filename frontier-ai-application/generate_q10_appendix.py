@@ -12,7 +12,7 @@ class AppendixPDF(FPDF):
     def footer(self):
         self.set_y(-12)
         self.set_font("Helvetica", "I", 7)
-        self.cell(0, 10, f"KITFUNSO LTD | Frontier AI Discovery | Page {self.page_no()}/1", align="C")
+        self.cell(0, 10, f"jeremiasaguero0322 LTD | Frontier AI Discovery | Page {self.page_no()}/1", align="C")
 
 
 def generate() -> None:
@@ -28,13 +28,13 @@ def generate() -> None:
     pdf.set_fill_color(0, 51, 102)
     pdf.set_text_color(255, 255, 255)
     pdf.set_font("Helvetica", "B", 11)
-    pdf.cell(0, 8, "  Keith So - Principal Researcher and Lead Engineer", fill=True, new_x="LMARGIN", new_y="NEXT")
+    pdf.cell(0, 8, "  Jeremias - Principal Researcher and Lead Engineer", fill=True, new_x="LMARGIN", new_y="NEXT")
     pdf.set_text_color(0, 0, 0)
     pdf.ln(3)
 
     # Info table
     info = [
-        ("Organisation", "KITFUNSO LTD (UK registered)"),
+        ("Organisation", "jeremiasaguero0322 LTD (UK registered)"),
         ("Role", "Principal Researcher, sole developer"),
         ("FTE commitment", "80% for 3 months (Oct - Dec 2026)"),
         ("Location", "London, United Kingdom"),
@@ -192,7 +192,7 @@ def generate() -> None:
     pdf.ln(2)
 
     phase2_roles = [
-        ("Keith So (KITFUNSO LTD)", "Technical lead, system architecture, integration engineering"),
+        ("Jeremias (jeremiasaguero0322 LTD)", "Technical lead, system architecture, integration engineering"),
         ("Applied Mathematician (TBC)", "Convergence proofs, stability analysis, scaling theory"),
         ("Academic Partner (TBC)", "Computational neuroscience / dynamical systems research group"),
         ("Enterprise Partner (TBC)", "Validation environment for multi-agent deployment at scale"),

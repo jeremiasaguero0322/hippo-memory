@@ -3,11 +3,12 @@
 **Status:** Draft v2 (addressing R1 must-fix from plan-eng-critic + plan-design-critic)
 **Episode:** 01KSFCYZDM6JG73N0C3XZNZ9WX
 **Branch:** feat-local-view (off feat-real-edges, rebases when E2 PR #62 lands)
-**Owner:** Claude (Keith review)
+**Owner:** Claude (Jeremias review)
 
 ## Changes from v1 (R1 must-fix incorporated)
 
 Engineering (plan-eng-critic R1, 5 must-fix):
+
 - **S6 Esc wire FIXED** — `setLocalView(null)` lives at the `onClickMemory(null)` convergence point in `LivingMap.tsx`, NOT in DetailPanel `onClose`. All three selection-clear paths (Escape key, esc button, click-empty-space) route through this point — so all three clear both selection and localView consistently. AC3 verifiable.
 - **S6 Esc handler site CORRECTED** — actual location is `useCanvasEngine.ts:177-179` (`scene.handleKeyDown` returned + attached at `LivingMap.tsx:213 onKeyDown`). NOT App.tsx (which has F-key handler at L110-118 only).
 - **S2/S5 perf budget RESOLVED** — adjacency is hoisted to a `useMemo` over `[memories, conflicts]` in `LivingMap.tsx`. `computeSharedTagPairs` runs ONCE per memories/conflicts change (not per localView change). Helper `computeLocalNeighborhood` takes prebuilt adjacency + does only BFS. New perf budget: BFS <5ms on 1373-memory adjacency at depth=2 (helper); adjacency build <100ms one-shot (covered by E2's existing perf test, NOT a new gate).
@@ -15,12 +16,13 @@ Engineering (plan-eng-critic R1, 5 must-fix):
 - **S4(b) tendril invariant** — tendril lines also iterated with same endpoint-id guard. Tendrils don't currently get `userData.aId/bId` (they bail on n>500 so never built on live fixture), but adding the iteration is defensive: if E4 force-layout ever rebuilds tendrils for n>500, the visibility filter works without a second pass.
 
 Design (plan-design-critic R1, 7 must-fix):
+
 - **NEW S8 BottomBar affordance update — IN scope** — `buildAffordance` appends ` · view = local (N)` when localView active (N = neighborhood size). Removes the "DetailPanel-closed orientation gap" the critic flagged.
 - **S6 focus button — three labels, not active/inactive flicker** — button text changes:
   - Idle (no focus active): `focus`
   - This memory IS the center: `focused` (rust accent — matches freeze active pattern)
   - Focus active on a different memory: `recenter here` (text-only, rust foreground, no border) — clicking re-centers focus on this memory
-  Eliminates the "active-state lies on re-mount" inconsistency.
+    Eliminates the "active-state lies on re-mount" inconsistency.
 - **S4 frayed half-line CHANGED → Obsidian default** — both endpoints must be visible to draw a line. Eliminates the half-line-reads-as-bug risk. (v1's "frayed extends off-frame" was unjustified.)
 - **NEW S9 neighborhood size hard cap** — if `computeLocalNeighborhood(..., depth=2)` returns > 60 ids, helper falls back to `depth=1` (same algorithm, smaller depth). Returns a `{ memoryIds: Set<string>, depthUsed: number, cappedFrom?: number }` shape so UI can show "Showing depth 1 (28 nodes); depth 2 would have shown 152 — defer slider to v0.3.0" hint in BottomBar.
 - **S6 focusBtnStyle CONCRETE** — `background: 'var(--ink-faint)', border: '1px solid var(--glass-border)', color: 'var(--dim)', borderRadius: 4, padding: '4px 12px', fontFamily: 'var(--font-mono)', fontSize: 11` for idle (distinct from esc button which uses no border + smaller padding). Active state bumps to `border: '1px solid var(--accent)', background: 'rgba(196, 92, 60, 0.18)'` (alpha 0.18 not 0.10 per critic).
@@ -32,8 +34,9 @@ Design (plan-design-critic R1, 7 must-fix):
 E1 (color-by-tag, PR #61) gave the graph multi-axis color so the 1232-episodic blob differentiates. E2 (real-edges, PR #62) gave it explicit conflict + shared-tag edges so the spatial relationships are real, not just PCA proximity. E3 is the Obsidian feature users reach for most: **click a node, see only that node and its neighborhood**, drop the rest of the graph for the duration. Lets the user focus when the 1373-memory view feels too much.
 
 E3 of 4 in the Obsidian-inspired stack:
-1. E1 color-by-tag (PR #61, awaiting Keith merge)
-2. E2 real edges (PR #62, awaiting Keith merge)
+
+1. E1 color-by-tag (PR #61, awaiting Jeremias merge)
+2. E2 real edges (PR #62, awaiting Jeremias merge)
 3. **E3 (this plan) — local graph view (N-hop from selected)**
 4. E4 force-directed layout (replaces PCA, queued)
 
@@ -112,6 +115,7 @@ export const INITIAL_FILTER_STATE: FilterState = {
 **`isFilterActive`** includes `if (state.localView !== null) return true;`. Same critical wire as E1 `fadingOnly` + E1 carefully NOT-included `colorMode`. Local view IS a filter (it hides memories); colorMode is NOT (it recolors).
 
 **`resetFilters`** clears localView alongside the other filter fields. Preserves frozen + colorMode (E1 carryover):
+
 ```typescript
 const resetFilters = useCallback(() => {
   setFilterState((prev) => ({
@@ -132,8 +136,12 @@ export function deriveVisibleIds(
   localNeighborhood?: Set<string>,
 ): Set<string> {
   // ...existing per-memory filters...
-  if (state.localView !== null && localNeighborhood !== undefined
-      && !localNeighborhood.has(m.id)) continue;
+  if (
+    state.localView !== null &&
+    localNeighborhood !== undefined &&
+    !localNeighborhood.has(m.id)
+  )
+    continue;
   // (safe degradation: if state.localView set but neighborhood undefined,
   //  local-view filter silently skips — tested)
   // ...
@@ -166,8 +174,8 @@ export interface AdjacencyMap {
   get(id: string): ReadonlySet<string> | undefined;
 }
 
-const HARD_DEPTH_CAP = 5;       // sanity guard against bad input
-const NEIGHBORHOOD_CAP = 60;    // local view feels local only if <=60 nodes
+const HARD_DEPTH_CAP = 5; // sanity guard against bad input
+const NEIGHBORHOOD_CAP = 60; // local view feels local only if <=60 nodes
 
 /**
  * BFS from centerId via the prebuilt adjacency map. Pure + deterministic.
@@ -189,13 +197,17 @@ export function computeLocalNeighborhood(
   adjacency: AdjacencyMap,
   centerId: string,
   depth: number,
-): LocalViewResult { /* impl per algorithm above */ }
+): LocalViewResult {
+  /* impl per algorithm above */
+}
 
 /** Build adjacency from conflict-pairs (both directions) + shared-tag pairs. */
 export function buildAdjacency(
   memories: readonly Memory[],
   conflicts: readonly Conflict[],
-): AdjacencyMap { /* impl: union of conflict edges + computeSharedTagPairs */ }
+): AdjacencyMap {
+  /* impl: union of conflict edges + computeSharedTagPairs */
+}
 ```
 
 ### S3 — `deriveVisibleIds` composes `localView`
@@ -207,6 +219,7 @@ Already covered in S1 — `deriveVisibleIds` gains optional `localNeighborhood` 
 `ui/src/engine/scene.ts`:
 
 (a) **Store endpoint IDs on `line.userData` at build time** — merge into existing payload:
+
 - `buildConflictLines` (~L538): existing `line.userData = { status: c.status }` becomes `line.userData = { status: c.status, aId: c.memory_a_id, bId: c.memory_b_id }`.
 - `buildSharedTagEdges` (~L400): adds `line.userData = { aId: p.a, bId: p.b }` (currently no userData).
 
@@ -270,35 +283,44 @@ const visibleIds = useMemo(
 ```
 
 **Esc wire fix — `setLocalView(null)` at convergence point:**
+
 ```typescript
-const onClickMemory = useCallback((memory: Memory | null) => {
-  setSelectedMemory(memory);
-  setHoveredMemory(null);
-  if (memory === null) {
-    // ALL clear paths (Esc key via scene.deselect, esc button, empty-space
-    // click via scene.handleClick) terminate here with null. This is the
-    // single correct site for the localView-clear-on-deselect coupling.
-    setLocalView(null);
-  }
-}, [setLocalView]);
+const onClickMemory = useCallback(
+  (memory: Memory | null) => {
+    setSelectedMemory(memory);
+    setHoveredMemory(null);
+    if (memory === null) {
+      // ALL clear paths (Esc key via scene.deselect, esc button, empty-space
+      // click via scene.handleClick) terminate here with null. This is the
+      // single correct site for the localView-clear-on-deselect coupling.
+      setLocalView(null);
+    }
+  },
+  [setLocalView],
+);
 ```
 
 **LivingMapProps additions** (enumerated for typecheck safety):
+
 - `setLocalView: (v: LocalViewState | null) => void`
 
 `filterState.localView` already in `filterState`. Pass `localNeighborhood` to BottomBar for affordance (S8 below).
 
 `App.tsx` adds `setLocalView` with stale-guard:
+
 ```typescript
-const setLocalView = useCallback((v: LocalViewState | null) => {
-  if (v !== null && !memories.some((m) => m.id === v.centerId)) {
-    // Stale centerId — silently no-op. UI should never trigger this
-    // (memories ref is stable per fetch), but guards against race during
-    // a refetch + click in the same tick.
-    return;
-  }
-  setFilterState((prev) => ({ ...prev, localView: v }));
-}, [memories]);
+const setLocalView = useCallback(
+  (v: LocalViewState | null) => {
+    if (v !== null && !memories.some((m) => m.id === v.centerId)) {
+      // Stale centerId — silently no-op. UI should never trigger this
+      // (memories ref is stable per fetch), but guards against race during
+      // a refetch + click in the same tick.
+      return;
+    }
+    setFilterState((prev) => ({ ...prev, localView: v }));
+  },
+  [memories],
+);
 ```
 
 ### S6 — DetailPanel: 3-label focus button + Esc semantics
@@ -306,7 +328,11 @@ const setLocalView = useCallback((v: LocalViewState | null) => {
 `LivingMap.tsx DetailPanel`: add a focus button in the existing flex header row (next to the layer dot/label on the left), NOT next to esc (avoids the visual conflation flagged by plan-design-critic):
 
 ```tsx
-function FocusButton({ memory, localView, setLocalView }: {
+function FocusButton({
+  memory,
+  localView,
+  setLocalView,
+}: {
   memory: Memory;
   localView: LocalViewState | null;
   setLocalView: (v: LocalViewState | null) => void;
@@ -333,9 +359,11 @@ function FocusButton({ memory, localView, setLocalView }: {
     <button
       type="button"
       aria-label={
-        isCenter ? "This memory is the focused center"
-        : focusActive ? "Recenter the focused view on this memory"
-        : "Focus the graph on this memory's neighborhood (depth 2)"
+        isCenter
+          ? "This memory is the focused center"
+          : focusActive
+            ? "Recenter the focused view on this memory"
+            : "Focus the graph on this memory's neighborhood (depth 2)"
       }
       onClick={() => {
         if (isCenter) return;
@@ -373,11 +401,24 @@ const focusBtnStyleRecenter: React.CSSProperties = {
 ```
 
 Position in DetailPanel header (LivingMap.tsx ~L70):
+
 ```tsx
 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-  <div style={{ width: 8, height: 8, borderRadius: "50%", background: layerColor, boxShadow: `0 0 8px ${layerColor}40` }} />
+  <div
+    style={{
+      width: 8,
+      height: 8,
+      borderRadius: "50%",
+      background: layerColor,
+      boxShadow: `0 0 8px ${layerColor}40`,
+    }}
+  />
   <span>{memory.layer}</span>
-  <FocusButton memory={memory} localView={filterState.localView} setLocalView={setLocalView} />
+  <FocusButton
+    memory={memory}
+    localView={filterState.localView}
+    setLocalView={setLocalView}
+  />
 </div>
 ```
 
@@ -388,6 +429,7 @@ Position in DetailPanel header (LivingMap.tsx ~L70):
 ### S7 — Tests
 
 NEW `ui/src/engine/localNeighborhood.test.ts`:
+
 - `buildAdjacency` correctness on conflict-only / shared-tag-only / mixed fixtures
 - `computeLocalNeighborhood`: centerId not in adjacency → `{memoryIds: Set([centerId]), depthUsed: 0}`
 - depth=0 → `{memoryIds: Set([centerId]), depthUsed: 0}`
@@ -402,6 +444,7 @@ NEW `ui/src/engine/localNeighborhood.test.ts`:
 - **Perf**: <5ms BFS at depth=2 on a synthesized 1373-memory + ~3000-edge adjacency. Adjacency build cost NOT counted (hoisted).
 
 Extend `ui/src/state/filterState.test.ts`:
+
 - INITIAL state has `localView === null`
 - `isFilterActive` true when only `localView` set
 - `resetFilters` clears `localView` (along with other filter fields)
@@ -410,6 +453,7 @@ Extend `ui/src/state/filterState.test.ts`:
 - `localView` survives `setColorMode` changes (composes — both VIEW state) (Open Q#5)
 
 Extend `ui/src/components/BottomBar.test.tsx`:
+
 - Local view active appends ` · view = local (N)` to affordance string
 - Cap-fallback also appends ` (cap fell to depth 1)` indicator
 
@@ -435,6 +479,7 @@ export function buildAffordance(
 ```
 
 LivingMap passes the `localView` prop to BottomBar derived from `localNeighborhood`:
+
 ```typescript
 <BottomBar
   // ...existing...
@@ -451,37 +496,41 @@ Specified in S2 algorithm + AC. Hard cap = 60 nodes. If depth=2 result exceeds, 
 
 ## Acceptance criteria
 
-| # | Criterion | Verifies |
-|---|---|---|
-| AC1 | Clicking "focus" button when a memory is selected sets `localView = {centerId, depth:2}` and renders only the neighborhood | S5/S6 |
-| AC2 | Neighborhood = BFS from center over union of conflict pairs + shared-tag pairs | S2 |
-| AC3 | Esc key OR esc button OR click-empty-space ALL clear both selectedMemory AND localView (via onClickMemory(null) convergence) | S5/S6 |
-| AC4 | `resetFilters` clears localView (alongside other filter fields) | S1/S5 |
-| AC5 | `isFilterActive` returns true when localView is set | S1 |
-| AC6 | Conflict + shared-tag + tendril lines visible only when BOTH endpoints in visibleIds (Obsidian default) | S4 |
-| AC7 | Lines with one visible + one hidden endpoint are HIDDEN (no frayed half-lines) | S4 |
-| AC8 | `computeLocalNeighborhood` BFS <5ms at depth=2 on 1373-memory + 3000-edge synthesized adjacency | S2/S7 perf |
-| AC9 | If depth=2 neighborhood > 60 nodes, helper falls back to depth=1 with `cappedFrom` set | S2/S9 |
-| AC10 | Focus button has three labels (idle "focus" / center "focused" / non-center w/ active focus "recenter here") with distinct styles | S6 |
-| AC11 | BottomBar affordance shows ` · view = local (N)` (or `(N, capped from M)`) when localView active | S8 |
-| AC12 | App.tsx `setLocalView` guards stale centerId (no-op when centerId not in memories) | S5 |
-| AC13 | E1 + E2 features (color modes, conflict edges, shared-tag edges, BottomBar affordance) STILL work | regression |
-| AC14 | No test regressions: full `ui/` + repo-root suites green | regression |
+| #    | Criterion                                                                                                                         | Verifies   |
+| ---- | --------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| AC1  | Clicking "focus" button when a memory is selected sets `localView = {centerId, depth:2}` and renders only the neighborhood        | S5/S6      |
+| AC2  | Neighborhood = BFS from center over union of conflict pairs + shared-tag pairs                                                    | S2         |
+| AC3  | Esc key OR esc button OR click-empty-space ALL clear both selectedMemory AND localView (via onClickMemory(null) convergence)      | S5/S6      |
+| AC4  | `resetFilters` clears localView (alongside other filter fields)                                                                   | S1/S5      |
+| AC5  | `isFilterActive` returns true when localView is set                                                                               | S1         |
+| AC6  | Conflict + shared-tag + tendril lines visible only when BOTH endpoints in visibleIds (Obsidian default)                           | S4         |
+| AC7  | Lines with one visible + one hidden endpoint are HIDDEN (no frayed half-lines)                                                    | S4         |
+| AC8  | `computeLocalNeighborhood` BFS <5ms at depth=2 on 1373-memory + 3000-edge synthesized adjacency                                   | S2/S7 perf |
+| AC9  | If depth=2 neighborhood > 60 nodes, helper falls back to depth=1 with `cappedFrom` set                                            | S2/S9      |
+| AC10 | Focus button has three labels (idle "focus" / center "focused" / non-center w/ active focus "recenter here") with distinct styles | S6         |
+| AC11 | BottomBar affordance shows ` · view = local (N)` (or `(N, capped from M)`) when localView active                                  | S8         |
+| AC12 | App.tsx `setLocalView` guards stale centerId (no-op when centerId not in memories)                                                | S5         |
+| AC13 | E1 + E2 features (color modes, conflict edges, shared-tag edges, BottomBar affordance) STILL work                                 | regression |
+| AC14 | No test regressions: full `ui/` + repo-root suites green                                                                          | regression |
 
 ## Risks
 
-| # | Risk | Lik. | Mitigation |
-|---|---|---|---|
-| R1 | Adjacency build (one-time per memories/conflicts change) too slow | L | computeSharedTagPairs already tested <50ms on 500-fixture; on 1373 expect ~150ms one-shot. Acceptable — not on a hot loop. |
-| R2 | Neighborhood-cap fallback to depth-1 confuses users | M | BottomBar `cappedFrom` surfaces the math + names depth-1; affordance is the disambiguation surface |
-| R3 | Three-label focus button confuses users (label changes contextually) | M | aria-label provides screen-reader clarity; visual style distinct per state; manual visual smoke verifies |
-| R4 | Obsidian both-endpoints-must-be-visible hides edges that connect cluster boundary to off-frame structure | M | This is the established Obsidian convention; users expect it. If a future ticket wants the alt, add a Sidebar toggle in v0.3.0 |
-| R5 | Stale centerId still possible if memory deleted AFTER localView set (race) | L | App.tsx setLocalView guards SET-time; for delete-after-set, a useEffect over [memories, localView] can clear localView when centerId no longer present — added to S5 below |
+| #   | Risk                                                                                                     | Lik. | Mitigation                                                                                                                                                                 |
+| --- | -------------------------------------------------------------------------------------------------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | Adjacency build (one-time per memories/conflicts change) too slow                                        | L    | computeSharedTagPairs already tested <50ms on 500-fixture; on 1373 expect ~150ms one-shot. Acceptable — not on a hot loop.                                                 |
+| R2  | Neighborhood-cap fallback to depth-1 confuses users                                                      | M    | BottomBar `cappedFrom` surfaces the math + names depth-1; affordance is the disambiguation surface                                                                         |
+| R3  | Three-label focus button confuses users (label changes contextually)                                     | M    | aria-label provides screen-reader clarity; visual style distinct per state; manual visual smoke verifies                                                                   |
+| R4  | Obsidian both-endpoints-must-be-visible hides edges that connect cluster boundary to off-frame structure | M    | This is the established Obsidian convention; users expect it. If a future ticket wants the alt, add a Sidebar toggle in v0.3.0                                             |
+| R5  | Stale centerId still possible if memory deleted AFTER localView set (race)                               | L    | App.tsx setLocalView guards SET-time; for delete-after-set, a useEffect over [memories, localView] can clear localView when centerId no longer present — added to S5 below |
 
 Adding stale-guard useEffect to S5:
+
 ```typescript
 useEffect(() => {
-  if (filterState.localView && !memories.some(m => m.id === filterState.localView!.centerId)) {
+  if (
+    filterState.localView &&
+    !memories.some((m) => m.id === filterState.localView!.centerId)
+  ) {
     setLocalView(null);
   }
 }, [memories, filterState.localView]);
@@ -500,6 +549,7 @@ useEffect(() => {
 ## Rollback
 
 Single PR:
+
 - Revert → `localView` field disappears, FocusButton + localNeighborhood + buildAdjacency removed, setFiltered reverts to spheres-only, BottomBar affordance loses local-view clause.
 - No DB change; no existing API removed.
 

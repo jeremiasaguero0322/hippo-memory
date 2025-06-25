@@ -1,6 +1,6 @@
 # hippo website
 
-Marketing landing page for [hippo-memory](https://github.com/kitfunso/hippo-memory).
+Marketing landing page for [hippo-memory](https://github.com/jeremiasaguero0322/hippo-memory).
 Static Astro 6 + Tailwind v4 + one Preact island, deployed to Cloudflare Pages.
 
 ## Develop

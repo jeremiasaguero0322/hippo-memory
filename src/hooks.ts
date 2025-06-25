@@ -29,12 +29,12 @@
  *    `hooks` block from opencode.json.
  */
 
-import * as fs from 'fs';
-import * as os from 'os';
-import * as path from 'path';
-import { fileURLToPath } from 'url';
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
+import { fileURLToPath } from "url";
 
-export type JsonHookTarget = 'claude-code';
+export type JsonHookTarget = "claude-code";
 
 export interface CodexWrapperPaths {
   wrapperDir: string;
@@ -54,7 +54,7 @@ export interface CodexWrapperInstallResult {
   realCodexPath: string;
   commandPath: string;
   backupPath: string;
-  installMode: 'same-path' | 'cmd-shim';
+  installMode: "same-path" | "cmd-shim";
 }
 
 export interface CodexWrapperMetadata {
@@ -62,7 +62,7 @@ export interface CodexWrapperMetadata {
   realCodexPath: string;
   commandPath: string;
   backupPath: string;
-  installMode: 'same-path' | 'cmd-shim';
+  installMode: "same-path" | "cmd-shim";
   logFile: string;
   historyPath: string;
   sessionsDir: string;
@@ -70,7 +70,7 @@ export interface CodexWrapperMetadata {
 }
 
 export interface EnsureCodexWrapperResult {
-  status: 'installed' | 'already-installed' | 'not-found';
+  status: "installed" | "already-installed" | "not-found";
   metadataPath?: string;
   realCodexPath?: string;
   commandPath?: string;
@@ -106,19 +106,20 @@ export interface ToolDetection {
   name: string;
   configDir: string;
   detected: boolean;
-  kind: 'json-hook' | 'markdown-instruction' | 'plugin' | 'wrapper';
+  kind: "json-hook" | "markdown-instruction" | "plugin" | "wrapper";
   notes?: string;
 }
 
-const HIPPO_SLEEP_MARKER = 'hippo sleep';
-const HIPPO_LAST_SLEEP_MARKER = 'hippo last-sleep';
-const HIPPO_CAPTURE_MARKER = 'hippo capture --last-session';
-const HIPPO_SESSION_END_MARKER = 'hippo session-end';
-const HIPPO_PINNED_INJECT_MARKER = 'hippo context --pinned-only';
-const HIPPO_PINNED_INJECT_COMMAND = 'hippo context --pinned-only --include-recent 5 --format additional-context';
-const HIPPO_CODEX_WRAPPER_MARKER = 'hippo codex wrapper';
+const HIPPO_SLEEP_MARKER = "hippo sleep";
+const HIPPO_LAST_SLEEP_MARKER = "hippo last-sleep";
+const HIPPO_CAPTURE_MARKER = "hippo capture --last-session";
+const HIPPO_SESSION_END_MARKER = "hippo session-end";
+const HIPPO_PINNED_INJECT_MARKER = "hippo context --pinned-only";
+const HIPPO_PINNED_INJECT_COMMAND =
+  "hippo context --pinned-only --include-recent 5 --format additional-context";
+const HIPPO_CODEX_WRAPPER_MARKER = "hippo codex wrapper";
 
-const HIPPO_OPENCODE_PLUGIN_MARKER = 'HIPPO_OPENCODE_PLUGIN_V1';
+const HIPPO_OPENCODE_PLUGIN_MARKER = "HIPPO_OPENCODE_PLUGIN_V1";
 
 /**
  * The opencode plugin file we install at ~/.config/opencode/plugins/hippo.ts.
@@ -160,7 +161,7 @@ const HIPPO_OPENCODE_PLUGIN_MARKER = 'HIPPO_OPENCODE_PLUGIN_V1';
 export const OPENCODE_PLUGIN_SOURCE = `// ${HIPPO_OPENCODE_PLUGIN_MARKER}
 // hippo-memory opencode plugin. DO NOT EDIT — regenerated on every
 // \`hippo hook install opencode\` from src/hooks.ts OPENCODE_PLUGIN_SOURCE
-// in https://github.com/kitfunso/hippo-memory. Local changes will be lost.
+// in https://github.com/jeremiasaguero0322/hippo-memory. Local changes will be lost.
 
 export const HippoPlugin = async ({ $ }) => {
   return {
@@ -194,23 +195,23 @@ function homeDir(): string {
  * a caller doesn't pass --path explicitly.
  */
 export function defaultSleepLogPath(): string {
-  return path.join(homeDir(), '.hippo', 'logs', 'last-sleep.log');
+  return path.join(homeDir(), ".hippo", "logs", "last-sleep.log");
 }
 
 export function resolveCodexWrapperPaths(): CodexWrapperPaths {
   const home = homeDir();
-  const codexHome = path.join(home, '.codex');
-  const wrapperDir = path.join(home, '.hippo', 'bin');
+  const codexHome = path.join(home, ".codex");
+  const wrapperDir = path.join(home, ".hippo", "bin");
   return {
     wrapperDir,
-    metadataPath: path.join(home, '.hippo', 'integrations', 'codex.json'),
-    wrapperCmdPath: path.join(wrapperDir, 'codex.cmd'),
-    wrapperPs1Path: path.join(wrapperDir, 'codex.ps1'),
-    wrapperShPath: path.join(wrapperDir, 'codex'),
-    logFile: path.join(home, '.hippo', 'logs', 'codex-sleep.log'),
-    runsDir: path.join(home, '.hippo', 'runs', 'codex'),
-    historyPath: path.join(codexHome, 'history.jsonl'),
-    sessionsDir: path.join(codexHome, 'sessions'),
+    metadataPath: path.join(home, ".hippo", "integrations", "codex.json"),
+    wrapperCmdPath: path.join(wrapperDir, "codex.cmd"),
+    wrapperPs1Path: path.join(wrapperDir, "codex.ps1"),
+    wrapperShPath: path.join(wrapperDir, "codex"),
+    logFile: path.join(home, ".hippo", "logs", "codex-sleep.log"),
+    runsDir: path.join(home, ".hippo", "runs", "codex"),
+    historyPath: path.join(codexHome, "history.jsonl"),
+    sessionsDir: path.join(codexHome, "sessions"),
   };
 }
 
@@ -222,7 +223,9 @@ function readCodexWrapperMetadata(): CodexWrapperMetadata | null {
   const { metadataPath } = resolveCodexWrapperPaths();
   if (!fs.existsSync(metadataPath)) return null;
   try {
-    return JSON.parse(fs.readFileSync(metadataPath, 'utf8')) as CodexWrapperMetadata;
+    return JSON.parse(
+      fs.readFileSync(metadataPath, "utf8"),
+    ) as CodexWrapperMetadata;
   } catch {
     return null;
   }
@@ -230,7 +233,7 @@ function readCodexWrapperMetadata(): CodexWrapperMetadata | null {
 
 function readTextFile(filePath: string): string | null {
   try {
-    return fs.readFileSync(filePath, 'utf8');
+    return fs.readFileSync(filePath, "utf8");
   } catch {
     return null;
   }
@@ -239,16 +242,18 @@ function readTextFile(filePath: string): string | null {
 function isHippoCodexWrapperFile(filePath: string): boolean {
   if (!fs.existsSync(filePath)) return false;
   const text = readTextFile(filePath);
-  return typeof text === 'string' && text.includes(HIPPO_CODEX_WRAPPER_MARKER);
+  return typeof text === "string" && text.includes(HIPPO_CODEX_WRAPPER_MARKER);
 }
 
-function isCodexWrapperMetadataValid(metadata: CodexWrapperMetadata | null): metadata is CodexWrapperMetadata {
+function isCodexWrapperMetadataValid(
+  metadata: CodexWrapperMetadata | null,
+): metadata is CodexWrapperMetadata {
   if (!metadata) return false;
   return (
-    typeof metadata.originalCodexPath === 'string' &&
-    typeof metadata.realCodexPath === 'string' &&
-    typeof metadata.commandPath === 'string' &&
-    typeof metadata.backupPath === 'string' &&
+    typeof metadata.originalCodexPath === "string" &&
+    typeof metadata.realCodexPath === "string" &&
+    typeof metadata.commandPath === "string" &&
+    typeof metadata.backupPath === "string" &&
     fs.existsSync(metadata.realCodexPath) &&
     fs.existsSync(metadata.backupPath) &&
     isHippoCodexWrapperFile(metadata.commandPath)
@@ -256,11 +261,11 @@ function isCodexWrapperMetadataValid(metadata: CodexWrapperMetadata | null): met
 }
 
 function resolveHippoCliPath(): string {
-  return fileURLToPath(new URL('../bin/hippo.js', import.meta.url));
+  return fileURLToPath(new URL("../bin/hippo.js", import.meta.url));
 }
 
 function quoteForShell(value: string): string {
-  return `"${value.replace(/(["\\$`])/g, '\\$1')}"`;
+  return `"${value.replace(/(["\\$`])/g, "\\$1")}"`;
 }
 
 function quoteForPowerShell(value: string): string {
@@ -274,25 +279,25 @@ function quoteForCmd(value: string): string {
 function resolveCodexInstallPlan(originalCodexPath: string): {
   commandPath: string;
   backupPath: string;
-  installMode: 'same-path' | 'cmd-shim';
+  installMode: "same-path" | "cmd-shim";
 } {
   const dir = path.dirname(originalCodexPath);
   const ext = path.extname(originalCodexPath).toLowerCase();
   const name = path.basename(originalCodexPath, ext);
   const backupPath = path.join(dir, `${name}.hippo-real${ext}`);
 
-  if (process.platform === 'win32' && ext === '.exe') {
+  if (process.platform === "win32" && ext === ".exe") {
     return {
       commandPath: path.join(dir, `${name}.cmd`),
       backupPath,
-      installMode: 'cmd-shim',
+      installMode: "cmd-shim",
     };
   }
 
   return {
     commandPath: originalCodexPath,
     backupPath,
-    installMode: 'same-path',
+    installMode: "same-path",
   };
 }
 
@@ -301,27 +306,27 @@ function writeCodexLauncherWrapper(commandPath: string): void {
   const nodePath = process.execPath;
   const hippoCliPath = resolveHippoCliPath();
 
-  if (process.platform === 'win32' && ext === '.ps1') {
+  if (process.platform === "win32" && ext === ".ps1") {
     writeExecutableFile(
       commandPath,
       [
         `# ${HIPPO_CODEX_WRAPPER_MARKER}`,
         `& ${quoteForPowerShell(nodePath)} ${quoteForPowerShell(hippoCliPath)} codex-run -- @args`,
-        '',
-      ].join('\n'),
+        "",
+      ].join("\n"),
     );
     return;
   }
 
-  if (process.platform === 'win32' && (ext === '.cmd' || ext === '.bat')) {
+  if (process.platform === "win32" && (ext === ".cmd" || ext === ".bat")) {
     writeExecutableFile(
       commandPath,
       [
-        '@echo off',
+        "@echo off",
         `REM ${HIPPO_CODEX_WRAPPER_MARKER}`,
         `${quoteForCmd(nodePath)} ${quoteForCmd(hippoCliPath)} codex-run -- %*`,
-        '',
-      ].join('\r\n'),
+        "",
+      ].join("\r\n"),
     );
     return;
   }
@@ -329,16 +334,20 @@ function writeCodexLauncherWrapper(commandPath: string): void {
   writeExecutableFile(
     commandPath,
     [
-      '#!/usr/bin/env sh',
+      "#!/usr/bin/env sh",
       `# ${HIPPO_CODEX_WRAPPER_MARKER}`,
       `exec ${quoteForShell(nodePath)} ${quoteForShell(hippoCliPath)} codex-run -- "$@"`,
-      '',
-    ].join('\n'),
+      "",
+    ].join("\n"),
   );
 }
 
 function cleanupLegacyCodexPathWrappers(paths: CodexWrapperPaths): void {
-  for (const filePath of [paths.wrapperCmdPath, paths.wrapperPs1Path, paths.wrapperShPath]) {
+  for (const filePath of [
+    paths.wrapperCmdPath,
+    paths.wrapperPs1Path,
+    paths.wrapperShPath,
+  ]) {
     if (fs.existsSync(filePath)) fs.rmSync(filePath, { force: true });
   }
 }
@@ -348,15 +357,16 @@ export function detectRealCodexPath(): string | null {
   if (isCodexWrapperMetadataValid(metadata)) return metadata.realCodexPath;
 
   const { wrapperDir } = resolveCodexWrapperPaths();
-  const entries = (process.env.PATH ?? '')
+  const entries = (process.env.PATH ?? "")
     .split(path.delimiter)
     .map((entry) => entry.trim())
     .filter(Boolean)
     .filter((entry) => !pathEquals(entry, wrapperDir));
 
-  const names = process.platform === 'win32'
-    ? ['codex.cmd', 'codex.ps1', 'codex.exe', 'codex']
-    : ['codex'];
+  const names =
+    process.platform === "win32"
+      ? ["codex.cmd", "codex.ps1", "codex.exe", "codex"]
+      : ["codex"];
 
   for (const entry of entries) {
     for (const name of names) {
@@ -373,7 +383,7 @@ function ensureDir(dir: string): void {
 }
 
 function writeExecutableFile(filePath: string, content: string): void {
-  fs.writeFileSync(filePath, content, 'utf8');
+  fs.writeFileSync(filePath, content, "utf8");
   try {
     fs.chmodSync(filePath, 0o755);
   } catch {
@@ -381,7 +391,9 @@ function writeExecutableFile(filePath: string, content: string): void {
   }
 }
 
-export function installCodexWrapper(realCodexPath?: string): CodexWrapperInstallResult {
+export function installCodexWrapper(
+  realCodexPath?: string,
+): CodexWrapperInstallResult {
   const existingMetadata = readCodexWrapperMetadata();
   if (isCodexWrapperMetadataValid(existingMetadata) && !realCodexPath) {
     cleanupLegacyCodexPathWrappers(resolveCodexWrapperPaths());
@@ -397,7 +409,7 @@ export function installCodexWrapper(realCodexPath?: string): CodexWrapperInstall
 
   const resolvedRealCodexPath = realCodexPath ?? detectRealCodexPath();
   if (!resolvedRealCodexPath) {
-    throw new Error('Could not locate the real Codex executable on PATH.');
+    throw new Error("Could not locate the real Codex executable on PATH.");
   }
 
   const paths = resolveCodexWrapperPaths();
@@ -429,7 +441,11 @@ export function installCodexWrapper(realCodexPath?: string): CodexWrapperInstall
     sessionsDir: paths.sessionsDir,
     installedAt: new Date().toISOString(),
   };
-  fs.writeFileSync(paths.metadataPath, JSON.stringify(metadata, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(
+    paths.metadataPath,
+    JSON.stringify(metadata, null, 2) + "\n",
+    "utf8",
+  );
 
   return {
     installed: true,
@@ -447,7 +463,10 @@ export function uninstallCodexWrapper(): boolean {
 
   const metadata = readCodexWrapperMetadata();
   if (metadata) {
-    if (fs.existsSync(metadata.commandPath) && isHippoCodexWrapperFile(metadata.commandPath)) {
+    if (
+      fs.existsSync(metadata.commandPath) &&
+      isHippoCodexWrapperFile(metadata.commandPath)
+    ) {
       fs.rmSync(metadata.commandPath, { force: true });
       changed = true;
     }
@@ -472,7 +491,7 @@ export function ensureCodexWrapperInstalled(): EnsureCodexWrapperResult {
   if (isCodexWrapperMetadataValid(metadata)) {
     cleanupLegacyCodexPathWrappers(resolveCodexWrapperPaths());
     return {
-      status: 'already-installed',
+      status: "already-installed",
       metadataPath: resolveCodexWrapperPaths().metadataPath,
       realCodexPath: metadata.realCodexPath,
       commandPath: metadata.commandPath,
@@ -486,12 +505,12 @@ export function ensureCodexWrapperInstalled(): EnsureCodexWrapperResult {
 
   const detectedRealCodexPath = detectRealCodexPath();
   if (!detectedRealCodexPath) {
-    return { status: 'not-found' };
+    return { status: "not-found" };
   }
 
   const result = installCodexWrapper(detectedRealCodexPath);
   return {
-    status: 'installed',
+    status: "installed",
     metadataPath: result.metadataPath,
     realCodexPath: result.realCodexPath,
     commandPath: result.commandPath,
@@ -517,20 +536,23 @@ function collectFiles(dir: string): string[] {
   return out;
 }
 
-function readCodexSessionIdsFromHistoryDelta(historyPath: string, startOffsetBytes: number): string[] {
+function readCodexSessionIdsFromHistoryDelta(
+  historyPath: string,
+  startOffsetBytes: number,
+): string[] {
   if (!fs.existsSync(historyPath)) return [];
   const raw = fs.readFileSync(historyPath);
   if (startOffsetBytes >= raw.length) return [];
-  const delta = raw.subarray(startOffsetBytes).toString('utf8');
+  const delta = raw.subarray(startOffsetBytes).toString("utf8");
   const seen = new Set<string>();
   const ordered: string[] = [];
 
-  for (const line of delta.split('\n')) {
+  for (const line of delta.split("\n")) {
     if (!line.trim()) continue;
     try {
       const parsed = JSON.parse(line) as Record<string, unknown>;
       const sessionId = parsed.session_id;
-      if (typeof sessionId === 'string' && sessionId && !seen.has(sessionId)) {
+      if (typeof sessionId === "string" && sessionId && !seen.has(sessionId)) {
         seen.add(sessionId);
         ordered.push(sessionId);
       }
@@ -542,18 +564,24 @@ function readCodexSessionIdsFromHistoryDelta(historyPath: string, startOffsetByt
   return ordered;
 }
 
-function findCodexTranscriptBySessionId(sessionsDir: string, sessionId: string): string | null {
+function findCodexTranscriptBySessionId(
+  sessionsDir: string,
+  sessionId: string,
+): string | null {
   const matches = collectFiles(sessionsDir).filter(
-    (filePath) => filePath.endsWith('.jsonl') && filePath.includes(sessionId),
+    (filePath) => filePath.endsWith(".jsonl") && filePath.includes(sessionId),
   );
   if (matches.length === 0) return null;
   matches.sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs);
   return matches[0];
 }
 
-function findNewestCodexTranscriptSince(sessionsDir: string, startedAtMs: number): string | null {
+function findNewestCodexTranscriptSince(
+  sessionsDir: string,
+  startedAtMs: number,
+): string | null {
   const matches = collectFiles(sessionsDir)
-    .filter((filePath) => filePath.endsWith('.jsonl'))
+    .filter((filePath) => filePath.endsWith(".jsonl"))
     .map((filePath) => ({ filePath, mtimeMs: fs.statSync(filePath).mtimeMs }))
     .filter((entry) => entry.mtimeMs >= startedAtMs)
     .sort((a, b) => b.mtimeMs - a.mtimeMs);
@@ -561,11 +589,16 @@ function findNewestCodexTranscriptSince(sessionsDir: string, startedAtMs: number
   return matches[0]?.filePath ?? null;
 }
 
-export function resolveCodexSessionTranscript(options: CodexSessionTranscriptOptions): string | null {
+export function resolveCodexSessionTranscript(
+  options: CodexSessionTranscriptOptions,
+): string | null {
   const { codexHome, historyPath, startOffsetBytes, startedAtMs } = options;
-  const sessionsDir = path.join(codexHome, 'sessions');
+  const sessionsDir = path.join(codexHome, "sessions");
 
-  for (const sessionId of readCodexSessionIdsFromHistoryDelta(historyPath, startOffsetBytes).reverse()) {
+  for (const sessionId of readCodexSessionIdsFromHistoryDelta(
+    historyPath,
+    startOffsetBytes,
+  ).reverse()) {
     const transcript = findCodexTranscriptBySessionId(sessionsDir, sessionId);
     if (transcript) return transcript;
   }
@@ -575,13 +608,13 @@ export function resolveCodexSessionTranscript(options: CodexSessionTranscriptOpt
 
 export function resolveJsonHookPaths(target: JsonHookTarget): JsonHookPaths {
   const home = homeDir();
-  const logsDir = path.join(home, '.hippo', 'logs');
+  const logsDir = path.join(home, ".hippo", "logs");
   switch (target) {
-    case 'claude-code':
+    case "claude-code":
       return {
-        settings: path.join(home, '.claude', 'settings.json'),
-        logFile: path.join(logsDir, 'claude-code-sleep.log'),
-        display: 'Claude Code',
+        settings: path.join(home, ".claude", "settings.json"),
+        logFile: path.join(logsDir, "claude-code-sleep.log"),
+        display: "Claude Code",
       };
   }
 }
@@ -592,9 +625,13 @@ function hookArrayContains(hookArray: unknown, marker: string): boolean {
 }
 
 function addIncludeRecentToPinnedCommand(command: string): string {
-  if (!command.includes(HIPPO_PINNED_INJECT_MARKER) || command.includes('--include-recent')) return command;
-  return command.includes(' --format ')
-    ? command.replace(' --format ', ' --include-recent 5 --format ')
+  if (
+    !command.includes(HIPPO_PINNED_INJECT_MARKER) ||
+    command.includes("--include-recent")
+  )
+    return command;
+  return command.includes(" --format ")
+    ? command.replace(" --format ", " --include-recent 5 --format ")
     : `${command} --include-recent 5`;
 }
 
@@ -602,13 +639,13 @@ function migratePinnedInjectRecentCommands(hookArray: unknown): boolean {
   if (!Array.isArray(hookArray)) return false;
   let changed = false;
   for (const entry of hookArray) {
-    if (!entry || typeof entry !== 'object') continue;
+    if (!entry || typeof entry !== "object") continue;
     const hooks = (entry as { hooks?: unknown }).hooks;
     if (!Array.isArray(hooks)) continue;
     for (const hook of hooks) {
-      if (!hook || typeof hook !== 'object') continue;
+      if (!hook || typeof hook !== "object") continue;
       const rec = hook as { command?: unknown };
-      if (typeof rec.command !== 'string') continue;
+      if (typeof rec.command !== "string") continue;
       const next = addIncludeRecentToPinnedCommand(rec.command);
       if (next !== rec.command) {
         rec.command = next;
@@ -633,7 +670,9 @@ function hasLegacySplitSessionEnd(hookArray: unknown): boolean {
   const serialized = JSON.stringify(hookArray);
   const hasSleep = serialized.includes(HIPPO_SLEEP_MARKER);
   const hasCapture = serialized.includes(HIPPO_CAPTURE_MARKER);
-  return (hasSleep || hasCapture) && !serialized.includes(HIPPO_SESSION_END_MARKER);
+  return (
+    (hasSleep || hasCapture) && !serialized.includes(HIPPO_SESSION_END_MARKER)
+  );
 }
 
 export function installJsonHooks(target: JsonHookTarget): InstallResult {
@@ -644,7 +683,7 @@ export function installJsonHooks(target: JsonHookTarget): InstallResult {
   let settings: Record<string, unknown> = {};
   if (fs.existsSync(settingsPath)) {
     try {
-      settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+      settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
     } catch {
       return {
         target,
@@ -664,8 +703,13 @@ export function installJsonHooks(target: JsonHookTarget): InstallResult {
   const hooks = settings.hooks as Record<string, unknown[]>;
 
   let migratedFromStop = false;
-  if (Array.isArray(hooks.Stop) && hookArrayContains(hooks.Stop, HIPPO_SLEEP_MARKER)) {
-    hooks.Stop = hooks.Stop.filter((entry) => !JSON.stringify(entry).includes(HIPPO_SLEEP_MARKER));
+  if (
+    Array.isArray(hooks.Stop) &&
+    hookArrayContains(hooks.Stop, HIPPO_SLEEP_MARKER)
+  ) {
+    hooks.Stop = hooks.Stop.filter(
+      (entry) => !JSON.stringify(entry).includes(HIPPO_SLEEP_MARKER),
+    );
     if (hooks.Stop.length === 0) delete hooks.Stop;
     migratedFromStop = true;
   }
@@ -677,11 +721,16 @@ export function installJsonHooks(target: JsonHookTarget): InstallResult {
   // All of these get collapsed into the single `hippo session-end` entry.
   let migratedLegacySessionEnd = false;
   let migratedSplitSessionEnd = false;
-  if (Array.isArray(hooks.SessionEnd) && hasLegacySplitSessionEnd(hooks.SessionEnd)) {
+  if (
+    Array.isArray(hooks.SessionEnd) &&
+    hasLegacySplitSessionEnd(hooks.SessionEnd)
+  ) {
     const before = hooks.SessionEnd.length;
     hooks.SessionEnd = hooks.SessionEnd.filter((entry) => {
       const s = JSON.stringify(entry);
-      return !s.includes(HIPPO_SLEEP_MARKER) && !s.includes(HIPPO_CAPTURE_MARKER);
+      return (
+        !s.includes(HIPPO_SLEEP_MARKER) && !s.includes(HIPPO_CAPTURE_MARKER)
+      );
     });
     if (hooks.SessionEnd.length === 0) delete hooks.SessionEnd;
     // If the removed entries used the log-file pattern (0.21.x-0.22.x) we
@@ -696,7 +745,7 @@ export function installJsonHooks(target: JsonHookTarget): InstallResult {
     hooks.SessionEnd.push({
       hooks: [
         {
-          type: 'command',
+          type: "command",
           command: `hippo session-end --log-file "${logFile}"`,
           timeout: 5,
         },
@@ -711,7 +760,7 @@ export function installJsonHooks(target: JsonHookTarget): InstallResult {
     hooks.SessionStart.push({
       hooks: [
         {
-          type: 'command',
+          type: "command",
           command: `hippo last-sleep --path "${logFile}"`,
           timeout: 5,
         },
@@ -726,13 +775,15 @@ export function installJsonHooks(target: JsonHookTarget): InstallResult {
   // saved earlier in the same session become visible on the next prompt even
   // before the user pins them explicitly.
   let installedUserPromptSubmit = false;
-  const migratedPinnedInjectRecent = migratePinnedInjectRecentCommands(hooks.UserPromptSubmit);
+  const migratedPinnedInjectRecent = migratePinnedInjectRecentCommands(
+    hooks.UserPromptSubmit,
+  );
   if (!hookArrayContains(hooks.UserPromptSubmit, HIPPO_PINNED_INJECT_MARKER)) {
     if (!Array.isArray(hooks.UserPromptSubmit)) hooks.UserPromptSubmit = [];
     hooks.UserPromptSubmit.push({
       hooks: [
         {
-          type: 'command',
+          type: "command",
           command: HIPPO_PINNED_INJECT_COMMAND,
           timeout: 5,
         },
@@ -750,7 +801,11 @@ export function installJsonHooks(target: JsonHookTarget): InstallResult {
     migratedLegacySessionEnd ||
     migratedSplitSessionEnd
   ) {
-    fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2) + '\n', 'utf8');
+    fs.writeFileSync(
+      settingsPath,
+      JSON.stringify(settings, null, 2) + "\n",
+      "utf8",
+    );
   }
 
   return {
@@ -772,7 +827,7 @@ export function uninstallJsonHooks(target: JsonHookTarget): boolean {
 
   let settings: Record<string, unknown>;
   try {
-    settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+    settings = JSON.parse(fs.readFileSync(settingsPath, "utf8"));
   } catch {
     return false;
   }
@@ -782,7 +837,11 @@ export function uninstallJsonHooks(target: JsonHookTarget): boolean {
 
   let changed = false;
   const markersByKey: Record<string, string[]> = {
-    SessionEnd: [HIPPO_SESSION_END_MARKER, HIPPO_SLEEP_MARKER, HIPPO_CAPTURE_MARKER],
+    SessionEnd: [
+      HIPPO_SESSION_END_MARKER,
+      HIPPO_SLEEP_MARKER,
+      HIPPO_CAPTURE_MARKER,
+    ],
     SessionStart: [HIPPO_LAST_SLEEP_MARKER],
     UserPromptSubmit: [HIPPO_PINNED_INJECT_MARKER],
     Stop: [HIPPO_SLEEP_MARKER],
@@ -801,7 +860,11 @@ export function uninstallJsonHooks(target: JsonHookTarget): boolean {
 
   if (!changed) return false;
   if (Object.keys(hooks).length === 0) delete settings.hooks;
-  fs.writeFileSync(settingsPath, JSON.stringify(settings, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(
+    settingsPath,
+    JSON.stringify(settings, null, 2) + "\n",
+    "utf8",
+  );
   return true;
 }
 
@@ -823,11 +886,11 @@ export interface OpencodePluginInstallResult {
 }
 
 export function resolveOpencodePluginPath(): string {
-  return path.join(homeDir(), '.config', 'opencode', 'plugins', 'hippo.ts');
+  return path.join(homeDir(), ".config", "opencode", "plugins", "hippo.ts");
 }
 
 function resolveOpencodeConfigPath(): string {
-  return path.join(homeDir(), '.config', 'opencode', 'opencode.json');
+  return path.join(homeDir(), ".config", "opencode", "opencode.json");
 }
 
 /**
@@ -847,12 +910,13 @@ function resolveOpencodeConfigPath(): string {
  * must NOT lose the user-authored commands. The migration filters the inner
  * array per-hook, then drops the entry only when its inner array is empty.
  */
-const HIPPO_OWNED_COMMAND_RE = /^\s*hippo\s+(session-end|last-sleep|sleep|capture|context)\b/;
+const HIPPO_OWNED_COMMAND_RE =
+  /^\s*hippo\s+(session-end|last-sleep|sleep|capture|context)\b/;
 
 function hookIsHippoOwned(hook: unknown): boolean {
-  if (!hook || typeof hook !== 'object') return false;
+  if (!hook || typeof hook !== "object") return false;
   const cmd = (hook as { command?: unknown }).command;
-  return typeof cmd === 'string' && HIPPO_OWNED_COMMAND_RE.test(cmd);
+  return typeof cmd === "string" && HIPPO_OWNED_COMMAND_RE.test(cmd);
 }
 
 /**
@@ -872,13 +936,17 @@ function hookIsHippoOwned(hook: unknown): boolean {
  *   - When the top-level `hooks` object becomes empty, it is deleted.
  *   - Other keys (theme, etc.) are always preserved.
  */
-function migrateLegacyOpencodeHooksBlock(): { migrated: boolean; jsonRepairFailed: boolean } {
+function migrateLegacyOpencodeHooksBlock(): {
+  migrated: boolean;
+  jsonRepairFailed: boolean;
+} {
   const configPath = resolveOpencodeConfigPath();
-  if (!fs.existsSync(configPath)) return { migrated: false, jsonRepairFailed: false };
+  if (!fs.existsSync(configPath))
+    return { migrated: false, jsonRepairFailed: false };
 
   let settings: Record<string, unknown>;
   try {
-    settings = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    settings = JSON.parse(fs.readFileSync(configPath, "utf8"));
   } catch {
     return { migrated: false, jsonRepairFailed: true };
   }
@@ -886,7 +954,7 @@ function migrateLegacyOpencodeHooksBlock(): { migrated: boolean; jsonRepairFaile
   const hooks = settings.hooks;
   // Non-object hooks values (string, array, null) are user content we don't
   // recognise — leave them alone, return migrated=false.
-  if (!hooks || typeof hooks !== 'object' || Array.isArray(hooks)) {
+  if (!hooks || typeof hooks !== "object" || Array.isArray(hooks)) {
     return { migrated: false, jsonRepairFailed: false };
   }
 
@@ -896,7 +964,7 @@ function migrateLegacyOpencodeHooksBlock(): { migrated: boolean; jsonRepairFaile
     if (!Array.isArray(hooksObj[key])) continue;
     const survivingEntries: unknown[] = [];
     for (const entry of hooksObj[key]) {
-      if (!entry || typeof entry !== 'object') {
+      if (!entry || typeof entry !== "object") {
         survivingEntries.push(entry);
         continue;
       }
@@ -920,7 +988,11 @@ function migrateLegacyOpencodeHooksBlock(): { migrated: boolean; jsonRepairFaile
   if (!changed) return { migrated: false, jsonRepairFailed: false };
 
   if (Object.keys(hooksObj).length === 0) delete settings.hooks;
-  fs.writeFileSync(configPath, JSON.stringify(settings, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(
+    configPath,
+    JSON.stringify(settings, null, 2) + "\n",
+    "utf8",
+  );
   return { migrated: true, jsonRepairFailed: false };
 }
 
@@ -933,21 +1005,34 @@ export function installOpencodePlugin(): OpencodePluginInstallResult {
   // content) overwrite cleanly so future plugin-source patches reach
   // existing installs.
   if (fs.existsSync(pluginPath)) {
-    const existing = fs.readFileSync(pluginPath, 'utf8');
-    if (existing.includes(HIPPO_OPENCODE_PLUGIN_MARKER) && existing === OPENCODE_PLUGIN_SOURCE) {
-      return { installed: false, pluginPath, migratedLegacyHooks: migrated, jsonRepairFailed };
+    const existing = fs.readFileSync(pluginPath, "utf8");
+    if (
+      existing.includes(HIPPO_OPENCODE_PLUGIN_MARKER) &&
+      existing === OPENCODE_PLUGIN_SOURCE
+    ) {
+      return {
+        installed: false,
+        pluginPath,
+        migratedLegacyHooks: migrated,
+        jsonRepairFailed,
+      };
     }
   }
   fs.mkdirSync(path.dirname(pluginPath), { recursive: true });
-  fs.writeFileSync(pluginPath, OPENCODE_PLUGIN_SOURCE, 'utf8');
-  return { installed: true, pluginPath, migratedLegacyHooks: migrated, jsonRepairFailed };
+  fs.writeFileSync(pluginPath, OPENCODE_PLUGIN_SOURCE, "utf8");
+  return {
+    installed: true,
+    pluginPath,
+    migratedLegacyHooks: migrated,
+    jsonRepairFailed,
+  };
 }
 
 export function uninstallOpencodePlugin(): boolean {
   const pluginPath = resolveOpencodePluginPath();
   let removedFile = false;
   if (fs.existsSync(pluginPath)) {
-    const existing = fs.readFileSync(pluginPath, 'utf8');
+    const existing = fs.readFileSync(pluginPath, "utf8");
     if (existing.includes(HIPPO_OPENCODE_PLUGIN_MARKER)) {
       fs.unlinkSync(pluginPath);
       removedFile = true;
@@ -965,13 +1050,49 @@ export function uninstallOpencodePlugin(): boolean {
  */
 export function detectInstalledTools(): ToolDetection[] {
   const home = homeDir();
-  const exists = (...parts: string[]) => fs.existsSync(path.join(home, ...parts));
+  const exists = (...parts: string[]) =>
+    fs.existsSync(path.join(home, ...parts));
   return [
-    { name: 'claude-code', configDir: '~/.claude', detected: exists('.claude'), kind: 'json-hook' },
-    { name: 'opencode', configDir: '~/.config/opencode', detected: exists('.config', 'opencode'), kind: 'plugin', notes: 'installs a TS plugin at ~/.config/opencode/plugins/hippo.ts' },
-    { name: 'openclaw', configDir: '~/.openclaw', detected: exists('.openclaw'), kind: 'plugin', notes: 'install via `openclaw plugins install hippo-memory`' },
-    { name: 'codex', configDir: '~/.codex', detected: exists('.codex'), kind: 'wrapper', notes: 'wraps the detected codex launcher for session-end consolidation' },
-    { name: 'cursor', configDir: '~/.cursor', detected: exists('.cursor'), kind: 'markdown-instruction', notes: 'no hook API - patches .cursorrules in the project' },
-    { name: 'pi', configDir: '~/.pi', detected: exists('.pi'), kind: 'markdown-instruction', notes: 'no hook API - patches AGENTS.md in the project' },
+    {
+      name: "claude-code",
+      configDir: "~/.claude",
+      detected: exists(".claude"),
+      kind: "json-hook",
+    },
+    {
+      name: "opencode",
+      configDir: "~/.config/opencode",
+      detected: exists(".config", "opencode"),
+      kind: "plugin",
+      notes: "installs a TS plugin at ~/.config/opencode/plugins/hippo.ts",
+    },
+    {
+      name: "openclaw",
+      configDir: "~/.openclaw",
+      detected: exists(".openclaw"),
+      kind: "plugin",
+      notes: "install via `openclaw plugins install hippo-memory`",
+    },
+    {
+      name: "codex",
+      configDir: "~/.codex",
+      detected: exists(".codex"),
+      kind: "wrapper",
+      notes: "wraps the detected codex launcher for session-end consolidation",
+    },
+    {
+      name: "cursor",
+      configDir: "~/.cursor",
+      detected: exists(".cursor"),
+      kind: "markdown-instruction",
+      notes: "no hook API - patches .cursorrules in the project",
+    },
+    {
+      name: "pi",
+      configDir: "~/.pi",
+      detected: exists(".pi"),
+      kind: "markdown-instruction",
+      notes: "no hook API - patches AGENTS.md in the project",
+    },
   ];
 }

@@ -3,7 +3,7 @@
 **Status:** Draft v2.1 (R2 PASS by both critics; surgical fold-ins applied for last 3 must_fixes)
 **Episode:** 01KSFW6KEPY679H2MF4MSDZQ89
 **Branch:** feat-project-anchors (off master; E4 already merged)
-**Owner:** Claude (Keith review)
+**Owner:** Claude (Jeremias review)
 
 ## Why this exists
 
@@ -12,6 +12,7 @@ E1-E4 shipped. E4 closes the original Obsidian-inspired stack with d3-force layo
 Without anchors, memories cluster by structural connections (conflicts + shared-tag pairs). With anchors, memories ALSO cluster by their project membership — each `path:*` tag gets a stable XZ anchor point, and memories carrying that tag get a gentle pull toward it. The visual result is a true "project-split" view: ~17 distinct regions, one per project, structurally interconnected.
 
 This was the option-3 pick from the project-split question. E4 shipped lean (no anchors) because three anchor-specific HIGH design issues surfaced in E4's R2 critic round:
+
 1. **Sort-index angle assignment** caused mass-resettle on any new project tag (every subsequent anchor shifts → ~1300 memories re-settle)
 2. **No in-app legend** — users see clusters with no way to know which is which project
 3. **No refresh signaling** — settling clause couldn't distinguish initial-load drift from a new-tag re-drift
@@ -166,7 +167,10 @@ export function loadProjectAnchorOrder(): ProjectAnchorOrder {
     ) {
       return EMPTY;
     }
-    const valid = parsed as { tags: Array<[string, number]>; nextIndex: number };
+    const valid = parsed as {
+      tags: Array<[string, number]>;
+      nextIndex: number;
+    };
     return {
       indexByTag: new Map(valid.tags),
       nextIndex: valid.nextIndex,
@@ -227,7 +231,9 @@ export function clearProjectAnchorOrder(): void {
   if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(STORAGE_KEY);
-  } catch { /* ignore */ }
+  } catch {
+    /* ignore */
+  }
 }
 ```
 
@@ -377,10 +383,18 @@ Add optional `projectAnchors?: Map<string, { x: number; y: number; strength: num
 if (config.projectAnchors && config.projectAnchors.size > 0) {
   const anchors = config.projectAnchors;
   simulation
-    .force("project-x", d3.forceX<ForceNode>((d) => anchors.get(d.id)?.x ?? 0)
-      .strength((d) => anchors.get(d.id)?.strength ?? 0))
-    .force("project-y", d3.forceY<ForceNode>((d) => anchors.get(d.id)?.y ?? 0)
-      .strength((d) => anchors.get(d.id)?.strength ?? 0));
+    .force(
+      "project-x",
+      d3
+        .forceX<ForceNode>((d) => anchors.get(d.id)?.x ?? 0)
+        .strength((d) => anchors.get(d.id)?.strength ?? 0),
+    )
+    .force(
+      "project-y",
+      d3
+        .forceY<ForceNode>((d) => anchors.get(d.id)?.y ?? 0)
+        .strength((d) => anchors.get(d.id)?.strength ?? 0),
+    );
 }
 ```
 
@@ -423,7 +437,11 @@ export function pickShortestPathTag(
 
 ```typescript
 import { computeProjectAnchors, type AnchorLayout } from "./projectAnchors.js";
-import { loadProjectAnchorOrder, saveProjectAnchorOrder, reconcileProjectOrder } from "../state/projectAnchorOrder.js";
+import {
+  loadProjectAnchorOrder,
+  saveProjectAnchorOrder,
+  reconcileProjectOrder,
+} from "../state/projectAnchorOrder.js";
 import { LAYOUT_BOUND } from "./forceLayout.js";
 
 class BrainScene {
@@ -439,11 +457,18 @@ class BrainScene {
     for (const m of memories) {
       for (const t of m.tags) if (t.startsWith("path:")) allPathTags.add(t);
     }
-    const reconciledOrder = reconcileProjectOrder([...allPathTags], persistedOrder);
+    const reconciledOrder = reconcileProjectOrder(
+      [...allPathTags],
+      persistedOrder,
+    );
     if (reconciledOrder !== persistedOrder) {
       saveProjectAnchorOrder(reconciledOrder); // reference-equality skip
     }
-    const projectAnchors = computeProjectAnchors(memories, reconciledOrder, LAYOUT_BOUND);
+    const projectAnchors = computeProjectAnchors(
+      memories,
+      reconciledOrder,
+      LAYOUT_BOUND,
+    );
 
     this.forceLayout = buildForceLayout(memories, adjacency, seedPositions, {
       projectAnchors: projectAnchors.byMemoryId,
@@ -565,7 +590,9 @@ const hiddenCountStyle = {
 Add to `ui/src/tokens.css`:
 
 ```css
-.project-row:hover { background: var(--ink-faint); }
+.project-row:hover {
+  background: var(--ink-faint);
+}
 /* v2.1: NO .project-row:focus-visible override — the global *:focus-visible
    rule (tokens.css L67-71, 2px/2px) already covers this. A more-specific
    selector here would DOWNGRADE the focus indicator on these rows vs the
@@ -586,7 +613,8 @@ Click handler: `onSelectProject(tag)` → `setQuery(tag)` (uses existing query f
 import type { AnchorLayout } from "../../engine/projectAnchors.js";
 
 // In useCanvasEngine body, alongside existing edgeCounts state:
-const [projectAnchorLayout, setProjectAnchorLayout] = useState<AnchorLayout | null>(null);
+const [projectAnchorLayout, setProjectAnchorLayout] =
+  useState<AnchorLayout | null>(null);
 
 // In the populate effect (currently sets setEdgeCounts):
 useEffect(() => {
@@ -648,6 +676,7 @@ Pass `projects={projectsForSidebar}` + `onSelectProject={setQuery}` to Sidebar �
 ### S7 — Tests
 
 NEW `ui/src/state/projectAnchorOrder.test.ts`:
+
 - `loadProjectAnchorOrder` returns empty when localStorage empty / unavailable.
 - `loadProjectAnchorOrder` returns empty when value is non-JSON (parse throw).
 - `loadProjectAnchorOrder` returns empty when JSON shape is invalid (no `tags` array OR no `nextIndex` number) — **HIGH-2 fix coverage**.
@@ -661,6 +690,7 @@ NEW `ui/src/state/projectAnchorOrder.test.ts`:
 - `reconcileProjectOrder` with deleted tags: index retained in ordering, slot left empty.
 
 NEW `ui/src/engine/projectAnchors.test.ts`:
+
 - `computeProjectAnchors` filters `path:skf_s`.
 - Each anchor at `(cos(i × GOLDEN_ANGLE) × radius, sin(i × GOLDEN_ANGLE) × radius)` where `radius = LAYOUT_BOUND × 0.6` — golden-angle formula.
 - Memories with no qualifying path tag → not in `byMemoryId`.
@@ -670,18 +700,21 @@ NEW `ui/src/engine/projectAnchors.test.ts`:
 - **AC14 explicit byte-identical test:** Setup with 3 indices → record positions. Add 4th index → re-compute. Existing 3 positions equal to JS strict `===` (or `toBe` in vitest) byte-identically. The test that v1 would have FAILED.
 
 NEW `ui/src/engine/tagPalette.test.ts` extensions (or existing file):
+
 - `pickShortestPathTag` returns null for empty / no-path-tags input.
 - `pickShortestPathTag` ignores tags in excludeSet.
 - `pickShortestPathTag` picks shortest, alpha tiebreak.
 - `pickColorTag` (post-refactor) still passes pre-existing tests.
 
 Extend `ui/src/engine/forceLayout.test.ts`:
+
 - `buildForceLayout` with `projectAnchors` config: forceX/forceY active per node.
 - Without `projectAnchors`: no project forces added (back-compat).
 - Settled positions for an anchored memory cluster near its anchor.
 - `LAYOUT_BOUND` export equals 30.
 
 NEW `ui/src/components/ProjectsPanel.test.tsx`:
+
 - Renders top-N projects in order.
 - Renders subtitle "(ordered by first-seen)".
 - Each button has aria-label matching `Filter to project X, N memories` — **design HIGH-1 fix coverage**.
@@ -710,44 +743,44 @@ Test: stability across tag-set growth (golden-angle invariant).
 
 ## Acceptance criteria
 
-| # | Criterion | Verifies |
-|---|---|---|
-| AC1 | `projectAnchorOrder.ts` round-trips through localStorage | S1 |
-| AC2 | `reconcileProjectOrder` appends new tags with next-index | S1 |
-| AC3 | `reconcileProjectOrder` keeps existing tags' indices stable | S1 / S8 stability |
-| AC4 | `reconcileProjectOrder` returns same-reference when no change | S1 perf-skip |
-| AC5 | `loadProjectAnchorOrder` returns empty on shape mismatch (no `tags` array OR no `nextIndex` number OR any entry not a `[string, number]` tuple) | S1 / HIGH-2 + v2.1 inner-tuple |
-| AC6 | `computeProjectAnchors` filters `path:skf_s` | S2 |
-| AC7 | Anchor positions at `(cos(i × GOLDEN_ANGLE) × r, sin(i × GOLDEN_ANGLE) × r)` where r = `LAYOUT_BOUND × 0.6` | S2 / CRIT-1 |
-| AC8 | Memories pick shortest path tag (alpha tiebreak) via shared `pickShortestPathTag` — path-mode dedup only; `pickColorTag`'s "tag" branch keeps its inline non-path filter | S2 + S4 / HIGH-3 (v2.1 scoped) |
-| AC9 | `orderedTags` includes ONLY tags actually picked as anchored tag for ≥1 memory | S2 / HIGH-4 |
-| AC10 | `buildForceLayout` with projectAnchors config adds forceX/forceY | S3 |
-| AC11 | Without projectAnchors config: no project forces (back-compat) | S3 |
-| AC12 | `LAYOUT_BOUND` exported from forceLayout.ts and consumed by scene + ProjectsPanel | S3 / HIGH-1 |
-| AC13 | Scene populate persists order changes to localStorage | S4 |
-| AC14 | Scene `getProjectAnchorLayout()` returns same reference until next populate | S4 / MED ref-stability |
-| AC15 | useCanvasEngine returns `projectAnchorLayout` from React state set in populate effect | S6 / CRIT-2 |
-| AC16 | ProjectsPanel renders top-10 + "+N more" + subtitle "(ordered by first-seen)" | S5 / design MED |
-| AC17 | ProjectsPanel buttons have aria-label `Filter to project X, N memories`; SVG `aria-hidden="true"` | S5 / design HIGH-1 |
-| AC18 | ProjectsPanel SVG dot position: `MINI_CENTER + (anchor.x / LAYOUT_BOUND) × MINI_RADIUS` (single coord system) | S5 / design HIGH-2 |
-| AC19 | Click on a project row sets query to the path tag | S5/S6 |
-| AC20 | **Anchor stability (core)**: adding a new project tag → existing anchors' .x/.y byte-identical pre/post | S8 / CRIT-1 |
-| AC21 | E1-E4 features still work (color modes, edges, local view, force layout, BottomBar) | regression |
-| AC22 | No test regressions: full ui/ + repo-root green | regression |
+| #    | Criterion                                                                                                                                                                | Verifies                       |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| AC1  | `projectAnchorOrder.ts` round-trips through localStorage                                                                                                                 | S1                             |
+| AC2  | `reconcileProjectOrder` appends new tags with next-index                                                                                                                 | S1                             |
+| AC3  | `reconcileProjectOrder` keeps existing tags' indices stable                                                                                                              | S1 / S8 stability              |
+| AC4  | `reconcileProjectOrder` returns same-reference when no change                                                                                                            | S1 perf-skip                   |
+| AC5  | `loadProjectAnchorOrder` returns empty on shape mismatch (no `tags` array OR no `nextIndex` number OR any entry not a `[string, number]` tuple)                          | S1 / HIGH-2 + v2.1 inner-tuple |
+| AC6  | `computeProjectAnchors` filters `path:skf_s`                                                                                                                             | S2                             |
+| AC7  | Anchor positions at `(cos(i × GOLDEN_ANGLE) × r, sin(i × GOLDEN_ANGLE) × r)` where r = `LAYOUT_BOUND × 0.6`                                                              | S2 / CRIT-1                    |
+| AC8  | Memories pick shortest path tag (alpha tiebreak) via shared `pickShortestPathTag` — path-mode dedup only; `pickColorTag`'s "tag" branch keeps its inline non-path filter | S2 + S4 / HIGH-3 (v2.1 scoped) |
+| AC9  | `orderedTags` includes ONLY tags actually picked as anchored tag for ≥1 memory                                                                                           | S2 / HIGH-4                    |
+| AC10 | `buildForceLayout` with projectAnchors config adds forceX/forceY                                                                                                         | S3                             |
+| AC11 | Without projectAnchors config: no project forces (back-compat)                                                                                                           | S3                             |
+| AC12 | `LAYOUT_BOUND` exported from forceLayout.ts and consumed by scene + ProjectsPanel                                                                                        | S3 / HIGH-1                    |
+| AC13 | Scene populate persists order changes to localStorage                                                                                                                    | S4                             |
+| AC14 | Scene `getProjectAnchorLayout()` returns same reference until next populate                                                                                              | S4 / MED ref-stability         |
+| AC15 | useCanvasEngine returns `projectAnchorLayout` from React state set in populate effect                                                                                    | S6 / CRIT-2                    |
+| AC16 | ProjectsPanel renders top-10 + "+N more" + subtitle "(ordered by first-seen)"                                                                                            | S5 / design MED                |
+| AC17 | ProjectsPanel buttons have aria-label `Filter to project X, N memories`; SVG `aria-hidden="true"`                                                                        | S5 / design HIGH-1             |
+| AC18 | ProjectsPanel SVG dot position: `MINI_CENTER + (anchor.x / LAYOUT_BOUND) × MINI_RADIUS` (single coord system)                                                            | S5 / design HIGH-2             |
+| AC19 | Click on a project row sets query to the path tag                                                                                                                        | S5/S6                          |
+| AC20 | **Anchor stability (core)**: adding a new project tag → existing anchors' .x/.y byte-identical pre/post                                                                  | S8 / CRIT-1                    |
+| AC21 | E1-E4 features still work (color modes, edges, local view, force layout, BottomBar)                                                                                      | regression                     |
+| AC22 | No test regressions: full ui/ + repo-root green                                                                                                                          | regression                     |
 
 ## Risks
 
-| # | Risk | Lik. | Mitigation |
-|---|---|---|---|
-| R1 | localStorage QuotaExceededError on save | L | try/catch silent skip; layout still works without persistence (anchors stay session-local) |
-| R2 | localStorage disabled (private browsing) | L | `loadProjectAnchorOrder` returns empty; new tags get re-assigned per session |
-| R3 | Anchor strength 0.08 too strong / weak | M | Tunable in config. **Failure mode (visual smoke):** if 17-project clusters collapse to anchor centroids with no inter-project edges visible, halve to 0.04 and re-test. **Worst-case force balance:** a node with 1 cross-project link (0.4 strength) + 1 anchor pull (0.08) → link wins 5×. Sum of edge forces dominates anchor sum for any node with ≥1 inter-project edge. |
-| R4 | Sidebar Projects mini-map too small / cluttered | L | 20×20 SVG with stroke `var(--border)` for visible ring; 2-radius dot. Visual smoke; bump to 32×32 if dot lost. |
-| R5 | Project ordering becomes stale after long sessions (many deleted+added projects → high nextIndex, sparse-feeling list) | L | Golden-angle packing keeps anchors well-distributed regardless of N. List sparseness is purely cosmetic. v0.3.0 "reset layout" button (helper `clearProjectAnchorOrder` already exists as `@internal` test-only export). |
-| R6 | path:skf_s exclusion list grows over time | L | Single exclusion for now (filesystem root). If more "non-project" path tags surface (e.g. path:tmp), add to EXCLUDED_PATH_TAGS — single source of truth. |
-| R7 | reconcileProjectOrder sort-by-alpha for new tags is deterministic per session, NOT cross-user | L | Documented in S1 docstring. Each user's local indices are stable; cross-session anchor sync deferred indefinitely. |
-| R8 | **Unanchored memories cluster at origin** (path:skf_s + memories with no path tag → ~870 memories pulled to (0,0) by forceCenter) | L | **Design choice (M4):** intentional visual nucleus — the un-projected core sits at the center surrounded by project rings. If it dominates the canvas visually (smoke test reveals a giant blob), follow-up: assign a low-strength "general" anchor at a quiet angle, or filter unanchored memories from layout entirely. |
-| R9 | Plan-design first-seen-order surprise (Sidebar list not alpha / by-count) | L | Subtitle "(ordered by first-seen)" makes the rule explicit. |
+| #   | Risk                                                                                                                              | Lik. | Mitigation                                                                                                                                                                                                                                                                                                                                                                    |
+| --- | --------------------------------------------------------------------------------------------------------------------------------- | ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | localStorage QuotaExceededError on save                                                                                           | L    | try/catch silent skip; layout still works without persistence (anchors stay session-local)                                                                                                                                                                                                                                                                                    |
+| R2  | localStorage disabled (private browsing)                                                                                          | L    | `loadProjectAnchorOrder` returns empty; new tags get re-assigned per session                                                                                                                                                                                                                                                                                                  |
+| R3  | Anchor strength 0.08 too strong / weak                                                                                            | M    | Tunable in config. **Failure mode (visual smoke):** if 17-project clusters collapse to anchor centroids with no inter-project edges visible, halve to 0.04 and re-test. **Worst-case force balance:** a node with 1 cross-project link (0.4 strength) + 1 anchor pull (0.08) → link wins 5×. Sum of edge forces dominates anchor sum for any node with ≥1 inter-project edge. |
+| R4  | Sidebar Projects mini-map too small / cluttered                                                                                   | L    | 20×20 SVG with stroke `var(--border)` for visible ring; 2-radius dot. Visual smoke; bump to 32×32 if dot lost.                                                                                                                                                                                                                                                                |
+| R5  | Project ordering becomes stale after long sessions (many deleted+added projects → high nextIndex, sparse-feeling list)            | L    | Golden-angle packing keeps anchors well-distributed regardless of N. List sparseness is purely cosmetic. v0.3.0 "reset layout" button (helper `clearProjectAnchorOrder` already exists as `@internal` test-only export).                                                                                                                                                      |
+| R6  | path:skf_s exclusion list grows over time                                                                                         | L    | Single exclusion for now (filesystem root). If more "non-project" path tags surface (e.g. path:tmp), add to EXCLUDED_PATH_TAGS — single source of truth.                                                                                                                                                                                                                      |
+| R7  | reconcileProjectOrder sort-by-alpha for new tags is deterministic per session, NOT cross-user                                     | L    | Documented in S1 docstring. Each user's local indices are stable; cross-session anchor sync deferred indefinitely.                                                                                                                                                                                                                                                            |
+| R8  | **Unanchored memories cluster at origin** (path:skf_s + memories with no path tag → ~870 memories pulled to (0,0) by forceCenter) | L    | **Design choice (M4):** intentional visual nucleus — the un-projected core sits at the center surrounded by project rings. If it dominates the canvas visually (smoke test reveals a giant blob), follow-up: assign a low-strength "general" anchor at a quiet angle, or filter unanchored memories from layout entirely.                                                     |
+| R9  | Plan-design first-seen-order surprise (Sidebar list not alpha / by-count)                                                         | L    | Subtitle "(ordered by first-seen)" makes the rule explicit.                                                                                                                                                                                                                                                                                                                   |
 
 ## Out of scope (named, deferred)
 
@@ -764,6 +797,7 @@ Test: stability across tag-set growth (golden-angle invariant).
 ## Rollback
 
 Single PR, revertible:
+
 - Revert → `projectAnchorOrder.ts` + `projectAnchors.ts` + `ProjectsPanel.tsx` + tests deleted; `scene.populate` stops computing anchors; `buildForceLayout`'s `projectAnchors` path becomes dead code (optional config; never set); Sidebar drops ProjectsPanel mount; `LAYOUT_BOUND` export remains harmless. `pickShortestPathTag` extraction stays (cleanup, not a regression). localStorage key remains (harmless residue).
 - No DB change; no API contract change.
 

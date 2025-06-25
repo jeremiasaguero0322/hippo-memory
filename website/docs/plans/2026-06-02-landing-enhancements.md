@@ -17,6 +17,7 @@ content WITHOUT bloating the hero->install funnel.
 
 The original page capped sections to protect the funnel. v2 adds only **3 net-new
 sections**; everything else folds into existing ones:
+
 - Architecture visual -> AUGMENTS How-it-works (not a new section)
 - Social proof -> Nav star pill + a Hero stat line (not a new section)
 - Cross-tool portability -> folded into the Local-first section
@@ -29,8 +30,9 @@ Install command appears 3x (hero above fold, Get started, final CTA).
 ## Items
 
 ### 1. Build-time social proof (real numbers, fetched at build)
-- `src/lib/stats.ts`: `getStats()` fetches GitHub stars (`api.github.com/repos/kitfunso/
-  hippo-memory`) + npm downloads (`api.npmjs.org/downloads/point/last-month/hippo-memory`)
+
+- `src/lib/stats.ts`: `getStats()` fetches GitHub stars (`api.github.com/repos/jeremiasaguero0322/
+hippo-memory`) + npm downloads (`api.npmjs.org/downloads/point/last-month/hippo-memory`)
   at BUILD time (Astro SSG frontmatter runs at build). Module-level promise cache (one
   fetch). `try/catch` + 3s timeout -> fallback to last-known constants (`stars: 679`,
   `downloads: 9858`) so the build NEVER fails offline. Format: `679` -> "679",
@@ -43,12 +45,14 @@ Install command appears 3x (hero above fold, Get started, final CTA).
   still shows fallback (acceptable).
 
 ### 2. Analytics (privacy-respecting, env-gated)
+
 - Cloudflare Web Analytics beacon in `Base.astro`, gated on
   `import.meta.env.PUBLIC_CF_BEACON_TOKEN`. If unset (now), renders nothing (no-op).
   When the token is set at build (or CF dashboard toggle used instead), it activates.
   No cookies, GDPR-fine, ~0 perf. Document in a website README.
 
 ### 3. Local-first / privacy section (NEW) + portability
+
 - Verbatim-sourced receipts: "0 outbound HTTP on the 1000-event ingestion smoke, proven
   by a `globalThis.fetch` spy that throws on call" (README L46); "your data stays on your
   machine" (SQLite on disk); "Right-to-be-forgotten is a single API call" (L57);
@@ -57,6 +61,7 @@ Install command appears 3x (hero above fold, Get started, final CTA).
   import-from chips (ChatGPT / CLAUDE.md / .cursorrules / Slack / markdown).
 
 ### 4. Get started section (NEW) = quickstart + zero-config auto-install
+
 - 3 steps: `npm install -g hippo-memory` -> `hippo init --scan ~` -> "hippo auto-detects
   your agent framework and wires itself in; next session it just works" (README L97/L621).
 - Framework chips: Claude Code, Codex, Cursor, OpenClaw, OpenCode (what gets auto-patched).
@@ -64,38 +69,45 @@ Install command appears 3x (hero above fold, Get started, final CTA).
 - Copy-to-clipboard on the commands (reuse CopyCommand).
 
 ### 5. 3-layer architecture visual (augments How-it-works)
+
 - Inline SVG: buffer -> episodic -> semantic flow, with "decay" branch to forgotten and
   "sleep: replay + merge" consolidation arrow. Matches README mermaid intent. Static SVG
   (no island), reduced-motion irrelevant (no animation, or a subtle CSS fade via reveal).
 
 ### 6. FAQ section (NEW) + FAQ JSON-LD
+
 - ~5 Q/A handling install objections: "Is this just RAG?", "Does it need embeddings?"
   (no, BM25 default; embeddings optional), "Where does my data go?" (nowhere - local
   SQLite, 0 outbound HTTP), "Which agents work?" (auto-install list + any MCP client),
   "Is it production-ready?" (926 real-DB tests, MIT, v1.15.0). FAQPage JSON-LD in Base.
 
 ### 7. Mobile section nav
+
 - Nav currently hides section links < md. Add a compact mobile affordance: a horizontal
   scroll-chip row of section anchors (How / Get started / Compare / FAQ) shown < md, OR a
   details/summary menu. Prefer the chip row (no JS, no overlay). Keep GitHub CTA.
 
 ### 8. Scroll-reveal animations (reduced-motion safe)
+
 - Reuse the existing `.reveal` fade-up. Add a tiny shared inline `<script>`: IO observes
   `[data-reveal]` elements, adds `.is-visible` when in view (start hidden via a `.js`
   gate so no-JS shows everything). `prefers-reduced-motion` -> show immediately, no
   transition. Apply to section headers + cards below the fold.
 
 ### 9. SEO hygiene
+
 - `@astrojs/sitemap` integration (site already set) -> sitemap-index.xml.
 - `public/robots.txt` (allow all + sitemap URL).
 - `public/apple-touch-icon.png` (180x180, rendered from the brand glyph).
 
 ### 10. Distinctive wordmark
+
 - `Logo.astro`: inline-SVG brand glyph (the gradient rounded-square + decay-curve mark,
   matching favicon.svg for brand consistency) + "hippo" in display font. Replaces the
   bare emoji in Nav + Footer. Unifies favicon <-> logo.
 
 ### 11. README <-> page drift guard
+
 - `scripts/check-readme-sync.mjs`: reads `../README.md` + the `comparison` data from
   `src/content/site.ts` (parsed); asserts every comparison cell string is present in the
   README comparison block (hard error on drift); warns if receipt numbers (74% R@5, 926

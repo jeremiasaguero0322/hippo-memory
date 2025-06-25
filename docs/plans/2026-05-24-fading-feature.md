@@ -2,7 +2,7 @@
 
 **Episode:** `01KSDWH86GBFWPEQWD8TSTK8VQ`
 **Date:** 2026-05-24
-**Brief:** Keith asked for features to "single out the fading ones." Header
+**Brief:** Jeremias asked for features to "single out the fading ones." Header
 already shows `"8 fading"` in yellow. No way to filter, no visual emphasis
 in canvas, no quick-action surface.
 **Revision history:** v1 → v2: folds 5 HIGH + 9 MED items from plan-eng R1 (71) + plan-design R1 (82).
@@ -10,36 +10,43 @@ in canvas, no quick-action surface.
 ## Discovery (verified against running BE)
 
 **"Fading" / at-risk definition** (`src/dashboard.ts:95`, `src/mcp/server.ts:736`):
+
 ```
 strength < 0.1 AND !pinned
 ```
 
 (Inconsistency: `src/cli.ts:2541` uses `< 0.2`. Out of scope for v0.26.1 — track for follow-up. UI matches the dashboard.ts/MCP value 0.1.)
 
-**Current DB (Keith's):** `stats.at_risk = 8` of 305 memories. Sample fading memory:
+**Current DB (Jeremias's):** `stats.at_risk = 8` of 305 memories. Sample fading memory:
+
 - `strength: 0.087` (just below 0.1)
 - `half_life_days: 7` (decays fast)
 - `projected_strength_7d: 0.044` → effectively gone in 30d (`0.004`)
 - `retrieval_count: 0` (never used)
 - `pinned: false`
 
-So fading memories are typically **unused + decaying fast**. The UX needs to help Keith decide whether to **pin** them (rescue) or let them go.
+So fading memories are typically **unused + decaying fast**. The UX needs to help Jeremias decide whether to **pin** them (rescue) or let them go.
 
 ## Brainstorm — 5 UX approaches
 
 ### Option A — Filter chip only
+
 Add `fadingOnly: boolean` to FilterState + FilterPanel toggle. Cheap (0.5d). Doesn't visually distinguish though — fading nodes look like other low-strength nodes.
 
 ### Option B — Visual emphasis in canvas only
+
 At-risk nodes get a pulsing rust halo regardless of filter. Always visible signal. (1d.) Doesn't help filter to JUST them.
 
 ### Option C — Dedicated sidebar panel
+
 New "Fading (8)" panel with the at-risk memory list inline + quick pin actions. Most actionable, takes sidebar real estate. (1.5d.)
 
 ### Option D — Clickable header pill
+
 Existing "8 fading" badge becomes a button → toggles fadingOnly filter. Minimal new UI. (0.5d.) Doesn't visually emphasize in canvas either.
 
 ### Option E — Multi-touch (A + B + D)
+
 - `fadingOnly: boolean` in FilterState
 - Header pill becomes clickable button → toggles filter
 - FilterPanel gets toggle row for discoverability
@@ -53,6 +60,7 @@ Existing "8 fading" badge becomes a button → toggles fadingOnly filter. Minima
 ### S1 — FilterState extension (~0.1d)
 
 `ui/src/state/filterState.ts`:
+
 - Constant: `export const FADING_STRENGTH_THRESHOLD = 0.1;` (matches BE `src/dashboard.ts:95` + `src/mcp/server.ts:736`)
 - Helper: `export function isFading(m: Pick<Memory, "strength" | "pinned">): boolean { return m.strength < FADING_STRENGTH_THRESHOLD && !m.pinned; }` **(eng-critic MED #1: use Pick<Memory> for documented type intent)**
 - Add to `FilterState`: `fadingOnly: boolean`
@@ -67,6 +75,7 @@ Existing "8 fading" badge becomes a button → toggles fadingOnly filter. Minima
 ### S3 — Header clickable pill (~0.2d)
 
 `ui/src/components/Header.tsx`:
+
 - Existing `<span style={{ color: "var(--yellow)" }}>{stats?.at_risk} fading</span>` → wrap in `<button>`.
 - **Render only when `at_risk > 0` (design-critic MED empty-state).** Pill disappears when there's nothing fading.
 - `onClick` → `setFadingOnly(!filterState.fadingOnly)`.
@@ -78,6 +87,7 @@ Existing "8 fading" badge becomes a button → toggles fadingOnly filter. Minima
 ### S4 — FilterPanel toggle (~0.2d) [v2: placement + props]
 
 `ui/src/components/FilterPanel.tsx`:
+
 - **Position: AFTER Strength, BEFORE Confidence** (both critics MED). Fading is a derived predicate of strength+pinned, so it belongs adjacent to its raw counterpart. Top placement was wrong information hierarchy.
 - Filter group label: "Fading only" with caption (small mono subtitle) `< 0.1 strength, unpinned` so users don't wonder why these 8.
 - Same `chkRow` style as layer/confidence rows.
@@ -90,6 +100,7 @@ Existing "8 fading" badge becomes a button → toggles fadingOnly filter. Minima
 **Shape change (design-critic HIGH #1):** Pre-v2 plan said "halo color becomes rust" — but selection halo is ALSO a rust sphere at similar opacity, so 9 rust glows render as "which one is selected?" Solution: fading nodes get a **TorusGeometry ring** (thin circle around the node, oriented to face camera via billboard quaternion), NOT a sphere halo. Shape disambiguates: spheres = layer halo, RINGS = fading status, sphere-pulse = selected.
 
 `ui/src/engine/scene.ts`:
+
 - New `MemoryNode.fadingRing?: THREE.Mesh` field for the optional torus ring.
 - In `populate` per-node loop: if `isFading(m)`, construct `new THREE.Mesh(new THREE.RingGeometry(radius * 1.4, radius * 1.7, 32), new THREE.MeshBasicMaterial({ color: COLOR_CONFLICT_HEX, side: THREE.DoubleSide, transparent: true, opacity: 0.5, depthWrite: false }))`. Position copies node position; mesh.lookAt(camera.position) refreshed per frame (cheap — 8 nodes max).
 - **Reuse `COLOR_CONFLICT_HEX` (already `0xa04832`)** instead of adding new `COLOR_ACCENT_DIM_HEX` (eng-critic HIGH #3). Conflict edges are LINES, fading rings are RINGS — visually distinct shapes, same "needs attention" rust hue is semantic-coherent.
@@ -104,7 +115,8 @@ Existing "8 fading" badge becomes a button → toggles fadingOnly filter. Minima
 ### S6 — Tests + drawer rust dot + StatsPanel cohesion cue (~0.5d) [v2: +0.2d]
 
 **Tests (eng-critic MED #3):**
-- `filterState.test.ts`: 
+
+- `filterState.test.ts`:
   1. `isFading` true/false on threshold boundaries (0.099 fading, 0.1 not, 0.05 pinned not, 0.05 unpinned yes)
   2. `isFilterActive` returns true when only `fadingOnly` is set, all others default
   3. `fadingOnly` correctly intersects (AND) with other filters (e.g. `fadingOnly + layers={buffer}` returns AND)
@@ -130,12 +142,12 @@ Existing "8 fading" badge becomes a button → toggles fadingOnly filter. Minima
 
 ## Risks
 
-| Risk | Mitigation |
-|---|---|
-| FilterState shape change breaks Sidebar/LivingMap typecheck | Single source of truth; tsc will catch missing fields. |
-| Engine halo color change collides with conflict-edge rust (COLOR_CONFLICT_HEX) | Conflict edges are LINES, halos are SPHERES — visually distinct shapes. Same rust hue is consistent across "needs attention" affordances. |
-| Header pill visual treatment competes with freeze button (both rust on press) | Pill stays yellow text; only border/bg tint go rust on active state. Freeze button is full-rust. Distinct visual weight. |
-| `isFading` threshold drift from BE (0.1 vs 0.2 CLI inconsistency) | Constant in shared filterState.ts; comment names the BE source-of-truth file. v0.27 cleanup: align CLI to 0.1 OR expose threshold via API. |
+| Risk                                                                           | Mitigation                                                                                                                                 |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| FilterState shape change breaks Sidebar/LivingMap typecheck                    | Single source of truth; tsc will catch missing fields.                                                                                     |
+| Engine halo color change collides with conflict-edge rust (COLOR_CONFLICT_HEX) | Conflict edges are LINES, halos are SPHERES — visually distinct shapes. Same rust hue is consistent across "needs attention" affordances.  |
+| Header pill visual treatment competes with freeze button (both rust on press)  | Pill stays yellow text; only border/bg tint go rust on active state. Freeze button is full-rust. Distinct visual weight.                   |
+| `isFading` threshold drift from BE (0.1 vs 0.2 CLI inconsistency)              | Constant in shared filterState.ts; comment names the BE source-of-truth file. v0.27 cleanup: align CLI to 0.1 OR expose threshold via API. |
 
 ## Out of scope (deferred)
 

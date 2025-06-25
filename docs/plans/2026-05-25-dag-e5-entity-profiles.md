@@ -3,7 +3,7 @@
 **Status:** Draft v3 (R2 PASS score 8 / 4 must_fix folded: S5 eligible.length code-bug, SELECT-before-UPDATE perf via RETURNING clause, audit metadata line anchors, cmdDrillDown rename + client-side depth clamps)
 **Episode:** 01KSGH3FFBEN9WGV19CNJJZQTV
 **Branch:** feat-dag-e5-entity-profiles (off feat-dag-e4-recall; stacked PR, do NOT --delete-branch E4 on merge)
-**Owner:** Claude (Keith review)
+**Owner:** Claude (Jeremias review)
 
 ## Discover refinement (hoisted per "Discover IS a scope-decision stage" memory)
 
@@ -30,15 +30,16 @@ E3+E4 retro lessons applied during discover (pre-verified before plan-write):
 9. **E4 deboost: extend isDagSummary to L3** — current `isDagSummary(entry)` returns `dag_level === 2`. E5 widens to `dag_level === 2 || dag_level === 3`. Same 0.85 deboost applies. Differentiated deboost (e.g. 0.7 for L3) flagged as follow-up, not E5 scope.
 
 10. **H1 FOLD: existing tests that hardcode `dag_level: 2` in audit metadata assertions**: `tests/dag-dirty-flag-schema.test.ts:165` does `expect(events[0]!.metadata).toMatchObject({ dag_level: 2, source: 'E1' });`. With the widened predicate, the L2 case still emits `dag_level: 2` (the actual level read at audit time, NOT a hardcoded constant), so this test continues to pass unchanged. The L3 case emits `dag_level: 3` — exercised by new E5 tests. Plan v2 reads the actual level pre-UPDATE (via SELECT or caller pass-through) so audit metadata stays accurate. Existing tests:
-   - `dag-dirty-flag-schema.test.ts:165` — unchanged (L2 → 2 still correct)
-   - `dag-dirty-flag-schema.test.ts:102` test name "markSummaryDirty no-ops on non-summary rows (dag_level !== 2)" — RENAME to "(dag_level NOT IN (2, 3))" since the predicate widens
-   - `dag-recall-first-class.test.ts:315` `isDagSummary({dag_level: 1}) === false` — unchanged (L1 still false); add `isDagSummary({dag_level: 3}) === true` as a new case in this test or a new E5 test
-   - No other tests pin `dag_level: 2` in metadata.
+
+- `dag-dirty-flag-schema.test.ts:165` — unchanged (L2 → 2 still correct)
+- `dag-dirty-flag-schema.test.ts:102` test name "markSummaryDirty no-ops on non-summary rows (dag_level !== 2)" — RENAME to "(dag_level NOT IN (2, 3))" since the predicate widens
+- `dag-recall-first-class.test.ts:315` `isDagSummary({dag_level: 1}) === false` — unchanged (L1 still false); add `isDagSummary({dag_level: 3}) === true` as a new case in this test or a new E5 test
+- No other tests pin `dag_level: 2` in metadata.
 
 11. **H2 FOLD: phase 1.9 data source**: `survivors` (consolidate.ts:139) is built from the decay-pass output. buildDag (phase 1.7) writes new L2 summaries directly via `writeEntry` without pushing them back into `survivors`. So `survivors` does NOT contain the just-created L2s at phase 1.9 time. R1 H2 must-fix: phase 1.9 MUST re-load from disk. Two options:
     - (a) `loadAllEntries(hippoRoot)` second-call (already done at L121 for main pass). Memory cost: full table re-load. On large stores this is real.
     - (b) Add `loadAllL2Summaries(hippoRoot)` tenant-host-wide helper that filters at SQL (`WHERE dag_level = 2 AND dag_parent_id IS NULL AND kind != 'archived'`).
-    
+
     **Plan v2 picks (b)** — aligns with the loadAllDirtySummaries pattern (E3), cheaper, single-purpose. Adds ~25 lines to store.ts.
 
 Carry-forward concerns (each addressed):
@@ -129,8 +130,8 @@ export async function buildEntityProfiles(
     const nowIso = new Date().toISOString();
     const profileEntry = createMemory(summary, {
       layer: Layer.Semantic,
-      tags: [...cluster.entityTags, 'dag-entity-profile'],
-      confidence: 'inferred',
+      tags: [...cluster.entityTags, "dag-entity-profile"],
+      confidence: "inferred",
       dag_level: 3,
     });
     profileEntry.descendant_count = cluster.members.length;
@@ -141,7 +142,10 @@ export async function buildEntityProfiles(
     result.profilesCreated++;
 
     for (const member of cluster.members) {
-      const updated: MemoryEntry = { ...member, dag_parent_id: profileEntry.id };
+      const updated: MemoryEntry = {
+        ...member,
+        dag_parent_id: profileEntry.id,
+      };
       writeEntry(hippoRoot, updated);
       result.l2sLinked++;
     }
@@ -151,8 +155,8 @@ export async function buildEntityProfiles(
       hippoRoot,
       profileEntry.id,
       profileEntry.tenantId,
-      'buildEntityProfiles',
-      'buildEntityProfiles-clean',
+      "buildEntityProfiles",
+      "buildEntityProfiles-clean",
     );
   }
 
@@ -163,6 +167,7 @@ export async function buildEntityProfiles(
 ### S2 — Widen 5 SQL guards in `src/store.ts`
 
 Change `AND dag_level = 2` to `AND dag_level IN (2, 3)` at:
+
 - L2524: markSummaryDirtyInTx
 - L2561: markSummaryDirty
 - L2690: applyRebuildResult bumpRebuildCount=true branch
@@ -174,17 +179,29 @@ Change `AND dag_level = 2` to `AND dag_level IN (2, 3)` at:
 R2 flagged that SELECT-before-UPDATE on every markSummaryDirtyInTx call doubles per-row DB ops in the hot path (5 caller sites: writeEntry, bulk writeMany, batch path, raw-archive, api.supersede). Solution: use `RETURNING dag_level` on the UPDATE — single round trip, captures actual level + change confirmation in one query.
 
 For **markSummaryDirtyInTx** (store.ts:2513, R2 line anchor):
+
 ```typescript
-const result = db.prepare(`
+const result = db
+  .prepare(
+    `
   UPDATE memories SET summary_dirty = 1
   WHERE id = ? AND tenant_id = ?
     AND dag_level IN (2, 3)
     AND summary_dirty = 0
     AND kind != 'archived'
   RETURNING dag_level
-`).get(summaryId, tenantId) as { dag_level: number } | undefined;
+`,
+  )
+  .get(summaryId, tenantId) as { dag_level: number } | undefined;
 if (result) {
-  audit(db, 'summary_marked_dirty', summaryId, { dag_level: result.dag_level, source: 'E2' }, actor, tenantId);
+  audit(
+    db,
+    "summary_marked_dirty",
+    summaryId,
+    { dag_level: result.dag_level, source: "E2" },
+    actor,
+    tenantId,
+  );
 }
 ```
 
@@ -212,14 +229,18 @@ export function loadAllL2Summaries(hippoRoot: string): MemoryEntry[] {
   initStore(hippoRoot);
   const db = openHippoDb(hippoRoot);
   try {
-    const rows = db.prepare(`
+    const rows = db
+      .prepare(
+        `
       SELECT ${MEMORY_SELECT_COLUMNS}
         FROM memories
        WHERE dag_level = 2
          AND dag_parent_id IS NULL
          AND kind != 'archived'
        ORDER BY created ASC, id ASC
-    `).all() as MemoryRow[];
+    `,
+      )
+      .all() as MemoryRow[];
     return rows.map(rowToEntry);
   } finally {
     closeHippoDb(db);
@@ -275,7 +296,9 @@ export function drillDown(
     const nextFrontier: string[] = [];
     for (const parentId of frontier) {
       const kids = loadChildrenOf(ctx.hippoRoot, parentId, ctx.tenantId);
-      const eligible = kids.filter((c) => passesScopeFilterForRecall(c.scope ?? null, undefined));
+      const eligible = kids.filter((c) =>
+        passesScopeFilterForRecall(c.scope ?? null, undefined),
+      );
       for (const k of eligible) {
         if (visited.has(k.id)) continue; // dedup
         visited.add(k.id);
@@ -349,8 +372,8 @@ Add phase 1.9 after 1.8 rebuild:
 // existing L2s on every sleep regardless of new extraction.
 if (apiKey && !dryRun) {
   try {
-    const { buildEntityProfiles } = await import('./dag.js');
-    const { loadAllL2Summaries } = await import('./store.js');
+    const { buildEntityProfiles } = await import("./dag.js");
+    const { loadAllL2Summaries } = await import("./store.js");
     const l2Summaries = loadAllL2Summaries(hippoRoot);
     if (l2Summaries.length >= 2) {
       const profileResult = await buildEntityProfiles(hippoRoot, l2Summaries, {
@@ -359,7 +382,9 @@ if (apiKey && !dryRun) {
       });
       result.entityProfilesCreated = profileResult.profilesCreated;
       if (profileResult.profilesCreated > 0) {
-        result.details.push(`  🌲 DAG L3: ${profileResult.profilesCreated} entity profiles, ${profileResult.l2sLinked} L2s linked`);
+        result.details.push(
+          `  🌲 DAG L3: ${profileResult.profilesCreated} entity profiles, ${profileResult.l2sLinked} L2s linked`,
+        );
       }
     }
   } catch {
@@ -451,6 +476,7 @@ for (const l2 of orphanL2) {
 ### S10 — Scope boundary
 
 NOT in E5:
+
 - Differentiated deboost (L2: 0.85, L3: 0.7) — follow-up if benchmark shows L3 dominates
 - **L3 substitution in api.recall overflow path** — pinned at api.ts:542, :553, :883 (THREE sites, R1 L4 enumeration). Out of scope; separate refactor.
 - L4 hierarchy (not anticipated)
@@ -514,4 +540,4 @@ grep -nP '\xe2\x80\x94' /tmp/commit-msg.txt && echo "EM DASH IN COMMIT MSG" && e
 
 Plan body uses em dashes freely (internal doc, NOT restricted per Stop Slop). Commit message + PR body must be em-dash-free.
 
-After E5 ship-ready: bundled merge sequence (E1 → E2 → E3 → E4 → E5) + `npm publish` v1.12.12 per Keith's "one bundled release" pick.
+After E5 ship-ready: bundled merge sequence (E1 → E2 → E3 → E4 → E5) + `npm publish` v1.12.12 per Jeremias's "one bundled release" pick.

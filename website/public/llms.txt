@@ -16,11 +16,11 @@ hippo (npm package `hippo-memory`) is an open-source memory system for AI agents
 - 926 tests against a real database, zero mocks.
 
 ## Links
-- Repository: https://github.com/kitfunso/hippo-memory
+- Repository: https://github.com/jeremiasaguero0322/hippo-memory
 - npm: https://www.npmjs.com/package/hippo-memory
-- Docs (README): https://github.com/kitfunso/hippo-memory#readme
-- Benchmarks: https://github.com/kitfunso/hippo-memory/tree/master/benchmarks
-- Changelog: https://github.com/kitfunso/hippo-memory/blob/master/CHANGELOG.md
+- Docs (README): https://github.com/jeremiasaguero0322/hippo-memory#readme
+- Benchmarks: https://github.com/jeremiasaguero0322/hippo-memory/tree/master/benchmarks
+- Changelog: https://github.com/jeremiasaguero0322/hippo-memory/blob/master/CHANGELOG.md
 
 ## Install
 ```

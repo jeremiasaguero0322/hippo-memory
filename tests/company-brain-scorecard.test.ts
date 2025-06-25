@@ -1,7 +1,7 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import * as fs from 'fs';
-import * as path from 'path';
-import * as os from 'os';
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import * as fs from "fs";
+import * as path from "path";
+import * as os from "os";
 import {
   initStore,
   saveActiveTaskSnapshot,
@@ -12,16 +12,16 @@ import {
   listSessionEvents,
   writeEntry,
   loadAllEntries,
-} from '../src/store.js';
-import { createMemory } from '../src/memory.js';
-import { buildProvenanceCoverage } from '../src/provenance-coverage.js';
-import { buildCorrectionLatency } from '../src/correction-latency.js';
-import { estimateTokens } from '../src/search.js';
+} from "../src/store.js";
+import { createMemory } from "../src/memory.js";
+import { buildProvenanceCoverage } from "../src/provenance-coverage.js";
+import { buildCorrectionLatency } from "../src/correction-latency.js";
+import { estimateTokens } from "../src/search.js";
 
 let tmpDir: string;
 
 beforeEach(() => {
-  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hippo-company-brain-'));
+  tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "hippo-company-brain-"));
 });
 
 afterEach(() => {
@@ -36,10 +36,16 @@ interface ResumeScorecard {
   signals: Record<string, boolean>;
 }
 
-function buildResumeScorecard(hippoRoot: string, sessionId: string): ResumeScorecard {
-  const snapshot = loadActiveTaskSnapshot(hippoRoot, 'default');
-  const handoff = loadLatestHandoff(hippoRoot, 'default', sessionId);
-  const events = listSessionEvents(hippoRoot, 'default', { session_id: sessionId, limit: 12 });
+function buildResumeScorecard(
+  hippoRoot: string,
+  sessionId: string,
+): ResumeScorecard {
+  const snapshot = loadActiveTaskSnapshot(hippoRoot, "default");
+  const handoff = loadLatestHandoff(hippoRoot, "default", sessionId);
+  const events = listSessionEvents(hippoRoot, "default", {
+    session_id: sessionId,
+    limit: 12,
+  });
 
   const signals = {
     task: Boolean(snapshot?.task?.trim()),
@@ -54,12 +60,10 @@ function buildResumeScorecard(hippoRoot: string, sessionId: string): ResumeScore
   const covered = Object.values(signals).filter(Boolean).length;
   const coverage = covered / Object.keys(signals).length;
 
-  const eventTrail = events
-    .slice(-1)
-    .map((event) => {
-      const preview = event.content.split(/\s+/).slice(0, 4).join(' ');
-      return `${event.event_type}: ${preview}`;
-    });
+  const eventTrail = events.slice(-1).map((event) => {
+    const preview = event.content.split(/\s+/).slice(0, 4).join(" ");
+    return `${event.event_type}: ${preview}`;
+  });
 
   const parts: string[] = [];
 
@@ -75,16 +79,16 @@ function buildResumeScorecard(hippoRoot: string, sessionId: string): ResumeScore
       parts.push(`Action: ${handoff.nextAction}`);
     }
     if ((handoff.artifacts ?? []).length > 0) {
-      parts.push(`Artifacts: ${(handoff.artifacts ?? []).join(', ')}`);
+      parts.push(`Artifacts: ${(handoff.artifacts ?? []).join(", ")}`);
     }
   }
 
   if (eventTrail.length > 0) {
-    parts.push(`Recent: ${eventTrail.join(' | ')}`);
+    parts.push(`Recent: ${eventTrail.join(" | ")}`);
   }
 
-  const text = parts.join('\n');
-  const rawTranscript = events.map((event) => event.content).join('\n');
+  const text = parts.join("\n");
+  const rawTranscript = events.map((event) => event.content).join("\n");
 
   return {
     coverage,
@@ -97,28 +101,28 @@ function buildResumeScorecard(hippoRoot: string, sessionId: string): ResumeScore
 
 function appendVerboseTrail(hippoRoot: string, sessionId: string): void {
   const steps = [
-    'Read the production deploy notes, compared the current branch state, and traced the failing path through the session continuity code while checking whether the latest snapshot should replace the stale branch summary.',
-    'Confirmed that the current task is to ship the measurement-first plan, identified the open blocker around handoff visibility, and noted that the raw event trail is too noisy to replay verbatim for a fresh agent.',
-    'Checked the review notes, compared the older session handoff against the active branch work, and wrote down that the next action should be opening the PR only after the continuity scorecard is green.',
-    'Verified that the important artefacts are the measurement doc, the roadmap note, and the scorecard test, while the surrounding chat text is mostly orientation overhead that should not be replayed in full.',
-    'Summarised the blocker as missing handoff visibility in the default resume path and recorded that the current branch is ready for review once the scorecard confirms complete resume coverage.',
-    'Captured that the likely follow-up implementation slice is continuity-first context assembly rather than broad ingestion or graph work because the repo can measure continuity now.',
+    "Read the production deploy notes, compared the current branch state, and traced the failing path through the session continuity code while checking whether the latest snapshot should replace the stale branch summary.",
+    "Confirmed that the current task is to ship the measurement-first plan, identified the open blocker around handoff visibility, and noted that the raw event trail is too noisy to replay verbatim for a fresh agent.",
+    "Checked the review notes, compared the older session handoff against the active branch work, and wrote down that the next action should be opening the PR only after the continuity scorecard is green.",
+    "Verified that the important artefacts are the measurement doc, the roadmap note, and the scorecard test, while the surrounding chat text is mostly orientation overhead that should not be replayed in full.",
+    "Summarised the blocker as missing handoff visibility in the default resume path and recorded that the current branch is ready for review once the scorecard confirms complete resume coverage.",
+    "Captured that the likely follow-up implementation slice is continuity-first context assembly rather than broad ingestion or graph work because the repo can measure continuity now.",
   ];
 
   steps.forEach((content, index) => {
-    appendSessionEvent(hippoRoot, 'default', {
+    appendSessionEvent(hippoRoot, "default", {
       session_id: sessionId,
-      event_type: index === 0 ? 'session_start' : 'note',
+      event_type: index === 0 ? "session_start" : "note",
       content,
-      source: 'test',
+      source: "test",
     });
   });
 }
 
-describe('Company Brain continuity scorecard scaffold', () => {
-  it('shows full resume coverage only after continuity objects are present', () => {
+describe("Company Brain continuity scorecard scaffold", () => {
+  it("shows full resume coverage only after continuity objects are present", () => {
     initStore(tmpDir);
-    const sessionId = 'sess-company-brain';
+    const sessionId = "sess-company-brain";
 
     appendVerboseTrail(tmpDir, sessionId);
 
@@ -127,60 +131,76 @@ describe('Company Brain continuity scorecard scaffold', () => {
     expect(baseline.signals.eventTrail).toBe(true);
     expect(baseline.signals.task).toBe(false);
 
-    saveActiveTaskSnapshot(tmpDir, 'default', {
-      task: 'Ship the Company Brain measurement tranche',
-      summary: 'Docs are updated and the continuity scorecard is the only code scaffold in scope.',
-      next_step: 'Run the scorecard test, then verify the baseline red tests stayed unchanged.',
+    saveActiveTaskSnapshot(tmpDir, "default", {
+      task: "Ship the Company Brain measurement tranche",
+      summary:
+        "Docs are updated and the continuity scorecard is the only code scaffold in scope.",
+      next_step:
+        "Run the scorecard test, then verify the baseline red tests stayed unchanged.",
       session_id: sessionId,
-      source: 'test',
+      source: "test",
     });
 
-    saveSessionHandoff(tmpDir, 'default', {
+    saveSessionHandoff(tmpDir, "default", {
       version: 1,
       sessionId,
-      summary: 'Measurement plan is ready for review.',
-      nextAction: 'Open the PR after verifying the continuity scorecard and build output.',
-      artifacts: ['docs/plans/2026-04-28-company-brain-measurement.md', 'tests/company-brain-scorecard.test.ts'],
+      summary: "Measurement plan is ready for review.",
+      nextAction:
+        "Open the PR after verifying the continuity scorecard and build output.",
+      artifacts: [
+        "docs/plans/2026-04-28-company-brain-measurement.md",
+        "tests/company-brain-scorecard.test.ts",
+      ],
     });
 
     const featureOn = buildResumeScorecard(tmpDir, sessionId);
     expect(featureOn.coverage).toBeGreaterThan(baseline.coverage);
     expect(featureOn.coverage).toBe(1);
     expect(featureOn.rawTranscriptTokens).toBeGreaterThan(0);
-    expect(featureOn.distilledTokens).toBeLessThan(featureOn.rawTranscriptTokens * 0.45);
+    expect(featureOn.distilledTokens).toBeLessThan(
+      featureOn.rawTranscriptTokens * 0.45,
+    );
   });
 
-  it('recall(includeContinuity=true) hits the same scorecard signals via the public API', async () => {
-    const { recall } = await import('../src/api.js');
+  it("recall(includeContinuity=true) hits the same scorecard signals via the public API", async () => {
+    const { recall } = await import("../src/api.js");
     initStore(tmpDir);
-    const sessionId = 'sess-recall-scorecard';
+    const sessionId = "sess-recall-scorecard";
 
     appendVerboseTrail(tmpDir, sessionId);
-    saveActiveTaskSnapshot(tmpDir, 'default', {
-      task: 'Continuity-first recall scorecard regression',
-      summary: 'Validate that recall path matches the scorecard helper.',
-      next_step: 'Assert distilled tokens stay below 45 percent of raw events.',
+    saveActiveTaskSnapshot(tmpDir, "default", {
+      task: "Continuity-first recall scorecard regression",
+      summary: "Validate that recall path matches the scorecard helper.",
+      next_step: "Assert distilled tokens stay below 45 percent of raw events.",
       session_id: sessionId,
-      source: 'test',
+      source: "test",
     });
-    saveSessionHandoff(tmpDir, 'default', {
+    saveSessionHandoff(tmpDir, "default", {
       version: 1,
       sessionId,
-      summary: 'Mid-tranche handoff for the scorecard test.',
-      nextAction: 'Land Task 5 of the continuity-first plan.',
-      artifacts: ['docs/plans/2026-05-03-continuity-first-recall.md'],
+      summary: "Mid-tranche handoff for the scorecard test.",
+      nextAction: "Land Task 5 of the continuity-first plan.",
+      artifacts: ["docs/plans/2026-05-03-continuity-first-recall.md"],
     });
 
     const baseline = recall(
-      { hippoRoot: tmpDir, tenantId: 'default', actor: { subject: 'test', role: 'admin' } },
-      { query: 'continuity' },
+      {
+        hippoRoot: tmpDir,
+        tenantId: "default",
+        actor: { subject: "test", role: "admin" },
+      },
+      { query: "continuity" },
     );
     expect(baseline.continuity).toBeUndefined();
     expect(baseline.continuityTokens).toBeUndefined();
 
     const onResult = recall(
-      { hippoRoot: tmpDir, tenantId: 'default', actor: { subject: 'test', role: 'admin' } },
-      { query: 'continuity', includeContinuity: true },
+      {
+        hippoRoot: tmpDir,
+        tenantId: "default",
+        actor: { subject: "test", role: "admin" },
+      },
+      { query: "continuity", includeContinuity: true },
     );
     expect(onResult.continuity).toBeDefined();
     const block = onResult.continuity!;
@@ -204,22 +224,27 @@ describe('Company Brain continuity scorecard scaffold', () => {
     // event content themselves before display. This test measures the scorecard's
     // 45% gate against the *displayable* distillation that a caller would actually
     // use (snapshot + handoff + 1 event preview), not the raw payload.
-    const rawEvents = listSessionEvents(tmpDir, 'default', { session_id: sessionId, limit: 12 });
-    const rawTranscriptTokens = estimateTokens(rawEvents.map((e) => e.content).join('\n'));
+    const rawEvents = listSessionEvents(tmpDir, "default", {
+      session_id: sessionId,
+      limit: 12,
+    });
+    const rawTranscriptTokens = estimateTokens(
+      rawEvents.map((e) => e.content).join("\n"),
+    );
     const lastEvent = block.recentSessionEvents.at(-1);
     const lastPreview = lastEvent
-      ? `${lastEvent.event_type}: ${lastEvent.content.split(/\s+/).slice(0, 4).join(' ')}`
-      : '';
+      ? `${lastEvent.event_type}: ${lastEvent.content.split(/\s+/).slice(0, 4).join(" ")}`
+      : "";
     const distilledParts = [
       `Task: ${block.activeSnapshot!.task}`,
       `Summary: ${block.activeSnapshot!.summary}`,
       `Next: ${block.activeSnapshot!.next_step}`,
       `Handoff: ${block.sessionHandoff!.summary}`,
       `Action: ${block.sessionHandoff!.nextAction}`,
-      `Artifacts: ${(block.sessionHandoff!.artifacts ?? []).join(', ')}`,
+      `Artifacts: ${(block.sessionHandoff!.artifacts ?? []).join(", ")}`,
       `Recent: ${lastPreview}`,
     ];
-    const distilledTokens = estimateTokens(distilledParts.join('\n'));
+    const distilledTokens = estimateTokens(distilledParts.join("\n"));
     expect(rawTranscriptTokens).toBeGreaterThan(0);
     expect(distilledTokens).toBeGreaterThan(0);
     expect(distilledTokens).toBeLessThan(rawTranscriptTokens * 0.45);
@@ -230,76 +255,76 @@ describe('Company Brain continuity scorecard scaffold', () => {
     expect(onResult.continuityTokens!).toBeGreaterThan(distilledTokens);
   });
 
-  it('uses the matching session handoff instead of a stale one from another session', () => {
+  it("uses the matching session handoff instead of a stale one from another session", () => {
     initStore(tmpDir);
-    const currentSession = 'sess-current';
+    const currentSession = "sess-current";
 
     appendVerboseTrail(tmpDir, currentSession);
 
-    saveActiveTaskSnapshot(tmpDir, 'default', {
-      task: 'Resume the current branch cleanly',
-      summary: 'Current session is about the continuity-first slice.',
-      next_step: 'Use the current-session handoff, not the stale one.',
+    saveActiveTaskSnapshot(tmpDir, "default", {
+      task: "Resume the current branch cleanly",
+      summary: "Current session is about the continuity-first slice.",
+      next_step: "Use the current-session handoff, not the stale one.",
       session_id: currentSession,
-      source: 'test',
+      source: "test",
     });
 
-    saveSessionHandoff(tmpDir, 'default', {
+    saveSessionHandoff(tmpDir, "default", {
       version: 1,
-      sessionId: 'sess-old',
-      summary: 'Old branch handoff',
-      nextAction: 'Ship the stale branch',
-      artifacts: ['src/stale.ts'],
+      sessionId: "sess-old",
+      summary: "Old branch handoff",
+      nextAction: "Ship the stale branch",
+      artifacts: ["src/stale.ts"],
     });
 
-    saveSessionHandoff(tmpDir, 'default', {
+    saveSessionHandoff(tmpDir, "default", {
       version: 1,
       sessionId: currentSession,
-      summary: 'Current branch handoff',
-      nextAction: 'Open the PR for the current branch',
-      artifacts: ['src/current.ts'],
+      summary: "Current branch handoff",
+      nextAction: "Open the PR for the current branch",
+      artifacts: ["src/current.ts"],
     });
 
     const scorecard = buildResumeScorecard(tmpDir, currentSession);
-    expect(scorecard.text).toContain('Open the PR for the current branch');
-    expect(scorecard.text).not.toContain('Ship the stale branch');
+    expect(scorecard.text).toContain("Open the PR for the current branch");
+    expect(scorecard.text).not.toContain("Ship the stale branch");
   });
 });
 
-describe('Company Brain provenance coverage scorecard', () => {
-  it('drops below 1.0 when any raw receipt is missing owner or artifact_ref', () => {
+describe("Company Brain provenance coverage scorecard", () => {
+  it("drops below 1.0 when any raw receipt is missing owner or artifact_ref", () => {
     initStore(tmpDir);
 
     writeEntry(
       tmpDir,
-      createMemory('slack message from keith about the brand voice', {
-        kind: 'raw',
-        owner: 'user:keith',
-        artifact_ref: 'slack://team/eng/1714500000.001',
-        source: 'slack',
+      createMemory("slack message from Jeremias about the brand voice", {
+        kind: "raw",
+        owner: "user:Jeremias",
+        artifact_ref: "slack://team/eng/1714500000.001",
+        source: "slack",
       }),
     );
     writeEntry(
       tmpDir,
-      createMemory('github PR body for the envelope migration', {
-        kind: 'raw',
-        owner: 'agent:hippo',
-        artifact_ref: 'gh://hippo/hippo-memory/pull/42',
-        source: 'github',
+      createMemory("github PR body for the envelope migration", {
+        kind: "raw",
+        owner: "agent:hippo",
+        artifact_ref: "gh://hippo/hippo-memory/pull/42",
+        source: "github",
       }),
     );
     writeEntry(
       tmpDir,
-      createMemory('legacy distilled memory predating the envelope work', {
-        kind: 'distilled',
-        source: 'cli',
+      createMemory("legacy distilled memory predating the envelope work", {
+        kind: "distilled",
+        source: "cli",
       }),
     );
     writeEntry(
       tmpDir,
-      createMemory('raw row from a misconfigured connector with no envelope', {
-        kind: 'raw',
-        source: 'broken-connector',
+      createMemory("raw row from a misconfigured connector with no envelope", {
+        kind: "raw",
+        source: "broken-connector",
       }),
     );
 
@@ -311,32 +336,36 @@ describe('Company Brain provenance coverage scorecard', () => {
     expect(coverage.coverage).toBeCloseTo(2 / 3, 5);
     expect(coverage.coverage).toBeLessThan(1);
     expect(coverage.gaps).toHaveLength(1);
-    expect(coverage.gaps[0].missing.sort()).toEqual(['artifact_ref', 'owner']);
+    expect(coverage.gaps[0].missing.sort()).toEqual(["artifact_ref", "owner"]);
 
-    const distilledIds = entries.filter((e) => e.kind === 'distilled').map((e) => e.id);
-    const distilledLeak = coverage.gaps.some((g) => distilledIds.includes(g.id));
+    const distilledIds = entries
+      .filter((e) => e.kind === "distilled")
+      .map((e) => e.id);
+    const distilledLeak = coverage.gaps.some((g) =>
+      distilledIds.includes(g.id),
+    );
     expect(distilledLeak).toBe(false);
   });
 
-  it('reaches the 100% gate once every raw receipt carries owner and artifact_ref', () => {
+  it("reaches the 100% gate once every raw receipt carries owner and artifact_ref", () => {
     initStore(tmpDir);
 
     writeEntry(
       tmpDir,
-      createMemory('slack message ingest with full envelope', {
-        kind: 'raw',
-        owner: 'user:keith',
-        artifact_ref: 'slack://team/eng/1714500001.002',
-        source: 'slack',
+      createMemory("slack message ingest with full envelope", {
+        kind: "raw",
+        owner: "user:Jeremias",
+        artifact_ref: "slack://team/eng/1714500001.002",
+        source: "slack",
       }),
     );
     writeEntry(
       tmpDir,
-      createMemory('github PR body with full envelope', {
-        kind: 'raw',
-        owner: 'agent:hippo',
-        artifact_ref: 'gh://hippo/hippo-memory/pull/43',
-        source: 'github',
+      createMemory("github PR body with full envelope", {
+        kind: "raw",
+        owner: "agent:hippo",
+        artifact_ref: "gh://hippo/hippo-memory/pull/43",
+        source: "github",
       }),
     );
 
@@ -348,9 +377,9 @@ describe('Company Brain provenance coverage scorecard', () => {
   });
 });
 
-describe('Company Brain correction-latency scorecard', () => {
-  it('returns an empty report when no supersessions exist', () => {
-    const a = createMemory('belief: pricing tier is 100', {});
+describe("Company Brain correction-latency scorecard", () => {
+  it("returns an empty report when no supersessions exist", () => {
+    const a = createMemory("belief: pricing tier is 100", {});
     const report = buildCorrectionLatency([a]);
     expect(report.count).toBe(0);
     expect(report.manualCount).toBe(0);
@@ -361,11 +390,11 @@ describe('Company Brain correction-latency scorecard', () => {
     expect(report.pairs).toEqual([]);
   });
 
-  it('flags direct supersedes as manual with zero measurable latency', () => {
-    const oldEntry = createMemory('belief: tier is 100', {});
-    (oldEntry as { created: string }).created = '2026-04-01T00:00:00.000Z';
-    const newEntry = createMemory('belief: tier is 120', {});
-    (newEntry as { created: string }).created = '2026-04-02T00:00:00.000Z';
+  it("flags direct supersedes as manual with zero measurable latency", () => {
+    const oldEntry = createMemory("belief: tier is 100", {});
+    (oldEntry as { created: string }).created = "2026-04-01T00:00:00.000Z";
+    const newEntry = createMemory("belief: tier is 120", {});
+    (newEntry as { created: string }).created = "2026-04-02T00:00:00.000Z";
     (oldEntry as { superseded_by: string | null }).superseded_by = newEntry.id;
 
     const report = buildCorrectionLatency([oldEntry, newEntry]);
@@ -374,25 +403,25 @@ describe('Company Brain correction-latency scorecard', () => {
     expect(report.manualCount).toBe(1);
     expect(report.extractionCount).toBe(0);
     expect(report.p50Ms).toBeNull();
-    expect(report.pairs[0].via).toBe('manual');
+    expect(report.pairs[0].via).toBe("manual");
     expect(report.pairs[0].latencyMs).toBe(0);
   });
 
-  it('measures extraction-driven latency from receipt to supersession', () => {
-    const rawReceipt = createMemory('slack: pricing tier moved to 120 today', {
-      kind: 'raw',
-      owner: 'user:keith',
-      artifact_ref: 'slack://team/eng/1714600100.001',
+  it("measures extraction-driven latency from receipt to supersession", () => {
+    const rawReceipt = createMemory("slack: pricing tier moved to 120 today", {
+      kind: "raw",
+      owner: "user:Jeremias",
+      artifact_ref: "slack://team/eng/1714600100.001",
     });
-    (rawReceipt as { created: string }).created = '2026-04-01T10:00:00.000Z';
+    (rawReceipt as { created: string }).created = "2026-04-01T10:00:00.000Z";
 
-    const oldFact = createMemory('belief: tier is 100', {});
-    (oldFact as { created: string }).created = '2026-03-15T00:00:00.000Z';
+    const oldFact = createMemory("belief: tier is 100", {});
+    (oldFact as { created: string }).created = "2026-03-15T00:00:00.000Z";
 
-    const newFact = createMemory('belief: tier is 120', {
+    const newFact = createMemory("belief: tier is 120", {
       extracted_from: rawReceipt.id,
     });
-    (newFact as { created: string }).created = '2026-04-01T10:30:00.000Z';
+    (newFact as { created: string }).created = "2026-04-01T10:30:00.000Z";
     (oldFact as { superseded_by: string | null }).superseded_by = newFact.id;
 
     const report = buildCorrectionLatency([rawReceipt, oldFact, newFact]);
@@ -400,17 +429,17 @@ describe('Company Brain correction-latency scorecard', () => {
     expect(report.count).toBe(1);
     expect(report.extractionCount).toBe(1);
     expect(report.manualCount).toBe(0);
-    expect(report.pairs[0].via).toBe('extraction');
+    expect(report.pairs[0].via).toBe("extraction");
     expect(report.pairs[0].latencyMs).toBe(30 * 60 * 1000);
     expect(report.p50Ms).toBe(30 * 60 * 1000);
     expect(report.maxMs).toBe(30 * 60 * 1000);
   });
 
-  it('skips pairs with malformed timestamps so NaN never reaches percentiles', () => {
-    const oldEntry = createMemory('belief: tier is 100', {});
-    (oldEntry as { created: string }).created = '2026-04-01T00:00:00.000Z';
-    const newEntry = createMemory('belief: tier is 120', {});
-    (newEntry as { created: string }).created = 'not-a-date';
+  it("skips pairs with malformed timestamps so NaN never reaches percentiles", () => {
+    const oldEntry = createMemory("belief: tier is 100", {});
+    (oldEntry as { created: string }).created = "2026-04-01T00:00:00.000Z";
+    const newEntry = createMemory("belief: tier is 120", {});
+    (newEntry as { created: string }).created = "not-a-date";
     (oldEntry as { superseded_by: string | null }).superseded_by = newEntry.id;
 
     const report = buildCorrectionLatency([oldEntry, newEntry]);
@@ -418,32 +447,35 @@ describe('Company Brain correction-latency scorecard', () => {
     expect(report.p50Ms).toBeNull();
   });
 
-  it('handles dangling superseded_by pointers without throwing', () => {
-    const oldEntry = createMemory('belief points at a missing successor', {});
-    (oldEntry as { superseded_by: string | null }).superseded_by = 'mem-does-not-exist';
+  it("handles dangling superseded_by pointers without throwing", () => {
+    const oldEntry = createMemory("belief points at a missing successor", {});
+    (oldEntry as { superseded_by: string | null }).superseded_by =
+      "mem-does-not-exist";
 
     const report = buildCorrectionLatency([oldEntry]);
     expect(report.count).toBe(0);
     expect(report.pairs).toEqual([]);
   });
 
-  it('computes p50/p95/max across multiple extraction-driven corrections', () => {
+  it("computes p50/p95/max across multiple extraction-driven corrections", () => {
     const entries = [];
-    const baseRaw = '2026-04-01T00:00:00.000Z';
+    const baseRaw = "2026-04-01T00:00:00.000Z";
     const lagsMin = [5, 10, 15, 20, 25, 30, 60, 120, 300, 600];
 
     lagsMin.forEach((lagMin, i) => {
       const raw = createMemory(`raw receipt ${i}`, {
-        kind: 'raw',
-        owner: 'user:keith',
+        kind: "raw",
+        owner: "user:Jeremias",
         artifact_ref: `slack://team/eng/${i}`,
       });
       (raw as { created: string }).created = baseRaw;
 
       const oldFact = createMemory(`belief ${i} v1`, {});
-      (oldFact as { created: string }).created = '2026-03-01T00:00:00.000Z';
+      (oldFact as { created: string }).created = "2026-03-01T00:00:00.000Z";
 
-      const newFact = createMemory(`belief ${i} v2`, { extracted_from: raw.id });
+      const newFact = createMemory(`belief ${i} v2`, {
+        extracted_from: raw.id,
+      });
       (newFact as { created: string }).created = new Date(
         new Date(baseRaw).getTime() + lagMin * 60 * 1000,
       ).toISOString();

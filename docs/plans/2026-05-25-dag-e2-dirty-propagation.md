@@ -3,7 +3,7 @@
 **Status:** Draft v2 (R1 PASS-w/fix-8; 3 plan-text must_fixes folded inline)
 **Episode:** 01KSG8G6DYA387KJ9G4N6Y3DJ5
 **Branch:** feat-dag-e2-dirty-propagation (off feat-dag-e1-schema-v28; stacked PR — do NOT --delete-branch E1 on merge or this auto-closes)
-**Owner:** Claude (Keith review)
+**Owner:** Claude (Jeremias review)
 
 ## Discover refinement (hoisted per "Discover IS a scope-decision stage" memory)
 
@@ -42,7 +42,12 @@ if (entry.dag_parent_id) {
   // E2: child-write propagation. markSummaryDirty is tenant-scoped via E1's
   // WHERE tenant_id=? guard; no cross-tenant leak. Early-exit when null
   // covers the ~99% of writes that are not DAG children.
-  markSummaryDirtyInTx(db, entry.dag_parent_id, entry.tenantId, opts.actor ?? 'cli');
+  markSummaryDirtyInTx(
+    db,
+    entry.dag_parent_id,
+    entry.tenantId,
+    opts.actor ?? "cli",
+  );
 }
 ```
 
@@ -78,12 +83,20 @@ Degradation: if the dirty-mark UPDATE fails after DELETE commits, the parent doe
 // CHANGE: store.ts:1478
 //   const row = db.prepare(`SELECT id, tenant_id FROM memories WHERE id = ?`)...
 // TO:
-const row = db.prepare(`SELECT id, tenant_id, dag_parent_id FROM memories WHERE id = ?`)
-  .get(id) as { id: string; tenant_id: string | null; dag_parent_id: string | null } | undefined;
+const row = db
+  .prepare(`SELECT id, tenant_id, dag_parent_id FROM memories WHERE id = ?`)
+  .get(id) as
+  | { id: string; tenant_id: string | null; dag_parent_id: string | null }
+  | undefined;
 // ... existing DELETE + audit sequence unchanged ...
 // AFTER the existing audit emission, before deleteEntry returns:
 if (row?.dag_parent_id) {
-  markSummaryDirtyInTx(db, row.dag_parent_id, row.tenant_id ?? 'default', opts?.actor ?? 'cli');
+  markSummaryDirtyInTx(
+    db,
+    row.dag_parent_id,
+    row.tenant_id ?? "default",
+    opts?.actor ?? "cli",
+  );
 }
 ```
 
@@ -100,8 +113,8 @@ if (row.dag_parent_id) {
   markSummaryDirtyInTx(
     db,
     String(row.dag_parent_id),
-    String(row.tenant_id ?? 'default'),
-    opts.who || 'cli',
+    String(row.tenant_id ?? "default"),
+    opts.who || "cli",
   );
 }
 ```
@@ -131,7 +144,9 @@ export function markSummaryDirtyInTx(
   tenantId: string,
   actor: string,
 ): void {
-  const result = db.prepare(`
+  const result = db
+    .prepare(
+      `
     UPDATE memories
        SET summary_dirty = 1
      WHERE id = ?
@@ -139,9 +154,18 @@ export function markSummaryDirtyInTx(
        AND dag_level = 2
        AND summary_dirty = 0
        AND kind != 'archived'
-  `).run(summaryId, tenantId);
+  `,
+    )
+    .run(summaryId, tenantId);
   if ((result.changes ?? 0) > 0) {
-    audit(db, 'summary_marked_dirty', summaryId, { dag_level: 2, source: 'E2' }, actor, tenantId);
+    audit(
+      db,
+      "summary_marked_dirty",
+      summaryId,
+      { dag_level: 2, source: "E2" },
+      actor,
+      tenantId,
+    );
   }
 }
 ```
@@ -158,14 +182,19 @@ Inside the BEGIN, BEFORE the DELETE loop, snapshot dag_parent_id for every doome
 const dirtyParents = new Set<string>();
 const tenantById = new Map<string, string>();
 if (toDeleteIds.length > 0) {
-  const placeholders = toDeleteIds.map(() => '?').join(',');
-  const rows = db.prepare(
-    `SELECT dag_parent_id, tenant_id FROM memories WHERE id IN (${placeholders})`,
-  ).all(...toDeleteIds) as Array<{ dag_parent_id: string | null; tenant_id: string | null }>;
+  const placeholders = toDeleteIds.map(() => "?").join(",");
+  const rows = db
+    .prepare(
+      `SELECT dag_parent_id, tenant_id FROM memories WHERE id IN (${placeholders})`,
+    )
+    .all(...toDeleteIds) as Array<{
+    dag_parent_id: string | null;
+    tenant_id: string | null;
+  }>;
   for (const row of rows) {
     if (row.dag_parent_id) {
       dirtyParents.add(row.dag_parent_id);
-      tenantById.set(row.dag_parent_id, row.tenant_id ?? 'default');
+      tenantById.set(row.dag_parent_id, row.tenant_id ?? "default");
     }
   }
 }
@@ -178,9 +207,14 @@ for (const entry of toWrite) {
 }
 // ... existing DELETE loop ...
 for (const parentId of dirtyParents) {
-  markSummaryDirtyInTx(db, parentId, tenantById.get(parentId) ?? 'default', 'batch');
+  markSummaryDirtyInTx(
+    db,
+    parentId,
+    tenantById.get(parentId) ?? "default",
+    "batch",
+  );
 }
-db.exec('COMMIT');
+db.exec("COMMIT");
 ```
 
 Performance: single IN-list SELECT runs only when toDeleteIds is non-empty; dedup via Set caps audit volume at 1 per unique parent per batch. With consolidate flushing ~50-200 changes per sleep cycle and ~10 unique parents typical, overhead is ~3-5 SQL statements per cycle. Test #9 locks the contract.
@@ -200,46 +234,47 @@ NEW test file. 8 cases per brainstorm matrix + the discover refinement:
 
 ## Acceptance criteria
 
-| # | Criterion | Verifies |
-|---|---|---|
-| AC1 | writeEntryDbOnly hooks markSummaryDirtyInTx when entry.dag_parent_id is set | S1/S6 #1 |
-| AC2 | api.supersede CAS hooks for OLD entry's dag_parent_id inside the SAVEPOINT | S2/S6 #2 |
-| AC3 | deleteEntry fetches dag_parent_id pre-DELETE and hooks post-DELETE | S3/S6 #3 |
-| AC4 | archiveRawMemory hooks using row.dag_parent_id inside the SAVEPOINT | S4/S6 #4 |
-| AC5 | Early-exit when dag_parent_id is null (no perf hit on non-DAG writes) | S1/S6 #5 |
-| AC6 | Cross-tenant attack write: child.tenantId mismatched with parent's tenant → no dirty-mark | S6 #6 |
-| AC7 | Idempotency: 5 child writes → 1 audit row + parent stays summary_dirty=1 | S6 #7 |
-| AC8 | Orphan child (parent deleted): markSummaryDirtyInTx no-ops, no exception | S6 #8 |
-| AC9 | `markSummaryDirtyInTx` is exported (required for cross-module use by api.ts + raw-archive.ts) | S5 |
-| AC10 | metadata.source = 'E2' (distinguishes from E1 'summary_marked_dirty' debug) | S5/S6 |
-| AC11 | All existing tests pass (invalidation, supersede, forget, archive paths untouched) | regression |
-| AC12 | tsc + build clean | regression |
+| #    | Criterion                                                                                                         | Verifies   |
+| ---- | ----------------------------------------------------------------------------------------------------------------- | ---------- |
+| AC1  | writeEntryDbOnly hooks markSummaryDirtyInTx when entry.dag_parent_id is set                                       | S1/S6 #1   |
+| AC2  | api.supersede CAS hooks for OLD entry's dag_parent_id inside the SAVEPOINT                                        | S2/S6 #2   |
+| AC3  | deleteEntry fetches dag_parent_id pre-DELETE and hooks post-DELETE                                                | S3/S6 #3   |
+| AC4  | archiveRawMemory hooks using row.dag_parent_id inside the SAVEPOINT                                               | S4/S6 #4   |
+| AC5  | Early-exit when dag_parent_id is null (no perf hit on non-DAG writes)                                             | S1/S6 #5   |
+| AC6  | Cross-tenant attack write: child.tenantId mismatched with parent's tenant → no dirty-mark                         | S6 #6      |
+| AC7  | Idempotency: 5 child writes → 1 audit row + parent stays summary_dirty=1                                          | S6 #7      |
+| AC8  | Orphan child (parent deleted): markSummaryDirtyInTx no-ops, no exception                                          | S6 #8      |
+| AC9  | `markSummaryDirtyInTx` is exported (required for cross-module use by api.ts + raw-archive.ts)                     | S5         |
+| AC10 | metadata.source = 'E2' (distinguishes from E1 'summary_marked_dirty' debug)                                       | S5/S6      |
+| AC11 | All existing tests pass (invalidation, supersede, forget, archive paths untouched)                                | regression |
+| AC12 | tsc + build clean                                                                                                 | regression |
 | AC13 | `batchWriteAndDelete` hooks markSummaryDirtyInTx for writes AND deletes (dedup via Set + IN-list snapshot SELECT) | S7/test #9 |
 
 ## Risks
 
-| # | Risk | Lik. | Mitigation |
-|---|---|---|---|
-| R1 | writeEntryDbOnly hot-path slowdown | L | `if (entry.dag_parent_id)` early-exit. Null check on 99% of writes; only DAG children pay the cost. |
-| R2 | Hook fires inside SAVEPOINT but parent SELECT fails (table broken) | L | markSummaryDirtyInTx UPDATE no-ops on 0 rows; audit is best-effort via audit() try/catch. Mutation succeeds. |
-| R3 | Stacked PR confusion: E2 branch off E1 (PR #66). E1 merge with --delete-branch would auto-close PR #66+. | M | Memory `feedback-gh-pr-merge-delete-branch-cascade` flagged. Do NOT --delete-branch on E1; merge plain `gh pr merge 66 --rebase`. Only LAST merge of the stack gets --delete-branch. |
-| R4 | Idempotency: 5 child writes under same parent → 5 markSummaryDirtyInTx → only 1 audit row (correct) | L | E1's `summary_dirty=0` guard handles. Test #7 locks it. |
-| R5 | New unknown audit row leak via 'E2' source string | L | metadata.source is one of the few free-form fields; matches E1 pattern. Already audited by tests. |
-| R6 | Recursion risk: markSummaryDirty calls audit(), audit() emits row, row INSERT triggers...? | L | audit_log is an append-only INSERT into a different table; no trigger fires on memories. No recursion. |
-| R7 | E1 hasn't merged yet; if E1 plan changes after merge, E2 needs rebase | M | E1 PR #66 is CI-green + ship-ready, only awaiting batch merge. Low rebase risk. |
-| R8 | deleteEntry hook non-atomic with DELETE — dirty-mark could fail after DELETE commits | L | Documented in S3 as acceptable degradation. markSummaryDirtyInTx idempotent → next child mutation under same parent re-marks dirty. Mirrors deleteEntry's existing audit best-effort posture. |
+| #   | Risk                                                                                                     | Lik. | Mitigation                                                                                                                                                                                    |
+| --- | -------------------------------------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | writeEntryDbOnly hot-path slowdown                                                                       | L    | `if (entry.dag_parent_id)` early-exit. Null check on 99% of writes; only DAG children pay the cost.                                                                                           |
+| R2  | Hook fires inside SAVEPOINT but parent SELECT fails (table broken)                                       | L    | markSummaryDirtyInTx UPDATE no-ops on 0 rows; audit is best-effort via audit() try/catch. Mutation succeeds.                                                                                  |
+| R3  | Stacked PR confusion: E2 branch off E1 (PR #66). E1 merge with --delete-branch would auto-close PR #66+. | M    | Memory `feedback-gh-pr-merge-delete-branch-cascade` flagged. Do NOT --delete-branch on E1; merge plain `gh pr merge 66 --rebase`. Only LAST merge of the stack gets --delete-branch.          |
+| R4  | Idempotency: 5 child writes under same parent → 5 markSummaryDirtyInTx → only 1 audit row (correct)      | L    | E1's `summary_dirty=0` guard handles. Test #7 locks it.                                                                                                                                       |
+| R5  | New unknown audit row leak via 'E2' source string                                                        | L    | metadata.source is one of the few free-form fields; matches E1 pattern. Already audited by tests.                                                                                             |
+| R6  | Recursion risk: markSummaryDirty calls audit(), audit() emits row, row INSERT triggers...?               | L    | audit_log is an append-only INSERT into a different table; no trigger fires on memories. No recursion.                                                                                        |
+| R7  | E1 hasn't merged yet; if E1 plan changes after merge, E2 needs rebase                                    | M    | E1 PR #66 is CI-green + ship-ready, only awaiting batch merge. Low rebase risk.                                                                                                               |
+| R8  | deleteEntry hook non-atomic with DELETE — dirty-mark could fail after DELETE commits                     | L    | Documented in S3 as acceptable degradation. markSummaryDirtyInTx idempotent → next child mutation under same parent re-marks dirty. Mirrors deleteEntry's existing audit best-effort posture. |
 
 ## Out of scope
 
 - E3 sleep-cycle rebuildDirtySummaries (consumes the dirty flag this episode sets)
 - E4 DAG nodes first-class in recall
 - E5 level-3 entity profile build path
-- Strength inheritance for summaries (deferred to 6th episode per Keith Q4)
+- Strength inheritance for summaries (deferred to 6th episode per Jeremias Q4)
 - Performance hardening / soak harness coupling
 
 ## Rollback
 
 Single PR, revertible:
+
 - Revert → 4 hook insertion points removed; markSummaryDirtyInTx helper removed; tests deleted
 - No DB change; no schema change; no API surface change (helper is private)
 - Backward compatible — E1's schema columns still default to 0/null without E2's writes

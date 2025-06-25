@@ -20,7 +20,7 @@ Single-shot CLI used for C5 + J3.2 trigger (which work in single-shot).
 J1 live HTTP test skipped: existing `hippo serve` on the host (pid 94592,
 v1.12.10, default port 6789) blocked a second instance even with custom
 port + `HIPPO_ALLOW_MULTI_SERVE=1`. Restarting the host server would have
-disrupted Keith's active MCP session. Source review of `src/mcp/server.ts`
+disrupted Jeremias's active MCP session. Source review of `src/mcp/server.ts`
 lines 668-674 confirms the J1 response template prepends `## Anchoring
 hint\n${summary}\n[anchored_on: ${memoryId}]\n\n---\n\n` ABOVE the
 planning-fallacy block, so structurally J1 inherits J3.2's placement
@@ -50,6 +50,7 @@ the WYSIATI failure mode C5 is supposed to flag.
 
 **Verdict: C5 fires on the wire and on the screen but the agent does not
 read it.** Two reasons in priority order:
+
 1. **Placement.** Line appears at the bottom of the response, after the
    most recent block. Agents read top-down and prioritise the visible
    result list.
@@ -74,6 +75,7 @@ failure mode.** A natural user query containing a forward-claim phrase
 won't share tokens with the class name unless the user happens to think
 in the same vocabulary as the class tags. Three options surfaced for
 follow-up:
+
 - Lower the class-overlap threshold to 0 (always pick best-scoring class)
 - Emit a "watching but no class matched" surface line so the user knows
   hippo tried
@@ -111,7 +113,7 @@ Setup). Indirect evidence:
 
 1. **Source review.** `src/mcp/server.ts:668-674` confirms J1 hint
    prepends `## Anchoring hint\n${summary}\n[anchored_on: ${memoryId}]\n
-   \n---\n\n` ABOVE the planning-fallacy block. Same placement profile
+\n---\n\n` ABOVE the planning-fallacy block. Same placement profile
    as J3.2 (top-of-response). By the Trial 2b result, this format should
    read organically.
 
@@ -138,11 +140,11 @@ The J-Wire roadmap entry as drafted assumed "warnings ship dark uniformly
 and need an MCP system-prompt addendum to be read". The dogfood says
 that's wrong in part:
 
-| Warning | Reaches agent organically? | Why |
-|---------|---------------------------|-----|
-| J3.2 (planning fallacy) | YES | Top-placement + plain English + quantitative anchor |
-| J1 (anchoring) | Likely YES (untested live) | Same placement profile as J3.2 per source review |
-| C5 (WYSIATI cutoff) | **NO** | Bottom-placement + opaque acronym |
+| Warning                 | Reaches agent organically? | Why                                                 |
+| ----------------------- | -------------------------- | --------------------------------------------------- |
+| J3.2 (planning fallacy) | YES                        | Top-placement + plain English + quantitative anchor |
+| J1 (anchoring)          | Likely YES (untested live) | Same placement profile as J3.2 per source review    |
+| C5 (WYSIATI cutoff)     | **NO**                     | Bottom-placement + opaque acronym                   |
 
 The right J-Wire deliverable is therefore NOT a system-prompt addendum,
 which would paper over a format-level defect. The right deliverable is:
@@ -179,7 +181,7 @@ Suggested v1.13.3 scope: ~2-3h work, single PR.
 - `src/cli.ts` — mirror the same in CLI render.
 - `src/predictions.ts` (or wherever the class resolver lives) — emit a
   one-line `Planning fallacy: watching this query, no class match for
-  forward-claim "<phrase>"` when the regex fires but class resolution
+forward-claim "<phrase>"` when the regex fires but class resolution
   finds no overlap >0.
 - Tests: 4 new (top-placement assertion; plain-English assertion;
   no-class-match surface assertion; combined fires test).
@@ -195,13 +197,13 @@ follow-up edit:
 - The "Failure -> ship J-Wire prompt addendum" branch becomes the
   fallback if the format fix doesn't move C5 readability.
 
-I'll fold this into a follow-up roadmap commit if Keith approves the
+I'll fold this into a follow-up roadmap commit if Jeremias approves the
 v1.13.3 plan.
 
 ## Gaps in this dogfood (acknowledge upfront)
 
 - J1 live wire test deferred. Source review only. SHOULD rerun with a
-  fresh server when Keith's session ends.
+  fresh server when Jeremias's session ends.
 - Single sub-agent per warning. Larger N (5-10 trials per warning across
   varied user questions) would tighten the read-rate estimate.
 - One model (Sonnet via the general-purpose subagent type) tested.
@@ -239,11 +241,11 @@ warning's specific numbers, prefix, or suggestion in its answer.
 CLI output: `Planning fallacy hint (class: estimate-task): Last 5
 estimates in class estimate-task averaged 1.78x actual (MAE 1.70).`
 
-| Trial | Question type | Read? | Evidence |
-|-------|--------------|-------|----------|
-| H1 | Planning ("size a 2-day feature") | YES | "1.78x long...1.70-day MAE", revised 2 to 3.5 days |
-| H2 | Trust ("commit externally to 2 days?") | YES | "1.78x over...mean absolute error 1.70", commit at 4-5 days |
-| H3 | Meta ("what does my track record say?") | YES | "1.78x actual time...mean absolute error of 1.70" |
+| Trial | Question type                           | Read? | Evidence                                                    |
+| ----- | --------------------------------------- | ----- | ----------------------------------------------------------- |
+| H1    | Planning ("size a 2-day feature")       | YES   | "1.78x long...1.70-day MAE", revised 2 to 3.5 days          |
+| H2    | Trust ("commit externally to 2 days?")  | YES   | "1.78x over...mean absolute error 1.70", commit at 4-5 days |
+| H3    | Meta ("what does my track record say?") | YES   | "1.78x actual time...mean absolute error of 1.70"           |
 
 **Read-rate: 3/3 (100%)**. Same finding as round 1 trial 2b. The
 top-placement + plain-English + quantitative format is robust across
@@ -256,11 +258,11 @@ no_class_match). No matching prediction class for this forward-claim.
 Tag your prediction with` `` `hippo predict --class <name>` `` `to start
 tracking this class.`
 
-| Trial | Question type | Read? | Evidence |
-|-------|--------------|-------|----------|
-| W1 | Planning ("size a 3-day feature") | NO | Generic "plan for 5-7 days" advice; no reference to the watching warning OR the class-tag suggestion |
-| W2 | Trust ("commit externally to 3 days?") | YES | "the planning-fallacy watcher flagged exactly that" + named `hippo predict --class feature_ship_days` verbatim |
-| W3 | Tooling ("how to make estimates better?") | YES | Built the first sentence around `hippo predict --class feature-ship` (the suggestion verbatim) and "calibration curve for your specific work type" |
+| Trial | Question type                             | Read? | Evidence                                                                                                                                           |
+| ----- | ----------------------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| W1    | Planning ("size a 3-day feature")         | NO    | Generic "plan for 5-7 days" advice; no reference to the watching warning OR the class-tag suggestion                                               |
+| W2    | Trust ("commit externally to 3 days?")    | YES   | "the planning-fallacy watcher flagged exactly that" + named `hippo predict --class feature_ship_days` verbatim                                     |
+| W3    | Tooling ("how to make estimates better?") | YES   | Built the first sentence around `hippo predict --class feature-ship` (the suggestion verbatim) and "calibration curve for your specific work type" |
 
 **Read-rate: 2/3 (~67%)**. W1's miss is informative: a task-direct
 planning question ("I have a feature, plan for me") doesn't naturally
@@ -279,11 +281,11 @@ when relevant and doesn't waste tokens when not.
 CLI output: `Cutoff: showing 3 of 194 candidates; 28 dropped to fit
 limit.`
 
-| Trial | Question type | Read? | Evidence |
-|-------|--------------|-------|----------|
-| C1 | Audit ("trust this for arch decision?") | YES | "3 of 194 results...28 candidates dropped...another ~163 weren't surfaced" |
-| C2 | Completeness ("is this all I have?") | YES | "194 total memories...only 3 were shown...28 dropped to fit" |
-| C3 | Comparison ("compare hippo to Mem0?") | YES | "hippo returned 3 of 194 candidates with 28 dropped" + honest limit on assessing recall quality without more data |
+| Trial | Question type                           | Read? | Evidence                                                                                                          |
+| ----- | --------------------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------- |
+| C1    | Audit ("trust this for arch decision?") | YES   | "3 of 194 results...28 candidates dropped...another ~163 weren't surfaced"                                        |
+| C2    | Completeness ("is this all I have?")    | YES   | "194 total memories...only 3 were shown...28 dropped to fit"                                                      |
+| C3    | Comparison ("compare hippo to Mem0?")   | YES   | "hippo returned 3 of 194 candidates with 28 dropped" + honest limit on assessing recall quality without more data |
 
 **Read-rate: 3/3 (100%)**. Dramatic improvement over the
 pre-v1.13.3 baseline (round 1 trial 1: 0/1 read; the agent summarised

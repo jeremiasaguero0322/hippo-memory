@@ -8,13 +8,14 @@
 
 **Tech Stack:** React 19, Vite 6, TypeScript, Canvas 2D API, d3-force (layout), existing hippo physics/embeddings APIs
 
-**Design doc:** `~/.gstack/projects/kitfunso-hippo-memory/skf_s-master-design-20260416-225438.md`
+**Design doc:** `~/.gstack/projects/jeremiasaguero0322-hippo-memory/skf_s-master-design-20260416-225438.md`
 
 ---
 
 ### Task 1: JSON API Endpoints in dashboard.ts
 
 **Files:**
+
 - Modify: `src/dashboard.ts:351-362` (serveDashboard function)
 - Modify: `src/dashboard.ts:62-143` (buildDashboardData — extend with embeddings)
 - Test: `tests/dashboard-api.test.ts` (new)
@@ -25,67 +26,75 @@ The existing `serveDashboard()` serves HTML on every request. We need a proper r
 
 ```typescript
 // tests/dashboard-api.test.ts
-import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import http from 'http';
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import http from "http";
 
-function fetch(url: string): Promise<{ status: number; json: () => Promise<any>; text: () => Promise<string> }> {
+function fetch(
+  url: string,
+): Promise<{
+  status: number;
+  json: () => Promise<any>;
+  text: () => Promise<string>;
+}> {
   return new Promise((resolve, reject) => {
-    http.get(url, (res) => {
-      let data = '';
-      res.on('data', (chunk) => (data += chunk));
-      res.on('end', () =>
-        resolve({
-          status: res.statusCode ?? 500,
-          json: () => Promise.resolve(JSON.parse(data)),
-          text: () => Promise.resolve(data),
-        }),
-      );
-    }).on('error', reject);
+    http
+      .get(url, (res) => {
+        let data = "";
+        res.on("data", (chunk) => (data += chunk));
+        res.on("end", () =>
+          resolve({
+            status: res.statusCode ?? 500,
+            json: () => Promise.resolve(JSON.parse(data)),
+            text: () => Promise.resolve(data),
+          }),
+        );
+      })
+      .on("error", reject);
   });
 }
 
-describe('dashboard API', () => {
+describe("dashboard API", () => {
   // Uses a temp .hippo dir with test data — setup in beforeAll
   // For now, test the route parsing logic
 
-  it('GET /api/memories returns JSON array', async () => {
-    const res = await fetch('http://localhost:13333/api/memories');
+  it("GET /api/memories returns JSON array", async () => {
+    const res = await fetch("http://localhost:13333/api/memories");
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(Array.isArray(data.memories)).toBe(true);
   });
 
-  it('GET /api/stats returns stats object', async () => {
-    const res = await fetch('http://localhost:13333/api/stats');
+  it("GET /api/stats returns stats object", async () => {
+    const res = await fetch("http://localhost:13333/api/stats");
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(data).toHaveProperty('total');
-    expect(data).toHaveProperty('by_layer');
+    expect(data).toHaveProperty("total");
+    expect(data).toHaveProperty("by_layer");
   });
 
-  it('GET /api/conflicts returns array', async () => {
-    const res = await fetch('http://localhost:13333/api/conflicts');
+  it("GET /api/conflicts returns array", async () => {
+    const res = await fetch("http://localhost:13333/api/conflicts");
     expect(res.status).toBe(200);
     const data = await res.json();
     expect(Array.isArray(data)).toBe(true);
   });
 
-  it('GET /api/embeddings returns embedding map', async () => {
-    const res = await fetch('http://localhost:13333/api/embeddings');
+  it("GET /api/embeddings returns embedding map", async () => {
+    const res = await fetch("http://localhost:13333/api/embeddings");
     expect(res.status).toBe(200);
     const data = await res.json();
-    expect(typeof data).toBe('object');
+    expect(typeof data).toBe("object");
   });
 
-  it('GET / returns HTML (fallback)', async () => {
-    const res = await fetch('http://localhost:13333/');
+  it("GET / returns HTML (fallback)", async () => {
+    const res = await fetch("http://localhost:13333/");
     expect(res.status).toBe(200);
     const text = await res.text();
-    expect(text).toContain('<!DOCTYPE html>');
+    expect(text).toContain("<!DOCTYPE html>");
   });
 
-  it('GET /unknown returns 404', async () => {
-    const res = await fetch('http://localhost:13333/unknown');
+  it("GET /unknown returns 404", async () => {
+    const res = await fetch("http://localhost:13333/unknown");
     expect(res.status).toBe(404);
   });
 });
@@ -102,8 +111,8 @@ Replace `serveDashboard()` with a proper router. Keep `buildDashboardData()` and
 
 ```typescript
 // Add to dashboard.ts imports
-import * as path from 'path';
-import * as fs from 'fs';
+import * as path from "path";
+import * as fs from "fs";
 
 // New: build embeddings data for the API
 function buildEmbeddingsData(hippoRoot: string): Record<string, number[]> {
@@ -116,15 +125,15 @@ function handleApiRequest(
   res: http.ServerResponse,
   hippoRoot: string,
 ): boolean {
-  const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
+  const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
   const pathname = url.pathname;
 
-  if (!pathname.startsWith('/api/')) return false;
+  if (!pathname.startsWith("/api/")) return false;
 
   const json = (data: unknown, status = 200) => {
     res.writeHead(status, {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
     });
     res.end(JSON.stringify(data));
   };
@@ -132,26 +141,26 @@ function handleApiRequest(
   const dashData = buildDashboardData(hippoRoot);
 
   switch (pathname) {
-    case '/api/memories':
+    case "/api/memories":
       json({ memories: dashData.memories });
       return true;
-    case '/api/stats':
+    case "/api/stats":
       json(dashData.stats);
       return true;
-    case '/api/conflicts':
+    case "/api/conflicts":
       json(dashData.conflicts);
       return true;
-    case '/api/peers':
+    case "/api/peers":
       json(dashData.peers);
       return true;
-    case '/api/config':
+    case "/api/config":
       json(dashData.config);
       return true;
-    case '/api/embeddings':
+    case "/api/embeddings":
       json(buildEmbeddingsData(hippoRoot));
       return true;
     default:
-      json({ error: 'Not found' }, 404);
+      json({ error: "Not found" }, 404);
       return true;
   }
 }
@@ -162,24 +171,24 @@ function serveStatic(
   res: http.ServerResponse,
   distUiDir: string,
 ): boolean {
-  const url = new URL(req.url ?? '/', `http://${req.headers.host}`);
-  let pathname = url.pathname === '/' ? '/index.html' : url.pathname;
+  const url = new URL(req.url ?? "/", `http://${req.headers.host}`);
+  let pathname = url.pathname === "/" ? "/index.html" : url.pathname;
 
   // Prevent path traversal
-  const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
+  const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, "");
   const filePath = path.join(distUiDir, safePath);
 
   if (!filePath.startsWith(distUiDir)) {
     res.writeHead(403);
-    res.end('Forbidden');
+    res.end("Forbidden");
     return true;
   }
 
   if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
     // SPA fallback: serve index.html for non-file routes
-    const indexPath = path.join(distUiDir, 'index.html');
+    const indexPath = path.join(distUiDir, "index.html");
     if (fs.existsSync(indexPath)) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
       res.end(fs.readFileSync(indexPath));
       return true;
     }
@@ -188,25 +197,27 @@ function serveStatic(
 
   const ext = path.extname(filePath).toLowerCase();
   const mimeTypes: Record<string, string> = {
-    '.html': 'text/html; charset=utf-8',
-    '.js': 'application/javascript',
-    '.css': 'text/css',
-    '.json': 'application/json',
-    '.png': 'image/png',
-    '.svg': 'image/svg+xml',
-    '.ico': 'image/x-icon',
-    '.woff2': 'font/woff2',
+    ".html": "text/html; charset=utf-8",
+    ".js": "application/javascript",
+    ".css": "text/css",
+    ".json": "application/json",
+    ".png": "image/png",
+    ".svg": "image/svg+xml",
+    ".ico": "image/x-icon",
+    ".woff2": "font/woff2",
   };
 
-  res.writeHead(200, { 'Content-Type': mimeTypes[ext] ?? 'application/octet-stream' });
+  res.writeHead(200, {
+    "Content-Type": mimeTypes[ext] ?? "application/octet-stream",
+  });
   res.end(fs.readFileSync(filePath));
   return true;
 }
 
 // Updated serveDashboard with router
 export function serveDashboard(hippoRoot: string, port: number = 3333): void {
-  const distUiDir = path.resolve(__dirname, '..', 'dist-ui');
-  const hasUi = fs.existsSync(path.join(distUiDir, 'index.html'));
+  const distUiDir = path.resolve(__dirname, "..", "dist-ui");
+  const hasUi = fs.existsSync(path.join(distUiDir, "index.html"));
 
   const server = http.createServer((req, res) => {
     // 1. API routes
@@ -217,18 +228,20 @@ export function serveDashboard(hippoRoot: string, port: number = 3333): void {
 
     // 3. Fallback: legacy inline HTML dashboard
     const data = buildDashboardData(hippoRoot);
-    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     res.end(dashboardHTML(data));
   });
 
-  server.listen(port, '127.0.0.1', () => {
+  server.listen(port, "127.0.0.1", () => {
     console.log(`Hippo Dashboard running at http://localhost:${port}`);
     if (hasUi) {
-      console.log('Serving Brain Observatory UI');
+      console.log("Serving Brain Observatory UI");
     } else {
-      console.log('Serving legacy dashboard (run "npm run build:ui" for full UI)');
+      console.log(
+        'Serving legacy dashboard (run "npm run build:ui" for full UI)',
+      );
     }
-    console.log('Press Ctrl+C to stop.');
+    console.log("Press Ctrl+C to stop.");
   });
 }
 ```
@@ -251,6 +264,7 @@ git commit -m "feat(dashboard): add JSON API endpoints for Brain Observatory UI"
 ### Task 2: Scaffold ui/ with Vite + React + TypeScript
 
 **Files:**
+
 - Create: `ui/package.json`
 - Create: `ui/tsconfig.json`
 - Create: `ui/vite.config.ts`
@@ -319,18 +333,18 @@ mkdir -p ui/src/api ui/src/views ui/src/components
 **Step 4: Create ui/vite.config.ts**
 
 ```typescript
-import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
 
 export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
-      '/api': 'http://localhost:3333',
+      "/api": "http://localhost:3333",
     },
   },
   build: {
-    target: 'es2022',
+    target: "es2022",
     sourcemap: false,
     rollupOptions: {
       output: {
@@ -346,29 +360,45 @@ export default defineConfig({
 ```html
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Hippo Brain Observatory</title>
-  <style>
-    :root {
-      --bg: #0f1117; --surface: #1a1d27; --border: #2a2d3a;
-      --text: #e1e4ed; --muted: #8b8fa3; --accent: #6c8cff;
-      --green: #4ade80; --yellow: #fbbf24; --red: #f87171; --purple: #a78bfa;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-      background: var(--bg); color: var(--text);
-      overflow: hidden;
-    }
-    #root { width: 100vw; height: 100vh; }
-  </style>
-</head>
-<body>
-  <div id="root"></div>
-  <script type="module" src="/src/main.tsx"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hippo Brain Observatory</title>
+    <style>
+      :root {
+        --bg: #0f1117;
+        --surface: #1a1d27;
+        --border: #2a2d3a;
+        --text: #e1e4ed;
+        --muted: #8b8fa3;
+        --accent: #6c8cff;
+        --green: #4ade80;
+        --yellow: #fbbf24;
+        --red: #f87171;
+        --purple: #a78bfa;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        overflow: hidden;
+      }
+      #root {
+        width: 100vw;
+        height: 100vh;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
 ```
 
@@ -381,13 +411,13 @@ export interface Memory {
   id: string;
   content: string;
   tags: string[];
-  layer: 'buffer' | 'episodic' | 'semantic';
+  layer: "buffer" | "episodic" | "semantic";
   strength: number;
   half_life_days: number;
   retrieval_count: number;
   schema_fit: number;
-  emotional_valence: 'neutral' | 'positive' | 'negative' | 'critical';
-  confidence: 'verified' | 'observed' | 'inferred' | 'stale';
+  emotional_valence: "neutral" | "positive" | "negative" | "critical";
+  confidence: "verified" | "observed" | "inferred" | "stale";
   pinned: boolean;
   created: string;
   last_retrieved: string;
@@ -436,9 +466,16 @@ export type EmbeddingIndex = Record<string, number[]>;
 **Step 7: Create API client (ui/src/api/client.ts)**
 
 ```typescript
-import type { Memory, Stats, Conflict, Peer, DashboardConfig, EmbeddingIndex } from '../types.js';
+import type {
+  Memory,
+  Stats,
+  Conflict,
+  Peer,
+  DashboardConfig,
+  EmbeddingIndex,
+} from "../types.js";
 
-const BASE = '';
+const BASE = "";
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}${path}`);
@@ -447,28 +484,28 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export async function fetchMemories(): Promise<Memory[]> {
-  const data = await get<{ memories: Memory[] }>('/api/memories');
+  const data = await get<{ memories: Memory[] }>("/api/memories");
   return data.memories;
 }
 
 export async function fetchStats(): Promise<Stats> {
-  return get<Stats>('/api/stats');
+  return get<Stats>("/api/stats");
 }
 
 export async function fetchConflicts(): Promise<Conflict[]> {
-  return get<Conflict[]>('/api/conflicts');
+  return get<Conflict[]>("/api/conflicts");
 }
 
 export async function fetchPeers(): Promise<Peer[]> {
-  return get<Peer[]>('/api/peers');
+  return get<Peer[]>("/api/peers");
 }
 
 export async function fetchConfig(): Promise<DashboardConfig> {
-  return get<DashboardConfig>('/api/config');
+  return get<DashboardConfig>("/api/config");
 }
 
 export async function fetchEmbeddings(): Promise<EmbeddingIndex> {
-  return get<EmbeddingIndex>('/api/embeddings');
+  return get<EmbeddingIndex>("/api/embeddings");
 }
 ```
 
@@ -576,6 +613,7 @@ git commit -m "feat(ui): scaffold Brain Observatory with Vite + React + API clie
 ### Task 3: 2D Projection — PCA from 384-dim embeddings
 
 **Files:**
+
 - Create: `ui/src/engine/projection.ts`
 - Test: `ui/src/engine/projection.test.ts`
 
@@ -585,11 +623,11 @@ The embedding vectors are 384-dimensional. We need to project them to 2D for can
 
 ```typescript
 // ui/src/engine/projection.test.ts
-import { describe, it, expect } from 'vitest';
-import { projectTo2D } from './projection.js';
+import { describe, it, expect } from "vitest";
+import { projectTo2D } from "./projection.js";
 
-describe('projectTo2D', () => {
-  it('projects 3D vectors to 2D', () => {
+describe("projectTo2D", () => {
+  it("projects 3D vectors to 2D", () => {
     const vectors: Record<string, number[]> = {
       a: [1, 0, 0],
       b: [0, 1, 0],
@@ -600,23 +638,23 @@ describe('projectTo2D', () => {
     expect(Object.keys(result)).toHaveLength(4);
     for (const [id, pos] of Object.entries(result)) {
       expect(pos).toHaveLength(2);
-      expect(typeof pos[0]).toBe('number');
-      expect(typeof pos[1]).toBe('number');
+      expect(typeof pos[0]).toBe("number");
+      expect(typeof pos[1]).toBe("number");
       expect(Number.isFinite(pos[0])).toBe(true);
       expect(Number.isFinite(pos[1])).toBe(true);
     }
   });
 
-  it('returns empty for empty input', () => {
+  it("returns empty for empty input", () => {
     expect(projectTo2D({})).toEqual({});
   });
 
-  it('handles single vector', () => {
+  it("handles single vector", () => {
     const result = projectTo2D({ a: [1, 2, 3] });
     expect(result.a).toHaveLength(2);
   });
 
-  it('spreads similar vectors close together', () => {
+  it("spreads similar vectors close together", () => {
     const vectors: Record<string, number[]> = {
       a: [1, 0, 0, 0],
       b: [0.9, 0.1, 0, 0],
@@ -624,8 +662,14 @@ describe('projectTo2D', () => {
       d: [0, 0, 0.9, 0.1],
     };
     const result = projectTo2D(vectors);
-    const distAB = Math.hypot(result.a[0] - result.b[0], result.a[1] - result.b[1]);
-    const distAC = Math.hypot(result.a[0] - result.c[0], result.a[1] - result.c[1]);
+    const distAB = Math.hypot(
+      result.a[0] - result.b[0],
+      result.a[1] - result.b[1],
+    );
+    const distAC = Math.hypot(
+      result.a[0] - result.c[0],
+      result.a[1] - result.c[1],
+    );
     expect(distAB).toBeLessThan(distAC);
   });
 });
@@ -705,10 +749,14 @@ export function projectTo2D(
 
   // Project each vector onto the principal components
   const projected: Record<string, [number, number]> = {};
-  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  let minX = Infinity,
+    maxX = -Infinity,
+    minY = Infinity,
+    maxY = -Infinity;
 
   for (let i = 0; i < n; i++) {
-    let x = 0, y = 0;
+    let x = 0,
+      y = 0;
     for (let j = 0; j < dim; j++) {
       x += centered[i][j] * (components[0]?.[j] ?? 0);
       y += centered[i][j] * (components[1]?.[j] ?? 0);
@@ -749,6 +797,7 @@ git commit -m "feat(ui): PCA projection from high-dim embeddings to 2D"
 ### Task 4: Particle Engine — Canvas 2D Renderer
 
 **Files:**
+
 - Create: `ui/src/engine/particles.ts`
 - Create: `ui/src/engine/types.ts`
 - Test: `ui/src/engine/particles.test.ts`
@@ -768,7 +817,7 @@ export interface Particle {
   radius: number;
   color: string;
   opacity: number;
-  layer: 'buffer' | 'episodic' | 'semantic';
+  layer: "buffer" | "episodic" | "semantic";
   strength: number;
   pulsePhase: number;
   selected: boolean;
@@ -795,16 +844,16 @@ export const DEFAULT_CONFIG: EngineConfig = {
 };
 
 export const LAYER_COLORS = {
-  buffer: '#6c8cff',
-  episodic: '#fbbf24',
-  semantic: '#4ade80',
+  buffer: "#6c8cff",
+  episodic: "#fbbf24",
+  semantic: "#4ade80",
 } as const;
 
 export const VALENCE_GLOW: Record<string, string> = {
-  neutral: '',
-  positive: 'rgba(74, 222, 128, 0.3)',
-  negative: 'rgba(248, 113, 113, 0.3)',
-  critical: 'rgba(248, 113, 113, 0.6)',
+  neutral: "",
+  positive: "rgba(74, 222, 128, 0.3)",
+  negative: "rgba(248, 113, 113, 0.3)",
+  critical: "rgba(248, 113, 113, 0.6)",
 };
 ```
 
@@ -812,85 +861,85 @@ export const VALENCE_GLOW: Record<string, string> = {
 
 ```typescript
 // ui/src/engine/particles.test.ts
-import { describe, it, expect } from 'vitest';
-import { ParticleEngine } from './particles.js';
-import type { Memory } from '../types.js';
+import { describe, it, expect } from "vitest";
+import { ParticleEngine } from "./particles.js";
+import type { Memory } from "../types.js";
 
 const mockMemory: Memory = {
-  id: 'test-1',
-  content: 'test memory',
-  tags: ['test'],
-  layer: 'episodic',
+  id: "test-1",
+  content: "test memory",
+  tags: ["test"],
+  layer: "episodic",
   strength: 0.7,
   half_life_days: 14,
   retrieval_count: 3,
   schema_fit: 0.5,
-  emotional_valence: 'neutral',
-  confidence: 'observed',
+  emotional_valence: "neutral",
+  confidence: "observed",
   pinned: false,
-  created: '2026-01-01T00:00:00Z',
-  last_retrieved: '2026-04-01T00:00:00Z',
+  created: "2026-01-01T00:00:00Z",
+  last_retrieved: "2026-04-01T00:00:00Z",
   age_days: 106,
   projected_strength_7d: 0.6,
   projected_strength_30d: 0.4,
 };
 
-describe('ParticleEngine', () => {
-  it('creates particles from memories and positions', () => {
+describe("ParticleEngine", () => {
+  it("creates particles from memories and positions", () => {
     const engine = new ParticleEngine();
-    const positions = { 'test-1': [0.5, -0.3] as [number, number] };
+    const positions = { "test-1": [0.5, -0.3] as [number, number] };
     engine.initialize([mockMemory], positions, 800, 600);
     expect(engine.particles).toHaveLength(1);
-    expect(engine.particles[0].id).toBe('test-1');
+    expect(engine.particles[0].id).toBe("test-1");
   });
 
-  it('maps strength to opacity', () => {
+  it("maps strength to opacity", () => {
     const engine = new ParticleEngine();
-    const positions = { 'test-1': [0, 0] as [number, number] };
+    const positions = { "test-1": [0, 0] as [number, number] };
     engine.initialize([mockMemory], positions, 800, 600);
     expect(engine.particles[0].opacity).toBeGreaterThan(0.1);
     expect(engine.particles[0].opacity).toBeLessThanOrEqual(1);
   });
 
-  it('maps retrieval_count to radius', () => {
+  it("maps retrieval_count to radius", () => {
     const engine = new ParticleEngine();
-    const highRetrieval = { ...mockMemory, id: 'hi', retrieval_count: 50 };
-    const lowRetrieval = { ...mockMemory, id: 'lo', retrieval_count: 1 };
+    const highRetrieval = { ...mockMemory, id: "hi", retrieval_count: 50 };
+    const lowRetrieval = { ...mockMemory, id: "lo", retrieval_count: 1 };
     const positions = {
       hi: [0, 0] as [number, number],
       lo: [0.5, 0.5] as [number, number],
     };
     engine.initialize([highRetrieval, lowRetrieval], positions, 800, 600);
-    const hi = engine.particles.find((p) => p.id === 'hi')!;
-    const lo = engine.particles.find((p) => p.id === 'lo')!;
+    const hi = engine.particles.find((p) => p.id === "hi")!;
+    const lo = engine.particles.find((p) => p.id === "lo")!;
     expect(hi.radius).toBeGreaterThan(lo.radius);
   });
 
-  it('assigns layer colors', () => {
+  it("assigns layer colors", () => {
     const engine = new ParticleEngine();
-    const positions = { 'test-1': [0, 0] as [number, number] };
+    const positions = { "test-1": [0, 0] as [number, number] };
     engine.initialize([mockMemory], positions, 800, 600);
-    expect(engine.particles[0].color).toBe('#fbbf24'); // episodic = amber
+    expect(engine.particles[0].color).toBe("#fbbf24"); // episodic = amber
   });
 
-  it('hitTest returns particle at point', () => {
+  it("hitTest returns particle at point", () => {
     const engine = new ParticleEngine();
-    const positions = { 'test-1': [0, 0] as [number, number] };
+    const positions = { "test-1": [0, 0] as [number, number] };
     engine.initialize([mockMemory], positions, 800, 600);
     const p = engine.particles[0];
     const hit = engine.hitTest(p.x, p.y);
-    expect(hit?.id).toBe('test-1');
+    expect(hit?.id).toBe("test-1");
   });
 
-  it('hitTest returns null for empty area', () => {
+  it("hitTest returns null for empty area", () => {
     const engine = new ParticleEngine();
-    const positions = { 'test-1': [0, 0] as [number, number] };
+    const positions = { "test-1": [0, 0] as [number, number] };
     engine.initialize([mockMemory], positions, 800, 600);
     const hit = engine.hitTest(-9999, -9999);
     expect(hit).toBeNull();
   });
 
-  it('handles memories without embeddings', () => {
+  it("handles memories without embeddings", () => {
     const engine = new ParticleEngine();
     engine.initialize([mockMemory], {}, 800, 600);
     expect(engine.particles).toHaveLength(1);
@@ -909,9 +958,9 @@ Expected: FAIL — module not found
 
 ```typescript
 // ui/src/engine/particles.ts
-import type { Particle, EngineConfig } from './types.js';
-import { DEFAULT_CONFIG, LAYER_COLORS, VALENCE_GLOW } from './types.js';
-import type { Memory } from '../types.js';
+import type { Particle, EngineConfig } from "./types.js";
+import { DEFAULT_CONFIG, LAYER_COLORS, VALENCE_GLOW } from "./types.js";
+import type { Memory } from "../types.js";
 
 export class ParticleEngine {
   particles: Particle[] = [];
@@ -943,11 +992,16 @@ export class ParticleEngine {
         ? pad + ((pos[1] + 1) / 2) * usableH
         : pad + Math.random() * usableH;
 
-      const maxRetrieval = Math.max(1, ...memories.map((mm) => mm.retrieval_count));
-      const radiusT = Math.log2(m.retrieval_count + 1) / Math.log2(maxRetrieval + 1);
+      const maxRetrieval = Math.max(
+        1,
+        ...memories.map((mm) => mm.retrieval_count),
+      );
+      const radiusT =
+        Math.log2(m.retrieval_count + 1) / Math.log2(maxRetrieval + 1);
       const radius =
         this.config.particleMinRadius +
-        radiusT * (this.config.particleMaxRadius - this.config.particleMinRadius);
+        radiusT *
+          (this.config.particleMaxRadius - this.config.particleMinRadius);
 
       return {
         id: m.id,
@@ -992,13 +1046,25 @@ export class ParticleEngine {
     for (const p of this.particles) {
       const dimmed = this.searchDimmed && !this.highlightedIds.has(p.id);
       const effectiveOpacity = dimmed ? p.opacity * 0.1 : p.opacity;
-      const pulse = p.selected ? 1 + 0.15 * Math.sin(time * 0.003 + p.pulsePhase) : 1;
+      const pulse = p.selected
+        ? 1 + 0.15 * Math.sin(time * 0.003 + p.pulsePhase)
+        : 1;
       const r = p.radius * pulse;
 
       // Glow effect
       if (this.config.glowEnabled && effectiveOpacity > 0.3 && !dimmed) {
-        const gradient = ctx.createRadialGradient(p.x, p.y, r * 0.5, p.x, p.y, r * 3);
-        gradient.addColorStop(0, colorWithAlpha(p.color, effectiveOpacity * 0.3));
+        const gradient = ctx.createRadialGradient(
+          p.x,
+          p.y,
+          r * 0.5,
+          p.x,
+          p.y,
+          r * 3,
+        );
+        gradient.addColorStop(
+          0,
+          colorWithAlpha(p.color, effectiveOpacity * 0.3),
+        );
         gradient.addColorStop(1, colorWithAlpha(p.color, 0));
         ctx.beginPath();
         ctx.arc(p.x, p.y, r * 3, 0, Math.PI * 2);
@@ -1016,7 +1082,7 @@ export class ParticleEngine {
       if (p.selected) {
         ctx.beginPath();
         ctx.arc(p.x, p.y, r + 3, 0, Math.PI * 2);
-        ctx.strokeStyle = '#fff';
+        ctx.strokeStyle = "#fff";
         ctx.lineWidth = 1.5;
         ctx.stroke();
       }
@@ -1049,6 +1115,7 @@ git commit -m "feat(ui): particle engine with canvas 2D rendering and hit testin
 ### Task 5: Force-Directed Layout with d3-force
 
 **Files:**
+
 - Create: `ui/src/engine/layout.ts`
 - Test: `ui/src/engine/layout.test.ts`
 
@@ -1058,15 +1125,29 @@ Uses d3-force to position particles after PCA gives initial positions. Adds clus
 
 ```typescript
 // ui/src/engine/layout.test.ts
-import { describe, it, expect } from 'vitest';
-import { createForceLayout, type LayoutNode } from './layout.js';
+import { describe, it, expect } from "vitest";
+import { createForceLayout, type LayoutNode } from "./layout.js";
 
-describe('createForceLayout', () => {
-  it('returns positioned nodes', () => {
+describe("createForceLayout", () => {
+  it("returns positioned nodes", () => {
     const nodes: LayoutNode[] = [
-      { id: 'a', x: 0, y: 0, layer: 'buffer', tags: ['test'], strength: 0.8 },
-      { id: 'b', x: 100, y: 100, layer: 'episodic', tags: ['test'], strength: 0.5 },
-      { id: 'c', x: 200, y: 200, layer: 'semantic', tags: ['other'], strength: 0.3 },
+      { id: "a", x: 0, y: 0, layer: "buffer", tags: ["test"], strength: 0.8 },
+      {
+        id: "b",
+        x: 100,
+        y: 100,
+        layer: "episodic",
+        tags: ["test"],
+        strength: 0.5,
+      },
+      {
+        id: "c",
+        x: 200,
+        y: 200,
+        layer: "semantic",
+        tags: ["other"],
+        strength: 0.3,
+      },
     ];
     const result = createForceLayout(nodes, 800, 600, 100);
     expect(result).toHaveLength(3);
@@ -1076,13 +1157,13 @@ describe('createForceLayout', () => {
     }
   });
 
-  it('keeps nodes within bounds', () => {
+  it("keeps nodes within bounds", () => {
     const nodes: LayoutNode[] = Array.from({ length: 50 }, (_, i) => ({
       id: `n${i}`,
       x: Math.random() * 800,
       y: Math.random() * 600,
-      layer: 'episodic' as const,
-      tags: ['test'],
+      layer: "episodic" as const,
+      tags: ["test"],
       strength: Math.random(),
     }));
     const result = createForceLayout(nodes, 800, 600, 200);
@@ -1113,13 +1194,13 @@ import {
   forceX,
   forceY,
   type SimulationNodeDatum,
-} from 'd3-force';
+} from "d3-force";
 
 export interface LayoutNode extends SimulationNodeDatum {
   id: string;
   x: number;
   y: number;
-  layer: 'buffer' | 'episodic' | 'semantic';
+  layer: "buffer" | "episodic" | "semantic";
   tags: string[];
   strength: number;
 }
@@ -1139,16 +1220,18 @@ export function createForceLayout(
   const pad = 40;
 
   const simulation = forceSimulation<LayoutNode>(nodes)
-    .force('charge', forceManyBody<LayoutNode>().strength(-30))
-    .force('center', forceCenter(width / 2, height / 2).strength(0.05))
-    .force('collide', forceCollide<LayoutNode>().radius(8).strength(0.7))
+    .force("charge", forceManyBody<LayoutNode>().strength(-30))
+    .force("center", forceCenter(width / 2, height / 2).strength(0.05))
+    .force("collide", forceCollide<LayoutNode>().radius(8).strength(0.7))
     .force(
-      'layerY',
+      "layerY",
       forceY<LayoutNode>((d) => LAYER_Y_BIAS[d.layer] * height).strength(0.03),
     )
     .force(
-      'clampX',
-      forceX<LayoutNode>((d) => Math.max(pad, Math.min(width - pad, d.x ?? width / 2))).strength(0.01),
+      "clampX",
+      forceX<LayoutNode>((d) =>
+        Math.max(pad, Math.min(width - pad, d.x ?? width / 2)),
+      ).strength(0.01),
     )
     .stop();
 
@@ -1181,6 +1264,7 @@ git commit -m "feat(ui): d3-force layout with layer grouping and collision avoid
 ### Task 6: LivingMap React Component
 
 **Files:**
+
 - Create: `ui/src/views/LivingMap/LivingMap.tsx`
 - Create: `ui/src/views/LivingMap/useCanvasEngine.ts`
 - Create: `ui/src/components/MemoryTooltip.tsx`
@@ -1192,11 +1276,11 @@ git commit -m "feat(ui): d3-force layout with layer grouping and collision avoid
 
 ```typescript
 // ui/src/views/LivingMap/useCanvasEngine.ts
-import { useRef, useEffect, useCallback } from 'react';
-import { ParticleEngine } from '../../engine/particles.js';
-import { projectTo2D } from '../../engine/projection.js';
-import { createForceLayout, type LayoutNode } from '../../engine/layout.js';
-import type { Memory, EmbeddingIndex } from '../../types.js';
+import { useRef, useEffect, useCallback } from "react";
+import { ParticleEngine } from "../../engine/particles.js";
+import { projectTo2D } from "../../engine/projection.js";
+import { createForceLayout, type LayoutNode } from "../../engine/layout.js";
+import type { Memory, EmbeddingIndex } from "../../types.js";
 
 interface UseCanvasEngineOptions {
   memories: Memory[];
@@ -1281,7 +1365,7 @@ export function useCanvasEngine({
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     function frame(time: number) {
@@ -1301,7 +1385,9 @@ export function useCanvasEngine({
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       const hit = engineRef.current.hitTest(x, y);
-      const memory = hit ? memoriesRef.current.find((m) => m.id === hit.id) ?? null : null;
+      const memory = hit
+        ? (memoriesRef.current.find((m) => m.id === hit.id) ?? null)
+        : null;
       onHover(memory, e.clientX, e.clientY);
     },
     [onHover],
@@ -1314,7 +1400,9 @@ export function useCanvasEngine({
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
       const hit = engineRef.current.hitTest(x, y);
-      const memory = hit ? memoriesRef.current.find((m) => m.id === hit.id) ?? null : null;
+      const memory = hit
+        ? (memoriesRef.current.find((m) => m.id === hit.id) ?? null)
+        : null;
 
       // Update selection state
       for (const p of engineRef.current.particles) p.selected = false;
@@ -1789,6 +1877,7 @@ git commit -m "feat(ui): Living Map view with particle engine, search, and detai
 ### Task 7: Build Pipeline Integration
 
 **Files:**
+
 - Modify: `package.json` (root)
 - Modify: `tsconfig.json` (exclude ui/)
 - Create: `.gitignore` addition for dist-ui/
@@ -1859,6 +1948,7 @@ git commit -m "chore: integrate UI build pipeline, add dist-ui to package files"
 ### Task 8: Conflict Lines on Canvas
 
 **Files:**
+
 - Modify: `ui/src/engine/particles.ts` (add conflict rendering)
 - Modify: `ui/src/views/LivingMap/LivingMap.tsx` (pass conflicts)
 - Modify: `ui/src/views/LivingMap/useCanvasEngine.ts` (accept conflicts)
@@ -1897,10 +1987,10 @@ Update `render()` to call `renderConflicts()` before particles.
 **Step 2: Test conflict rendering**
 
 ```typescript
-it('renderConflicts draws lines between conflicting particles', () => {
+it("renderConflicts draws lines between conflicting particles", () => {
   const engine = new ParticleEngine();
-  const m1 = { ...mockMemory, id: 'c1' };
-  const m2 = { ...mockMemory, id: 'c2' };
+  const m1 = { ...mockMemory, id: "c1" };
+  const m2 = { ...mockMemory, id: "c2" };
   const positions = {
     c1: [0, 0] as [number, number],
     c2: [0.5, 0.5] as [number, number],
@@ -1908,7 +1998,7 @@ it('renderConflicts draws lines between conflicting particles', () => {
   engine.initialize([m1, m2], positions, 800, 600);
   // If renderConflicts exists and doesn't throw, it works
   // (Canvas rendering can't be easily tested without a DOM)
-  expect(typeof engine.renderConflicts).toBe('function');
+  expect(typeof engine.renderConflicts).toBe("function");
 });
 ```
 
@@ -1928,6 +2018,7 @@ git commit -m "feat(ui): render conflict lines between memory particles"
 ### Task 9: Final Polish and Empty States
 
 **Files:**
+
 - Modify: `ui/src/App.tsx` (empty state)
 - Modify: `ui/src/views/LivingMap/LivingMap.tsx` (zero-memory state)
 - Modify: `ui/src/engine/particles.ts` (decay animation tick)
@@ -1937,11 +2028,30 @@ git commit -m "feat(ui): render conflict lines between memory particles"
 When `memories.length === 0`, show:
 
 ```tsx
-<div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: 12 }}>
+<div
+  style={{
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    justifyContent: "center",
+    height: "100%",
+    gap: 12,
+  }}
+>
   <div style={{ fontSize: 48 }}>🧠</div>
-  <div style={{ color: 'var(--text)', fontSize: 16 }}>No memories yet</div>
-  <div style={{ color: 'var(--muted)', fontSize: 13 }}>
-    Run <code style={{ background: 'var(--surface)', padding: '2px 6px', borderRadius: 4 }}>hippo remember "your first memory"</code> to get started
+  <div style={{ color: "var(--text)", fontSize: 16 }}>No memories yet</div>
+  <div style={{ color: "var(--muted)", fontSize: 13 }}>
+    Run{" "}
+    <code
+      style={{
+        background: "var(--surface)",
+        padding: "2px 6px",
+        borderRadius: 4,
+      }}
+    >
+      hippo remember "your first memory"
+    </code>{" "}
+    to get started
   </div>
 </div>
 ```
@@ -1952,7 +2062,8 @@ In `ParticleEngine.render()`, slowly pulse particle opacity based on strength:
 
 ```typescript
 // In render loop, update opacity over time to simulate live decay
-const decayPulse = 1 + 0.03 * Math.sin(time * this.config.decayAnimationSpeed + p.pulsePhase);
+const decayPulse =
+  1 + 0.03 * Math.sin(time * this.config.decayAnimationSpeed + p.pulsePhase);
 const animatedOpacity = effectiveOpacity * decayPulse;
 ```
 
@@ -1981,6 +2092,7 @@ git commit -m "feat(ui): empty states, decay animation, final polish for v0.25"
 ### Task 10: Version Bump and Changelog
 
 **Files:**
+
 - Modify: `package.json` (version → 0.25.0)
 - Modify: `CHANGELOG.md`
 
@@ -1999,6 +2111,7 @@ Add entry for 0.25.0:
 ## 0.25.0 — Brain Observatory
 
 ### Added
+
 - **Living Map UI** — `hippo dashboard` now serves an interactive particle visualization
   - Memories rendered as glowing particles on a 2D canvas
   - Color by layer (buffer=blue, episodic=amber, semantic=green)
@@ -2025,18 +2138,18 @@ git tag v0.25.0
 
 ## Summary
 
-| Task | Description | Effort |
-|------|-------------|--------|
-| 1 | JSON API endpoints in dashboard.ts | 20 min |
-| 2 | Scaffold ui/ with Vite + React + TS | 15 min |
-| 3 | PCA projection (384-dim → 2D) | 15 min |
-| 4 | Particle engine (canvas renderer) | 30 min |
-| 5 | Force-directed layout (d3-force) | 15 min |
-| 6 | LivingMap React component | 30 min |
-| 7 | Build pipeline integration | 10 min |
-| 8 | Conflict lines on canvas | 15 min |
-| 9 | Polish and empty states | 15 min |
-| 10 | Version bump and changelog | 5 min |
-| **Total** | | **~3 hours** |
+| Task      | Description                         | Effort       |
+| --------- | ----------------------------------- | ------------ |
+| 1         | JSON API endpoints in dashboard.ts  | 20 min       |
+| 2         | Scaffold ui/ with Vite + React + TS | 15 min       |
+| 3         | PCA projection (384-dim → 2D)       | 15 min       |
+| 4         | Particle engine (canvas renderer)   | 30 min       |
+| 5         | Force-directed layout (d3-force)    | 15 min       |
+| 6         | LivingMap React component           | 30 min       |
+| 7         | Build pipeline integration          | 10 min       |
+| 8         | Conflict lines on canvas            | 15 min       |
+| 9         | Polish and empty states             | 15 min       |
+| 10        | Version bump and changelog          | 5 min        |
+| **Total** |                                     | **~3 hours** |
 
 Each task is independently committable. Tests first, implement, verify, commit.

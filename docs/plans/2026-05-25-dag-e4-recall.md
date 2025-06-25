@@ -3,7 +3,7 @@
 **Status:** Draft v3.1 (R3 PASS score 9 — 1 MED + 2 LOW polish folded; sync searchBoth verified ZERO src callers via grep)
 **Episode:** 01KSGEHS9P26XRB86RHP7JJCGN
 **Branch:** feat-dag-e4-recall (off feat-dag-e3-rebuild-summaries; stacked PR — do NOT --delete-branch E3 on merge)
-**Owner:** Claude (Keith review)
+**Owner:** Claude (Jeremias review)
 
 ## Discover refinement (hoisted per "Discover IS a scope-decision stage" memory)
 
@@ -12,6 +12,7 @@ Brainstorm framing: "DAG nodes first-class in hybridSearch + physicsSearch with 
 **Critical R1 finding — api.recall() does NOT route through hybridSearch.** `api.recall` at `api.ts:413` uses `loadRecallSearchEntries` (SQL BM25 ordering) + positional placeholder scores at L509-513 (`Math.max(0, 1 - idx / Math.max(1, limit))`). The existing substitution path at L535-568 runs against those raw entries, NOT against hybridSearch composite scores. This is the primary MCP/HTTP recall surface. E4's deboost will NOT fire there.
 
 E4 is therefore rescoped honestly: **the scoring-layer surfaces** (hybridSearch + physicsSearch + synchronous search) reached by these callers:
+
 - `api.context()` at `api.ts:1819+` (calls `searchBothHybrid` → physicsSearch/hybridSearch)
 - `cli.cmdRecall` / `cmdContext` at `cli.ts:925, 1465` (call `searchBothHybrid`)
 - `eval.ts:137` (calls `searchBothHybrid`)
@@ -21,12 +22,14 @@ E4 is therefore rescoped honestly: **the scoring-layer surfaces** (hybridSearch 
 **Explicit OOS — api.recall() integration**: threading hybridSearch into api.recall would require redesigning the substitution path (currently positional-order dependent) + risk-managing breaking changes to the primary MCP/HTTP surface. Out of E4 scope — surfaces as required follow-up PR ("E4.5 — api.recall hybridSearch integration") to be planned separately. E4 ships the scoring primitive; E4.5 wires it everywhere.
 
 Existing DAG-recall foundation (per `docs/plans/2026-05-05-dag-recall.md`) is ALREADY SHIPPED:
+
 - Task 1: cached metadata (descendant_count + earliest/latest_at). ✓
 - Task 2: budget-aware summary substitution. ✓ (runs in api.recall, untouched by E4)
 - Task 3: drillDown API + MCP + HTTP. ✓
 - Existing drill-down injection in search at L506-529 (async) + L923-946 (sync): when a summary tag matches, children injected at `parent_score * 0.9`. The 0.9 is NOT a deboost — it's child-injection ratio. Untouched by E4.
 
 Pre-verified per E3 retro lessons:
+
 - `SearchResult` (L169) and `ScoreBreakdown` (L184) are exported.
 - `estimateTokens` (L107) and `temporalBoost` (L149) are exported.
 - Internal helpers `scopeMatch`, `recencyBoost`, `extractPathTags`, `pathOverlapScore`, `computePhysicsScores` are private to `search.ts` — fine, all new code lives in `search.ts`.
@@ -105,7 +108,12 @@ export function isDagSummary(entry: MemoryEntry): boolean {
 }
 
 function resolveSummaryDeboost(perCall?: number): number {
-  if (perCall !== undefined && Number.isFinite(perCall) && perCall > 0 && perCall <= 1) {
+  if (
+    perCall !== undefined &&
+    Number.isFinite(perCall) &&
+    perCall > 0 &&
+    perCall <= 1
+  ) {
     return perCall;
   }
   const raw = process.env.HIPPO_SUMMARY_DEBOOST;
@@ -125,19 +133,23 @@ function summaryFreshnessMultiplier(entry: MemoryEntry, now: Date): number {
   const rebuiltMs = new Date(entry.last_rebuilt_at).getTime();
   if (!Number.isFinite(rebuiltMs)) return 1.0; // garbage string → 1.0
   const ageMs = now.getTime() - rebuiltMs;
-  return ageMs >= 0 && ageMs <= FRESHNESS_WINDOW_MS ? DEFAULT_FRESHNESS_BOOST : 1.0;
+  return ageMs >= 0 && ageMs <= FRESHNESS_WINDOW_MS
+    ? DEFAULT_FRESHNESS_BOOST
+    : 1.0;
 }
 ```
 
 ### S3 — Extend `hybridSearch` options + scoring loop
 
 Add 2 options at L243:
+
 ```typescript
 summaryDeboost?: number;
 summaryFreshness?: boolean;
 ```
 
 Resolve at top:
+
 ```typescript
 const summaryDeboost = resolveSummaryDeboost(options.summaryDeboost);
 const summaryFreshness = options.summaryFreshness ?? true;
@@ -194,7 +206,8 @@ if (isDagSummary(entry)) {
     freshnessMultiplier = summaryFreshnessMultiplier(entry, now);
   }
 }
-const finalScore = s.finalScore * summaryDeboostMultiplier * freshnessMultiplier;
+const finalScore =
+  s.finalScore * summaryDeboostMultiplier * freshnessMultiplier;
 // ... use finalScore in result construction; populate breakdown if explain ...
 ```
 
@@ -211,6 +224,7 @@ R2 HIGH must-fix outcome: sync `search()` options at L824 lack `explain` and the
 ### S6 — `shared.ts` pass-through for `searchBothHybrid` (R2 HIGH must-fix)
 
 `HybridSearchOptions` at `shared.ts:144-158` gains:
+
 ```typescript
 /** v0.30 / E4 — propagated to hybridSearch underlying calls. */
 summaryDeboost?: number;
@@ -218,17 +232,58 @@ summaryFreshness?: boolean;
 ```
 
 `searchBothHybrid` at L170 destructure adds `summaryDeboost, summaryFreshness`:
+
 ```typescript
-const { budget = 4000, now = new Date(), embeddingWeight, explain, mmr, mmrLambda, localBump = 1.2, minResults, scope, includeSuperseded, asOf, tenantId, summaryDeboost, summaryFreshness } = options;
+const {
+  budget = 4000,
+  now = new Date(),
+  embeddingWeight,
+  explain,
+  mmr,
+  mmrLambda,
+  localBump = 1.2,
+  minResults,
+  scope,
+  includeSuperseded,
+  asOf,
+  tenantId,
+  summaryDeboost,
+  summaryFreshness,
+} = options;
 ```
 
 L177-182 both hybridSearch calls add the two new fields:
+
 ```typescript
 const localResults = await hybridSearch(query, localEntries, {
-  budget, now, hippoRoot: localRoot, embeddingWeight, explain, mmr, mmrLambda, minResults, scope, includeSuperseded, asOf, summaryDeboost, summaryFreshness,
+  budget,
+  now,
+  hippoRoot: localRoot,
+  embeddingWeight,
+  explain,
+  mmr,
+  mmrLambda,
+  minResults,
+  scope,
+  includeSuperseded,
+  asOf,
+  summaryDeboost,
+  summaryFreshness,
 });
 const globalResults = await hybridSearch(query, globalEntries, {
-  budget, now, hippoRoot: globalRoot, embeddingWeight, explain, mmr, mmrLambda, minResults, scope, includeSuperseded, asOf, summaryDeboost, summaryFreshness,
+  budget,
+  now,
+  hippoRoot: globalRoot,
+  embeddingWeight,
+  explain,
+  mmr,
+  mmrLambda,
+  minResults,
+  scope,
+  includeSuperseded,
+  asOf,
+  summaryDeboost,
+  summaryFreshness,
 });
 ```
 
@@ -242,14 +297,18 @@ const globalResults = await hybridSearch(query, globalEntries, {
 
 ```typescript
 let savedDeboost: string | undefined;
-beforeEach(() => { savedDeboost = process.env.HIPPO_SUMMARY_DEBOOST; });
+beforeEach(() => {
+  savedDeboost = process.env.HIPPO_SUMMARY_DEBOOST;
+});
 afterEach(() => {
-  if (savedDeboost !== undefined) process.env.HIPPO_SUMMARY_DEBOOST = savedDeboost;
+  if (savedDeboost !== undefined)
+    process.env.HIPPO_SUMMARY_DEBOOST = savedDeboost;
   else delete process.env.HIPPO_SUMMARY_DEBOOST;
 });
 ```
 
 Cases:
+
 1. **Default deboost applied** to L2 summary, not to L1 fact.
 2. **Per-call summaryDeboost=1.0 disables**.
 3. **Env `HIPPO_SUMMARY_DEBOOST=0.5`** respected (resolved 0.5 in breakdown).
@@ -259,11 +318,11 @@ Cases:
 7. **No freshness** when last_rebuilt_at null → 1.0.
 8. **No freshness** when last_rebuilt_at > 7 days → 1.0.
 9. **No freshness** when last_rebuilt_at = garbage string → 1.0 (R1 MED must-fix).
-10. **Deboost + freshness compose** for fresh summary → 0.85 * 1.05 = 0.8925x.
+10. **Deboost + freshness compose** for fresh summary → 0.85 \* 1.05 = 0.8925x.
 11. **physicsSearch applies deboost** end-to-end (seed physics state for a L2 summary with PhysicsParticle position + velocity matching query dim — see fixture in S7 below).
 12. **Explain mode breakdown populated** for L2 entry with all 6 fields.
 13. **MMR-on with deboost on** (R1 HIGH must-fix). Setup: 1 summary + 4 distinct facts, embeddings loaded, mmr=true, mmrLambda=0.5. Assert deboost SHIFTS summary's rank vs deboost=1.0 baseline. Document observed behavior (no specific score assertion; rank-shift assertion).
-14. **Reranker-on with deboost on** (R1 HIGH + R2 MED must-fix). Mock reranker that **records its input**. Assert: (a) the reranker's input contains the L2 summary with score = composite * 0.85 (the post-deboost composite), (b) reranker's final output is the reranker's prerogative (not asserted further). Test name: "deboost survives until reranker; reranker decides final order". Documents design intent.
+14. **Reranker-on with deboost on** (R1 HIGH + R2 MED must-fix). Mock reranker that **records its input**. Assert: (a) the reranker's input contains the L2 summary with score = composite \* 0.85 (the post-deboost composite), (b) reranker's final output is the reranker's prerogative (not asserted further). Test name: "deboost survives until reranker; reranker decides final order". Documents design intent.
 15. **(removed — sync search() out of scope)**
 16. **shared.searchBothHybrid pass-through** (R2 HIGH must-fix). Setup: a L2 summary in localRoot WITH `last_rebuilt_at = null` (R3 LOW: avoids freshness factor in expected formula). Call `searchBothHybrid(query, localRoot, globalRoot, { explain: true })` with no summaryDeboost option (uses default 0.85). Assert: result has `breakdown.summaryDeboost === 0.85` AND `breakdown.sourceBump === 1.2` AND `breakdown.summaryFreshnessBoost === 1.0` AND `breakdown.final ≈ base * 0.85 * 1.0 * 1.2`. Locks the D4 composition invariant.
 17. **physicsSearch hybridSearch-fallback inherits deboost** (R3 MED). Setup: L2 summary in store, NO physics state seeded for it (no PhysicsParticle), NO embedding available (force fallback). Call `physicsSearch(query, entries, { explain: true })`. Inside physicsSearch this falls through to `hybridSearch(query, entries, options)` at L685/689/693/707. Assert: result `breakdown.summaryDeboost === 0.85` (deboost propagated via options spread). Locks the AC5 inheritance chain that test #11 doesn't exercise.
@@ -273,6 +332,7 @@ Cases:
 ### S8 — Scope boundary
 
 NOT in E4:
+
 - `api.recall()` integration (E4.5 follow-up — refactor api.recall to use hybridSearch + reconcile substitution path)
 - **Synchronous `search()` deboost + breakdown plumbing** (R2 HIGH outcome: deferred to standalone refactor)
 - `shared.searchBoth` (sync sibling of searchBothHybrid) — same reason
@@ -329,4 +389,4 @@ Stacked PR off `feat-dag-e3-rebuild-summaries`. PR #69 expected. Per gh-cascade 
 Title (E3 retro lesson — ≤70 chars, drop arc suffix): `feat(search): E4 DAG-aware scoring deboost + breakdown` (54 chars).
 PR body: no em dashes (E3 retro lesson).
 
-No publish at end of E4 — bundled at end of E5 per Keith's "one bundled release v1.12.12" pick.
+No publish at end of E4 — bundled at end of E5 per Jeremias's "one bundled release v1.12.12" pick.

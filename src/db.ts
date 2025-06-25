@@ -1,14 +1,17 @@
-import * as fs from 'fs';
-import * as path from 'path';
-import { createRequire } from 'module';
-import { createPhysicsTable } from './physics-state.js';
-import { cleanupArchivedMirrors } from './raw-archive-mirror-cleanup.js';
-import { PACKAGE_VERSION, compareSemver } from './version.js';
+import * as fs from "fs";
+import * as path from "path";
+import { createRequire } from "module";
+import { createPhysicsTable } from "./physics-state.js";
+import { cleanupArchivedMirrors } from "./raw-archive-mirror-cleanup.js";
+import { PACKAGE_VERSION, compareSemver } from "./version.js";
 
 const require = createRequire(import.meta.url);
 
 interface StatementSyncLike {
-  run(...params: unknown[]): { lastInsertRowid?: number | bigint; changes?: number };
+  run(...params: unknown[]): {
+    lastInsertRowid?: number | bigint;
+    changes?: number;
+  };
   get(...params: unknown[]): unknown;
   all(...params: unknown[]): unknown[];
 }
@@ -19,7 +22,7 @@ export interface DatabaseSyncLike {
   close(): void;
 }
 
-const { DatabaseSync } = require('node:sqlite') as {
+const { DatabaseSync } = require("node:sqlite") as {
   DatabaseSync: new (path: string) => DatabaseSyncLike;
 };
 
@@ -112,7 +115,7 @@ const MIGRATIONS: Migration[] = [
   {
     version: 4,
     up: (db) => {
-      if (!tableHasColumn(db, 'task_snapshots', 'session_id')) {
+      if (!tableHasColumn(db, "task_snapshots", "session_id")) {
         db.exec(`ALTER TABLE task_snapshots ADD COLUMN session_id TEXT`);
       }
 
@@ -183,11 +186,15 @@ const MIGRATIONS: Migration[] = [
   {
     version: 7,
     up: (db) => {
-      if (!tableHasColumn(db, 'memories', 'outcome_positive')) {
-        db.exec(`ALTER TABLE memories ADD COLUMN outcome_positive INTEGER NOT NULL DEFAULT 0`);
+      if (!tableHasColumn(db, "memories", "outcome_positive")) {
+        db.exec(
+          `ALTER TABLE memories ADD COLUMN outcome_positive INTEGER NOT NULL DEFAULT 0`,
+        );
       }
-      if (!tableHasColumn(db, 'memories', 'outcome_negative')) {
-        db.exec(`ALTER TABLE memories ADD COLUMN outcome_negative INTEGER NOT NULL DEFAULT 0`);
+      if (!tableHasColumn(db, "memories", "outcome_negative")) {
+        db.exec(
+          `ALTER TABLE memories ADD COLUMN outcome_negative INTEGER NOT NULL DEFAULT 0`,
+        );
       }
     },
   },
@@ -200,21 +207,25 @@ const MIGRATIONS: Migration[] = [
   {
     version: 9,
     up: (db) => {
-      if (!tableHasColumn(db, 'memories', 'parents_json')) {
-        db.exec(`ALTER TABLE memories ADD COLUMN parents_json TEXT NOT NULL DEFAULT '[]'`);
+      if (!tableHasColumn(db, "memories", "parents_json")) {
+        db.exec(
+          `ALTER TABLE memories ADD COLUMN parents_json TEXT NOT NULL DEFAULT '[]'`,
+        );
       }
-      if (!tableHasColumn(db, 'memories', 'starred')) {
-        db.exec(`ALTER TABLE memories ADD COLUMN starred INTEGER NOT NULL DEFAULT 0`);
+      if (!tableHasColumn(db, "memories", "starred")) {
+        db.exec(
+          `ALTER TABLE memories ADD COLUMN starred INTEGER NOT NULL DEFAULT 0`,
+        );
       }
     },
   },
   {
     version: 10,
     up: (db) => {
-      if (!tableHasColumn(db, 'memories', 'trace_outcome')) {
+      if (!tableHasColumn(db, "memories", "trace_outcome")) {
         db.exec(`ALTER TABLE memories ADD COLUMN trace_outcome TEXT`);
       }
-      if (!tableHasColumn(db, 'memories', 'source_session_id')) {
+      if (!tableHasColumn(db, "memories", "source_session_id")) {
         db.exec(`ALTER TABLE memories ADD COLUMN source_session_id TEXT`);
       }
       db.exec(`
@@ -226,36 +237,48 @@ const MIGRATIONS: Migration[] = [
   {
     version: 11,
     up: (db) => {
-      if (!tableHasColumn(db, 'memories', 'valid_from')) {
+      if (!tableHasColumn(db, "memories", "valid_from")) {
         db.exec(`ALTER TABLE memories ADD COLUMN valid_from TEXT`);
-        db.exec(`UPDATE memories SET valid_from = created WHERE valid_from IS NULL`);
+        db.exec(
+          `UPDATE memories SET valid_from = created WHERE valid_from IS NULL`,
+        );
       }
-      if (!tableHasColumn(db, 'memories', 'superseded_by')) {
+      if (!tableHasColumn(db, "memories", "superseded_by")) {
         db.exec(`ALTER TABLE memories ADD COLUMN superseded_by TEXT`);
       }
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_memories_current ON memories(layer, created) WHERE superseded_by IS NULL`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_memories_current ON memories(layer, created) WHERE superseded_by IS NULL`,
+      );
     },
   },
   {
     version: 12,
     up: (db) => {
-      if (!tableHasColumn(db, 'memories', 'extracted_from')) {
+      if (!tableHasColumn(db, "memories", "extracted_from")) {
         db.exec(`ALTER TABLE memories ADD COLUMN extracted_from TEXT`);
       }
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_memories_extracted_from ON memories(extracted_from) WHERE extracted_from IS NOT NULL`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_memories_extracted_from ON memories(extracted_from) WHERE extracted_from IS NOT NULL`,
+      );
     },
   },
   {
     version: 13,
     up: (db) => {
-      if (!tableHasColumn(db, 'memories', 'dag_level')) {
-        db.exec(`ALTER TABLE memories ADD COLUMN dag_level INTEGER NOT NULL DEFAULT 0`);
+      if (!tableHasColumn(db, "memories", "dag_level")) {
+        db.exec(
+          `ALTER TABLE memories ADD COLUMN dag_level INTEGER NOT NULL DEFAULT 0`,
+        );
       }
-      if (!tableHasColumn(db, 'memories', 'dag_parent_id')) {
+      if (!tableHasColumn(db, "memories", "dag_parent_id")) {
         db.exec(`ALTER TABLE memories ADD COLUMN dag_parent_id TEXT`);
       }
-      db.exec(`UPDATE memories SET dag_level = 1 WHERE extracted_from IS NOT NULL AND dag_level = 0`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_memories_dag_parent ON memories(dag_parent_id) WHERE dag_parent_id IS NOT NULL`);
+      db.exec(
+        `UPDATE memories SET dag_level = 1 WHERE extracted_from IS NOT NULL AND dag_level = 0`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_memories_dag_parent ON memories(dag_parent_id) WHERE dag_parent_id IS NOT NULL`,
+      );
     },
   },
   {
@@ -264,21 +287,27 @@ const MIGRATIONS: Migration[] = [
       // A3 provenance envelope: kind, scope, owner, artifact_ref.
       // SQLite ALTER TABLE ADD COLUMN cannot add CHECK; CHECK enforcement lives
       // in INSERT/UPDATE triggers added later in this migration.
-      if (!tableHasColumn(db, 'memories', 'kind')) {
-        db.exec(`ALTER TABLE memories ADD COLUMN kind TEXT DEFAULT 'distilled'`);
+      if (!tableHasColumn(db, "memories", "kind")) {
+        db.exec(
+          `ALTER TABLE memories ADD COLUMN kind TEXT DEFAULT 'distilled'`,
+        );
       }
-      if (!tableHasColumn(db, 'memories', 'scope')) {
+      if (!tableHasColumn(db, "memories", "scope")) {
         db.exec(`ALTER TABLE memories ADD COLUMN scope TEXT`);
-        db.exec(`CREATE INDEX IF NOT EXISTS idx_memories_scope ON memories(scope) WHERE scope IS NOT NULL`);
+        db.exec(
+          `CREATE INDEX IF NOT EXISTS idx_memories_scope ON memories(scope) WHERE scope IS NOT NULL`,
+        );
       }
-      if (!tableHasColumn(db, 'memories', 'owner')) {
+      if (!tableHasColumn(db, "memories", "owner")) {
         db.exec(`ALTER TABLE memories ADD COLUMN owner TEXT`);
       }
-      if (!tableHasColumn(db, 'memories', 'artifact_ref')) {
+      if (!tableHasColumn(db, "memories", "artifact_ref")) {
         db.exec(`ALTER TABLE memories ADD COLUMN artifact_ref TEXT`);
       }
       // Backfill kind for any rows where it's NULL (pre-migration data).
-      db.exec(`UPDATE memories SET kind = 'superseded' WHERE kind IS NULL AND superseded_by IS NOT NULL`);
+      db.exec(
+        `UPDATE memories SET kind = 'superseded' WHERE kind IS NULL AND superseded_by IS NOT NULL`,
+      );
       db.exec(`UPDATE memories SET kind = 'distilled' WHERE kind IS NULL`);
       // raw_archive: legitimate path for kind='raw' removal (used by archiveRawMemory).
       db.exec(`
@@ -291,7 +320,9 @@ const MIGRATIONS: Migration[] = [
           payload_json TEXT NOT NULL
         )
       `);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_raw_archive_memory_id ON raw_archive(memory_id)`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_raw_archive_memory_id ON raw_archive(memory_id)`,
+      );
       // Append-only invariant: kind='raw' rows cannot be deleted directly.
       // Use raw_archive flow: archive-then-update-then-delete (see src/raw-archive.ts).
       db.exec(`
@@ -369,27 +400,45 @@ const MIGRATIONS: Migration[] = [
       // A5 stub auth: add tenant_id to all data tables. Single-tenant per deployment;
       // multi-tenant enforcement deferred to v2 (full A5). The columns are needed now
       // so future B-track tables don't have to backfill.
-      if (!tableHasColumn(db, 'memories', 'tenant_id')) {
-        db.exec(`ALTER TABLE memories ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`);
+      if (!tableHasColumn(db, "memories", "tenant_id")) {
+        db.exec(
+          `ALTER TABLE memories ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`,
+        );
       }
-      if (!tableHasColumn(db, 'working_memory', 'tenant_id')) {
-        db.exec(`ALTER TABLE working_memory ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`);
+      if (!tableHasColumn(db, "working_memory", "tenant_id")) {
+        db.exec(
+          `ALTER TABLE working_memory ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`,
+        );
       }
-      if (!tableHasColumn(db, 'consolidation_runs', 'tenant_id')) {
-        db.exec(`ALTER TABLE consolidation_runs ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`);
+      if (!tableHasColumn(db, "consolidation_runs", "tenant_id")) {
+        db.exec(
+          `ALTER TABLE consolidation_runs ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`,
+        );
       }
-      if (!tableHasColumn(db, 'task_snapshots', 'tenant_id')) {
-        db.exec(`ALTER TABLE task_snapshots ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`);
+      if (!tableHasColumn(db, "task_snapshots", "tenant_id")) {
+        db.exec(
+          `ALTER TABLE task_snapshots ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`,
+        );
       }
-      if (!tableHasColumn(db, 'memory_conflicts', 'tenant_id')) {
-        db.exec(`ALTER TABLE memory_conflicts ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`);
+      if (!tableHasColumn(db, "memory_conflicts", "tenant_id")) {
+        db.exec(
+          `ALTER TABLE memory_conflicts ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`,
+        );
       }
       // Composite indexes for recall hot paths. Leading column is tenant_id so
       // single-tenant lookups are O(log n).
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_memories_tenant_created ON memories(tenant_id, created)`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_working_memory_tenant ON working_memory(tenant_id, importance DESC, created_at DESC)`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_consolidation_runs_tenant_ts ON consolidation_runs(tenant_id, timestamp DESC)`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_task_snapshots_tenant_status ON task_snapshots(tenant_id, status, updated_at DESC)`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_memories_tenant_created ON memories(tenant_id, created)`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_working_memory_tenant ON working_memory(tenant_id, importance DESC, created_at DESC)`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_consolidation_runs_tenant_ts ON consolidation_runs(tenant_id, timestamp DESC)`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_task_snapshots_tenant_status ON task_snapshots(tenant_id, status, updated_at DESC)`,
+      );
       // A5 stub auth: api_keys (scrypt-hashed; plaintext returned to caller exactly once)
       // and audit_log (append-only mutation trail). Both carry tenant_id from day 1 so
       // future multi-tenant enforcement is a config flip, not a re-migration.
@@ -419,7 +468,9 @@ const MIGRATIONS: Migration[] = [
           metadata_json TEXT NOT NULL DEFAULT '{}'
         )
       `);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_audit_log_tenant_ts ON audit_log(tenant_id, ts DESC)`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_audit_log_tenant_ts ON audit_log(tenant_id, ts DESC)`,
+      );
     },
   },
   {
@@ -434,7 +485,9 @@ const MIGRATIONS: Migration[] = [
           memory_id TEXT
         )
       `);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_slack_event_log_memory ON slack_event_log(memory_id) WHERE memory_id IS NOT NULL`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_slack_event_log_memory ON slack_event_log(memory_id) WHERE memory_id IS NOT NULL`,
+      );
       db.exec(`
         CREATE TABLE IF NOT EXISTS slack_cursors (
           tenant_id TEXT NOT NULL,
@@ -454,7 +507,9 @@ const MIGRATIONS: Migration[] = [
           retried_at TEXT
         )
       `);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_slack_dlq_tenant_received ON slack_dlq(tenant_id, received_at)`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_slack_dlq_tenant_received ON slack_dlq(tenant_id, received_at)`,
+      );
       // Multi-tenant routing seam (review patch #6). Empty by default — single-
       // tenant deployments resolve via HIPPO_TENANT fallback. Multi-workspace
       // deployments populate this table to map team_id → tenant_id.
@@ -534,20 +589,24 @@ const MIGRATIONS: Migration[] = [
       // slack dlq replay` re-verify before re-running ingest. ALTER ADD
       // COLUMN with DEFAULT is non-destructive — legacy rows take the
       // default values. Idempotent via tableHasColumn().
-      if (!tableHasColumn(db, 'slack_dlq', 'team_id')) {
+      if (!tableHasColumn(db, "slack_dlq", "team_id")) {
         db.exec(`ALTER TABLE slack_dlq ADD COLUMN team_id TEXT`);
       }
-      if (!tableHasColumn(db, 'slack_dlq', 'bucket')) {
-        db.exec(`ALTER TABLE slack_dlq ADD COLUMN bucket TEXT NOT NULL DEFAULT 'parse_error'`);
+      if (!tableHasColumn(db, "slack_dlq", "bucket")) {
+        db.exec(
+          `ALTER TABLE slack_dlq ADD COLUMN bucket TEXT NOT NULL DEFAULT 'parse_error'`,
+        );
         // SQLite ALTER TABLE cannot add CHECK; bucket value enforcement is app-level.
       }
-      if (!tableHasColumn(db, 'slack_dlq', 'retry_count')) {
-        db.exec(`ALTER TABLE slack_dlq ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0`);
+      if (!tableHasColumn(db, "slack_dlq", "retry_count")) {
+        db.exec(
+          `ALTER TABLE slack_dlq ADD COLUMN retry_count INTEGER NOT NULL DEFAULT 0`,
+        );
       }
-      if (!tableHasColumn(db, 'slack_dlq', 'signature')) {
+      if (!tableHasColumn(db, "slack_dlq", "signature")) {
         db.exec(`ALTER TABLE slack_dlq ADD COLUMN signature TEXT`);
       }
-      if (!tableHasColumn(db, 'slack_dlq', 'slack_timestamp')) {
+      if (!tableHasColumn(db, "slack_dlq", "slack_timestamp")) {
         db.exec(`ALTER TABLE slack_dlq ADD COLUMN slack_timestamp TEXT`);
       }
     },
@@ -563,24 +622,28 @@ const MIGRATIONS: Migration[] = [
       // redacted with tenant_id='unknown', kind='unknown'. The audit_log
       // remains the compliance record.
       const rows = db
-        .prepare(`SELECT id, archived_at, reason, payload_json FROM raw_archive`)
+        .prepare(
+          `SELECT id, archived_at, reason, payload_json FROM raw_archive`,
+        )
         .all() as Array<{
         id: number;
         archived_at: string;
         reason: string;
         payload_json: string;
       }>;
-      const update = db.prepare(`UPDATE raw_archive SET payload_json = ? WHERE id = ?`);
+      const update = db.prepare(
+        `UPDATE raw_archive SET payload_json = ? WHERE id = ?`,
+      );
       for (const row of rows) {
-        let tenant = 'unknown';
-        let kind = 'unknown';
+        let tenant = "unknown";
+        let kind = "unknown";
         try {
           const parsed = JSON.parse(row.payload_json) as {
             tenant_id?: string;
             kind?: string;
           };
-          tenant = parsed.tenant_id ?? 'unknown';
-          kind = parsed.kind ?? 'unknown';
+          tenant = parsed.tenant_id ?? "unknown";
+          kind = parsed.kind ?? "unknown";
         } catch {
           // Unparseable legacy payload — redact with unknowns.
         }
@@ -590,7 +653,7 @@ const MIGRATIONS: Migration[] = [
           tenant_id: tenant,
           kind,
           reason: row.reason,
-          migration: 'v20_redact',
+          migration: "v20_redact",
         });
         update.run(redacted, row.id);
       }
@@ -605,7 +668,7 @@ const MIGRATIONS: Migration[] = [
       // reaper processes only rows WHERE mirror_cleaned_at IS NULL, sets the
       // timestamp on success, and leaves it NULL on any unlink failure so the
       // next openHippoDb retries automatically.
-      if (!tableHasColumn(db, 'raw_archive', 'mirror_cleaned_at')) {
+      if (!tableHasColumn(db, "raw_archive", "mirror_cleaned_at")) {
         db.exec(`ALTER TABLE raw_archive ADD COLUMN mirror_cleaned_at TEXT`);
       }
     },
@@ -648,16 +711,20 @@ const MIGRATIONS: Migration[] = [
           created_at TEXT NOT NULL
         );
       `);
-      if (!tableHasColumn(db, 'session_events', 'tenant_id')) {
-        db.exec(`ALTER TABLE session_events ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`);
+      if (!tableHasColumn(db, "session_events", "tenant_id")) {
+        db.exec(
+          `ALTER TABLE session_events ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`,
+        );
       }
-      if (!tableHasColumn(db, 'session_events', 'scope')) {
+      if (!tableHasColumn(db, "session_events", "scope")) {
         db.exec(`ALTER TABLE session_events ADD COLUMN scope TEXT`);
       }
-      if (!tableHasColumn(db, 'session_handoffs', 'tenant_id')) {
-        db.exec(`ALTER TABLE session_handoffs ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`);
+      if (!tableHasColumn(db, "session_handoffs", "tenant_id")) {
+        db.exec(
+          `ALTER TABLE session_handoffs ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'`,
+        );
       }
-      if (!tableHasColumn(db, 'session_handoffs', 'scope')) {
+      if (!tableHasColumn(db, "session_handoffs", "scope")) {
         db.exec(`ALTER TABLE session_handoffs ADD COLUMN scope TEXT`);
       }
 
@@ -688,8 +755,12 @@ const MIGRATIONS: Migration[] = [
                  WHERE t.session_id = session_handoffs.session_id) = 1
       `);
 
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_session_events_tenant_session ON session_events(tenant_id, session_id, created_at DESC, id DESC)`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_session_handoffs_tenant_session ON session_handoffs(tenant_id, session_id, created_at DESC)`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_session_events_tenant_session ON session_events(tenant_id, session_id, created_at DESC, id DESC)`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_session_handoffs_tenant_session ON session_handoffs(tenant_id, session_id, created_at DESC)`,
+      );
     },
   },
   {
@@ -712,7 +783,7 @@ const MIGRATIONS: Migration[] = [
           updated_at TEXT NOT NULL
         )
       `);
-      if (!tableHasColumn(db, 'task_snapshots', 'scope')) {
+      if (!tableHasColumn(db, "task_snapshots", "scope")) {
         db.exec(`ALTER TABLE task_snapshots ADD COLUMN scope TEXT`);
       }
       // Quarantine policy (codex round 1 P1): pre-existing continuity rows
@@ -726,16 +797,24 @@ const MIGRATIONS: Migration[] = [
       // Run UPDATEs only on tables that exist (some test paths and edge stores
       // skip v22's table healing). The UPDATEs are themselves idempotent via
       // the WHERE scope IS NULL clause, so re-running is a no-op.
-      if (tableExists(db, 'task_snapshots')) {
-        db.exec(`UPDATE task_snapshots SET scope = 'unknown:legacy' WHERE scope IS NULL`);
+      if (tableExists(db, "task_snapshots")) {
+        db.exec(
+          `UPDATE task_snapshots SET scope = 'unknown:legacy' WHERE scope IS NULL`,
+        );
       }
-      if (tableExists(db, 'session_events')) {
-        db.exec(`UPDATE session_events SET scope = 'unknown:legacy' WHERE scope IS NULL`);
+      if (tableExists(db, "session_events")) {
+        db.exec(
+          `UPDATE session_events SET scope = 'unknown:legacy' WHERE scope IS NULL`,
+        );
       }
-      if (tableExists(db, 'session_handoffs')) {
-        db.exec(`UPDATE session_handoffs SET scope = 'unknown:legacy' WHERE scope IS NULL`);
+      if (tableExists(db, "session_handoffs")) {
+        db.exec(
+          `UPDATE session_handoffs SET scope = 'unknown:legacy' WHERE scope IS NULL`,
+        );
       }
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_task_snapshots_tenant_scope ON task_snapshots(tenant_id, scope, status)`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_task_snapshots_tenant_scope ON task_snapshots(tenant_id, scope, status)`,
+      );
     },
   },
   {
@@ -753,8 +832,12 @@ const MIGRATIONS: Migration[] = [
           memory_id TEXT
         )
       `);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_github_event_log_memory ON github_event_log(memory_id) WHERE memory_id IS NOT NULL`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_github_event_log_delivery ON github_event_log(delivery_id)`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_github_event_log_memory ON github_event_log(memory_id) WHERE memory_id IS NOT NULL`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_github_event_log_delivery ON github_event_log(delivery_id)`,
+      );
 
       db.exec(`
         CREATE TABLE IF NOT EXISTS github_cursors (
@@ -785,7 +868,9 @@ const MIGRATIONS: Migration[] = [
           bucket TEXT NOT NULL DEFAULT 'parse_error'
         )
       `);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_github_dlq_tenant_received ON github_dlq(tenant_id, received_at)`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_github_dlq_tenant_received ON github_dlq(tenant_id, received_at)`,
+      );
 
       db.exec(`
         CREATE TABLE IF NOT EXISTS github_installations (
@@ -812,7 +897,9 @@ const MIGRATIONS: Migration[] = [
       // generic *:private:* default-deny and would leak github:private:* rows
       // if it opened this DB. The startup guard in v1.2.1+ refuses to open a
       // DB whose min_compatible_binary is newer than its own version.
-      db.prepare(`INSERT INTO meta(key, value) VALUES('min_compatible_binary', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`).run('1.2.1');
+      db.prepare(
+        `INSERT INTO meta(key, value) VALUES('min_compatible_binary', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+      ).run("1.2.1");
     },
   },
   {
@@ -824,13 +911,15 @@ const MIGRATIONS: Migration[] = [
       // pure metadata; older binaries opening this DB will see them as NULL
       // / 0 and behave as before. See docs/plans/2026-05-05-dag-recall.md
       // Task 1.
-      if (!tableHasColumn(db, 'memories', 'descendant_count')) {
-        db.exec(`ALTER TABLE memories ADD COLUMN descendant_count INTEGER NOT NULL DEFAULT 0`);
+      if (!tableHasColumn(db, "memories", "descendant_count")) {
+        db.exec(
+          `ALTER TABLE memories ADD COLUMN descendant_count INTEGER NOT NULL DEFAULT 0`,
+        );
       }
-      if (!tableHasColumn(db, 'memories', 'earliest_at')) {
+      if (!tableHasColumn(db, "memories", "earliest_at")) {
         db.exec(`ALTER TABLE memories ADD COLUMN earliest_at TEXT`);
       }
-      if (!tableHasColumn(db, 'memories', 'latest_at')) {
+      if (!tableHasColumn(db, "memories", "latest_at")) {
         db.exec(`ALTER TABLE memories ADD COLUMN latest_at TEXT`);
       }
       // Backfill descendant_count for existing level-2 summary rows. Use
@@ -875,8 +964,13 @@ const MIGRATIONS: Migration[] = [
       // The v27 heal below recreates api_keys with the role column already
       // present, so this ALTER becomes a no-op anyway for that path. Defense
       // in depth: guard so v26 never crashes on the partial-apply state.
-      if (tableExists(db, 'api_keys') && !tableHasColumn(db, 'api_keys', 'role')) {
-        db.exec(`ALTER TABLE api_keys ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'`);
+      if (
+        tableExists(db, "api_keys") &&
+        !tableHasColumn(db, "api_keys", "role")
+      ) {
+        db.exec(
+          `ALTER TABLE api_keys ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'`,
+        );
       }
     },
   },
@@ -885,7 +979,7 @@ const MIGRATIONS: Migration[] = [
     up: (db) => {
       // v1.12.7 self-heal — re-assert the v16 schema (api_keys + audit_log).
       //
-      // Surfaced 2026-05-24 on Keith's ~/.hippo/hippo.db: schema_version
+      // Surfaced 2026-05-24 on Jeremias's ~/.hippo/hippo.db: schema_version
       // recorded as 25 but api_keys and audit_log tables were missing from
       // migration v16. Root cause unknown — the migration runner has wrapped
       // each migration in BEGIN/COMMIT since the first SQLite commit, so
@@ -925,14 +1019,21 @@ const MIGRATIONS: Migration[] = [
           metadata_json TEXT NOT NULL DEFAULT '{}'
         )
       `);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_audit_log_tenant_ts ON audit_log(tenant_id, ts DESC)`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_audit_log_tenant_ts ON audit_log(tenant_id, ts DESC)`,
+      );
 
       // Belt-and-braces: if api_keys existed before this migration WITHOUT
       // the role column (i.e. v16-shape table that v26's ALTER skipped due
       // to tableExists=false on an earlier broken run, then someone manually
       // CREATEd it without role), backfill role.
-      if (tableExists(db, 'api_keys') && !tableHasColumn(db, 'api_keys', 'role')) {
-        db.exec(`ALTER TABLE api_keys ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'`);
+      if (
+        tableExists(db, "api_keys") &&
+        !tableHasColumn(db, "api_keys", "role")
+      ) {
+        db.exec(
+          `ALTER TABLE api_keys ADD COLUMN role TEXT NOT NULL DEFAULT 'admin'`,
+        );
       }
     },
   },
@@ -943,7 +1044,7 @@ const MIGRATIONS: Migration[] = [
       // Adds dirty-flag persistence for the existing DAG layer's level-2
       // summaries so E2 (child-write propagation) and E3 (sleep-cycle
       // rebuild) have somewhere to write + read the staleness signal. Adds
-      // dag_level_3_built_at as a column (Keith Q5 pick: lets E5 entity-
+      // dag_level_3_built_at as a column (Jeremias Q5 pick: lets E5 entity-
       // profile build path land without a second migration).
       //
       // All columns are additive + DEFAULTed/nullable, so backfill is
@@ -956,16 +1057,20 @@ const MIGRATIONS: Migration[] = [
       // which added the DAG cache columns the same way. memories table
       // itself comes from v1 and is always present, so the tableExists
       // half of the v26/v27 guard pattern isn't load-bearing here.
-      if (!tableHasColumn(db, 'memories', 'summary_dirty')) {
-        db.exec(`ALTER TABLE memories ADD COLUMN summary_dirty INTEGER NOT NULL DEFAULT 0`);
+      if (!tableHasColumn(db, "memories", "summary_dirty")) {
+        db.exec(
+          `ALTER TABLE memories ADD COLUMN summary_dirty INTEGER NOT NULL DEFAULT 0`,
+        );
       }
-      if (!tableHasColumn(db, 'memories', 'last_rebuilt_at')) {
+      if (!tableHasColumn(db, "memories", "last_rebuilt_at")) {
         db.exec(`ALTER TABLE memories ADD COLUMN last_rebuilt_at TEXT`);
       }
-      if (!tableHasColumn(db, 'memories', 'rebuild_count')) {
-        db.exec(`ALTER TABLE memories ADD COLUMN rebuild_count INTEGER NOT NULL DEFAULT 0`);
+      if (!tableHasColumn(db, "memories", "rebuild_count")) {
+        db.exec(
+          `ALTER TABLE memories ADD COLUMN rebuild_count INTEGER NOT NULL DEFAULT 0`,
+        );
       }
-      if (!tableHasColumn(db, 'memories', 'dag_level_3_built_at')) {
+      if (!tableHasColumn(db, "memories", "dag_level_3_built_at")) {
         // Reserved for E5: buildEntityProfiles will set this on level-3
         // rows when they're created. Always NULL for level 0/1/2 rows.
         db.exec(`ALTER TABLE memories ADD COLUMN dag_level_3_built_at TEXT`);
@@ -991,7 +1096,7 @@ const MIGRATIONS: Migration[] = [
       // CHECK constraint pins closure_state to (open|closed|closed-unknown).
       // J3 computes accuracy (clean vs regressed) from (estimate_value,
       // actual_value) at query time.
-      if (!tableExists(db, 'predictions')) {
+      if (!tableExists(db, "predictions")) {
         db.exec(`
           CREATE TABLE predictions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1063,7 +1168,7 @@ const MIGRATIONS: Migration[] = [
       // superseded_by to the successor decision; closed is a terminal
       // retire-without-successor. A superseded_by same-tenant trigger makes
       // cross-tenant supersession unrepresentable at the schema level.
-      if (!tableExists(db, 'decisions')) {
+      if (!tableExists(db, "decisions")) {
         db.exec(`
           CREATE TABLE decisions (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1150,7 +1255,7 @@ const MIGRATIONS: Migration[] = [
       // from open or resolved. Cross-tenant safety: BEFORE INSERT + BEFORE
       // UPDATE triggers enforce incidents.tenant_id == the referenced memory's
       // tenant_id (verbatim mirror of the v30 decisions tenant-match triggers).
-      if (!tableExists(db, 'incidents')) {
+      if (!tableExists(db, "incidents")) {
         db.exec(`
           CREATE TABLE incidents (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1225,7 +1330,7 @@ const MIGRATIONS: Migration[] = [
       // steps is a JSON-encoded array of step strings (scoped v1; a normalized
       // process_steps table is deferred). version is server-derived
       // (predecessor.version + 1); change_summary is set on a successor row only.
-      if (!tableExists(db, 'processes')) {
+      if (!tableExists(db, "processes")) {
         db.exec(`
           CREATE TABLE processes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1316,7 +1421,7 @@ const MIGRATIONS: Migration[] = [
       // (toISOString) at the store boundary before persist/compare, so the
       // fixed-width values sort lexically and the half-open [valid_from, valid_to)
       // as-of comparison is correct (plan-eng-critic round-1 CRIT fix).
-      if (!tableExists(db, 'policies')) {
+      if (!tableExists(db, "policies")) {
         db.exec(`
           CREATE TABLE policies (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1407,7 +1512,7 @@ const MIGRATIONS: Migration[] = [
       // in-force rules (AGENTS.md / CLAUDE.md) via exportSkills; literal code
       // execution is deferred. NOTE: the column is `trigger_text`, NOT `trigger`,
       // because TRIGGER is a SQLite reserved keyword.
-      if (!tableExists(db, 'skills')) {
+      if (!tableExists(db, "skills")) {
         db.exec(`
           CREATE TABLE skills (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1493,7 +1598,7 @@ const MIGRATIONS: Migration[] = [
       // (memory rows tagged path:<repo>); it needs no schema support beyond `repo`.
       // All column names were checked against SQLite reserved words (skill-episode
       // lesson re: `trigger`): repo/summary/version/status/etc. are non-reserved.
-      if (!tableExists(db, 'project_briefs')) {
+      if (!tableExists(db, "project_briefs")) {
         db.exec(`
           CREATE TABLE project_briefs (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1582,7 +1687,7 @@ const MIGRATIONS: Migration[] = [
       // one-summary-per-repo project_brief. All column names checked against SQLite
       // reserved words (skill-episode lesson, codebase-audit rule 10): customer/note/
       // version/status/etc. are non-reserved.
-      if (!tableExists(db, 'customer_notes')) {
+      if (!tableExists(db, "customer_notes")) {
         db.exec(`
           CREATE TABLE customer_notes (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1672,7 +1777,7 @@ const MIGRATIONS: Migration[] = [
       // UPDATE are guarded: an INSERT-only guard is bypassable via a raw SQL UPDATE
       // that moves a row onto a raw memory (plan-eng-critic 2026-06-01). All column
       // names checked vs SQL reserved words (rule 10): rel_type avoids REFERENCES.
-      if (!tableExists(db, 'entities')) {
+      if (!tableExists(db, "entities")) {
         db.exec(`
           CREATE TABLE entities (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1686,8 +1791,12 @@ const MIGRATIONS: Migration[] = [
             FOREIGN KEY (memory_id) REFERENCES memories(id) ON DELETE CASCADE
           )
         `);
-        db.exec(`CREATE INDEX IF NOT EXISTS idx_entities_tenant ON entities(tenant_id)`);
-        db.exec(`CREATE INDEX IF NOT EXISTS idx_entities_memory ON entities(memory_id)`);
+        db.exec(
+          `CREATE INDEX IF NOT EXISTS idx_entities_tenant ON entities(tenant_id)`,
+        );
+        db.exec(
+          `CREATE INDEX IF NOT EXISTS idx_entities_memory ON entities(memory_id)`,
+        );
         db.exec(`
           CREATE TABLE relations (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1704,10 +1813,18 @@ const MIGRATIONS: Migration[] = [
             FOREIGN KEY (memory_id) REFERENCES memories(id) ON DELETE CASCADE
           )
         `);
-        db.exec(`CREATE INDEX IF NOT EXISTS idx_relations_tenant ON relations(tenant_id)`);
-        db.exec(`CREATE INDEX IF NOT EXISTS idx_relations_from ON relations(from_entity_id)`);
-        db.exec(`CREATE INDEX IF NOT EXISTS idx_relations_to ON relations(to_entity_id)`);
-        db.exec(`CREATE INDEX IF NOT EXISTS idx_relations_memory ON relations(memory_id)`);
+        db.exec(
+          `CREATE INDEX IF NOT EXISTS idx_relations_tenant ON relations(tenant_id)`,
+        );
+        db.exec(
+          `CREATE INDEX IF NOT EXISTS idx_relations_from ON relations(from_entity_id)`,
+        );
+        db.exec(
+          `CREATE INDEX IF NOT EXISTS idx_relations_to ON relations(to_entity_id)`,
+        );
+        db.exec(
+          `CREATE INDEX IF NOT EXISTS idx_relations_memory ON relations(memory_id)`,
+        );
         db.exec(`
           CREATE TABLE graph_extraction_queue (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -1721,7 +1838,9 @@ const MIGRATIONS: Migration[] = [
             FOREIGN KEY (memory_id) REFERENCES memories(id) ON DELETE CASCADE
           )
         `);
-        db.exec(`CREATE INDEX IF NOT EXISTS idx_graph_queue_status ON graph_extraction_queue(tenant_id, status)`);
+        db.exec(
+          `CREATE INDEX IF NOT EXISTS idx_graph_queue_status ON graph_extraction_queue(tenant_id, status)`,
+        );
 
         // entities guard: source_kind must equal the FK'd memory's actual kind (so a
         // raw memory or a lying source_kind both ABORT), and tenant must match. Both
@@ -1900,8 +2019,8 @@ const MIGRATIONS: Migration[] = [
       // validation is an explicit 4-way CASE (one arm per E2 table).
 
       // Drop child (relations FK entities) first, then parent.
-      db.exec('DROP TABLE IF EXISTS relations');
-      db.exec('DROP TABLE IF EXISTS entities');
+      db.exec("DROP TABLE IF EXISTS relations");
+      db.exec("DROP TABLE IF EXISTS entities");
 
       db.exec(`
         CREATE TABLE entities (
@@ -1919,9 +2038,15 @@ const MIGRATIONS: Migration[] = [
           FOREIGN KEY (memory_id) REFERENCES memories(id) ON DELETE SET NULL
         )
       `);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_entities_tenant ON entities(tenant_id)`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_entities_memory ON entities(memory_id)`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_entities_source_object ON entities(source_object_type, source_object_id) WHERE source_object_id IS NOT NULL`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_entities_tenant ON entities(tenant_id)`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_entities_memory ON entities(memory_id)`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_entities_source_object ON entities(source_object_type, source_object_id) WHERE source_object_id IS NOT NULL`,
+      );
 
       db.exec(`
         CREATE TABLE relations (
@@ -1942,13 +2067,23 @@ const MIGRATIONS: Migration[] = [
           FOREIGN KEY (memory_id) REFERENCES memories(id) ON DELETE SET NULL
         )
       `);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_relations_tenant ON relations(tenant_id)`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_relations_from ON relations(from_entity_id)`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_relations_to ON relations(to_entity_id)`);
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_relations_memory ON relations(memory_id)`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_relations_tenant ON relations(tenant_id)`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_relations_from ON relations(from_entity_id)`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_relations_to ON relations(to_entity_id)`,
+      );
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_relations_memory ON relations(memory_id)`,
+      );
       // Mirrors idx_entities_source_object: removeGraphEntitiesForObject (close-time cleanup)
       // deletes relations by (source_object_type, source_object_id), so index that pair.
-      db.exec(`CREATE INDEX IF NOT EXISTS idx_relations_source_object ON relations(source_object_type, source_object_id) WHERE source_object_id IS NOT NULL`);
+      db.exec(
+        `CREATE INDEX IF NOT EXISTS idx_relations_source_object ON relations(source_object_type, source_object_id) WHERE source_object_id IS NOT NULL`,
+      );
 
       // entities guard (dual-provenance): at least one valid provenance, no raw.
       //  - all-null  -> ABORT.
@@ -2137,20 +2272,30 @@ const MIGRATIONS: Migration[] = [
   },
 ];
 
-function tableHasColumn(db: DatabaseSyncLike, tableName: string, columnName: string): boolean {
-  if (!/^[a-z_]+$/i.test(tableName)) throw new Error(`Invalid table name: ${tableName}`);
-  const rows = db.prepare(`PRAGMA table_info(${tableName})`).all() as Array<{ name?: string }>;
+function tableHasColumn(
+  db: DatabaseSyncLike,
+  tableName: string,
+  columnName: string,
+): boolean {
+  if (!/^[a-z_]+$/i.test(tableName))
+    throw new Error(`Invalid table name: ${tableName}`);
+  const rows = db.prepare(`PRAGMA table_info(${tableName})`).all() as Array<{
+    name?: string;
+  }>;
   return rows.some((row) => row.name === columnName);
 }
 
 function tableExists(db: DatabaseSyncLike, tableName: string): boolean {
-  if (!/^[a-z_]+$/i.test(tableName)) throw new Error(`Invalid table name: ${tableName}`);
-  const row = db.prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name = ?`).get(tableName) as { name?: string } | undefined;
+  if (!/^[a-z_]+$/i.test(tableName))
+    throw new Error(`Invalid table name: ${tableName}`);
+  const row = db
+    .prepare(`SELECT name FROM sqlite_master WHERE type='table' AND name = ?`)
+    .get(tableName) as { name?: string } | undefined;
   return !!row?.name;
 }
 
 export function getHippoDbPath(hippoRoot: string): string {
-  return path.join(hippoRoot, 'hippo.db');
+  return path.join(hippoRoot, "hippo.db");
 }
 
 export function getCurrentSchemaVersion(): number {
@@ -2160,9 +2305,9 @@ export function getCurrentSchemaVersion(): number {
 function readMinCompatibleBinary(db: DatabaseSyncLike): string | null {
   // Tolerate the meta table not yet existing on a fresh DB.
   try {
-    const row = db.prepare(`SELECT value FROM meta WHERE key = 'min_compatible_binary'`).get() as
-      | { value?: string }
-      | undefined;
+    const row = db
+      .prepare(`SELECT value FROM meta WHERE key = 'min_compatible_binary'`)
+      .get() as { value?: string } | undefined;
     return row?.value ?? null;
   } catch {
     return null;
@@ -2173,11 +2318,11 @@ export function openHippoDb(hippoRoot: string): DatabaseSyncLike {
   fs.mkdirSync(hippoRoot, { recursive: true });
   const db = new DatabaseSync(getHippoDbPath(hippoRoot));
   try {
-    db.exec('PRAGMA journal_mode = WAL');
-    db.exec('PRAGMA busy_timeout = 5000');
-    db.exec('PRAGMA synchronous = NORMAL');
-    db.exec('PRAGMA wal_autocheckpoint = 100');
-    db.exec('PRAGMA foreign_keys = ON');
+    db.exec("PRAGMA journal_mode = WAL");
+    db.exec("PRAGMA busy_timeout = 5000");
+    db.exec("PRAGMA synchronous = NORMAL");
+    db.exec("PRAGMA wal_autocheckpoint = 100");
+    db.exec("PRAGMA foreign_keys = ON");
     runMigrations(db);
     // Path A backfill: delete any orphan markdown mirrors for already-archived
     // raw_archive rows. Idempotent via per-row raw_archive.mirror_cleaned_at
@@ -2185,7 +2330,10 @@ export function openHippoDb(hippoRoot: string): DatabaseSyncLike {
     try {
       cleanupArchivedMirrors(hippoRoot, db);
     } catch (cleanupErr) {
-      console.error('openHippoDb: cleanupArchivedMirrors failed (non-fatal):', cleanupErr);
+      console.error(
+        "openHippoDb: cleanupArchivedMirrors failed (non-fatal):",
+        cleanupErr,
+      );
     }
     return db;
   } catch (error) {
@@ -2210,8 +2358,8 @@ function runMigrations(db: DatabaseSyncLike): void {
   if (minRequired && compareSemver(minRequired, PACKAGE_VERSION) > 0) {
     throw new Error(
       `hippo-memory: this database requires hippo-memory >= ${minRequired}, but the running binary is ${PACKAGE_VERSION}. ` +
-      `Upgrade hippo-memory to open this database. Running an older binary against this DB would leak private rows that the ` +
-      `older filter does not recognize.`,
+        `Upgrade hippo-memory to open this database. Running an older binary against this DB would leak private rows that the ` +
+        `older filter does not recognize.`,
     );
   }
 
@@ -2219,14 +2367,14 @@ function runMigrations(db: DatabaseSyncLike): void {
   for (const migration of MIGRATIONS) {
     if (migration.version <= currentVersion) continue;
 
-    db.exec('BEGIN');
+    db.exec("BEGIN");
     try {
       migration.up(db);
       setSchemaVersion(db, migration.version);
-      db.exec('COMMIT');
+      db.exec("COMMIT");
       currentVersion = migration.version;
     } catch (error) {
-      db.exec('ROLLBACK');
+      db.exec("ROLLBACK");
       throw error;
     }
   }
@@ -2245,27 +2393,33 @@ function ensureMetaTable(db: DatabaseSyncLike): void {
 }
 
 export function getSchemaVersion(db: DatabaseSyncLike): number {
-  const row = db.prepare(`SELECT value FROM meta WHERE key = 'schema_version'`).get() as { value?: string } | undefined;
+  const row = db
+    .prepare(`SELECT value FROM meta WHERE key = 'schema_version'`)
+    .get() as { value?: string } | undefined;
   const version = Number(row?.value ?? 0);
   return Number.isFinite(version) ? version : 0;
 }
 
 function setSchemaVersion(db: DatabaseSyncLike, version: number): void {
-  db.prepare(`INSERT INTO meta(key, value) VALUES('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`).run(String(version));
+  db.prepare(
+    `INSERT INTO meta(key, value) VALUES('schema_version', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+  ).run(String(version));
   db.exec(`PRAGMA user_version = ${Math.max(0, Math.trunc(version))}`);
 }
 
 function ensureMetaDefaults(db: DatabaseSyncLike): void {
   const defaults: Array<[string, string]> = [
-    ['schema_version', String(CURRENT_SCHEMA_VERSION)],
-    ['last_retrieval_ids', '[]'],
-    ['total_remembered', '0'],
-    ['total_recalled', '0'],
-    ['total_forgotten', '0'],
-    ['fts5_available', '0'],
+    ["schema_version", String(CURRENT_SCHEMA_VERSION)],
+    ["last_retrieval_ids", "[]"],
+    ["total_remembered", "0"],
+    ["total_recalled", "0"],
+    ["total_forgotten", "0"],
+    ["fts5_available", "0"],
   ];
 
-  const stmt = db.prepare(`INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)`);
+  const stmt = db.prepare(
+    `INSERT OR IGNORE INTO meta(key, value) VALUES (?, ?)`,
+  );
   for (const [key, value] of defaults) {
     stmt.run(key, value);
   }
@@ -2274,19 +2428,33 @@ function ensureMetaDefaults(db: DatabaseSyncLike): void {
 function ensureOptionalFts(db: DatabaseSyncLike): void {
   let available = false;
   try {
-    db.exec(`CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(id UNINDEXED, content, tags)`);
+    db.exec(
+      `CREATE VIRTUAL TABLE IF NOT EXISTS memories_fts USING fts5(id UNINDEXED, content, tags)`,
+    );
     backfillFtsIndex(db);
     available = true;
   } catch {
     available = false;
   }
 
-  db.prepare(`INSERT INTO meta(key, value) VALUES('fts5_available', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`).run(available ? '1' : '0');
+  db.prepare(
+    `INSERT INTO meta(key, value) VALUES('fts5_available', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+  ).run(available ? "1" : "0");
 }
 
 function backfillFtsIndex(db: DatabaseSyncLike): void {
-  const memCount = (db.prepare(`SELECT COUNT(*) AS c FROM memories`).get() as { c?: number } | undefined)?.c ?? 0;
-  const ftsCount = (db.prepare(`SELECT COUNT(*) AS c FROM memories_fts`).get() as { c?: number } | undefined)?.c ?? 0;
+  const memCount =
+    (
+      db.prepare(`SELECT COUNT(*) AS c FROM memories`).get() as
+        | { c?: number }
+        | undefined
+    )?.c ?? 0;
+  const ftsCount =
+    (
+      db.prepare(`SELECT COUNT(*) AS c FROM memories_fts`).get() as
+        | { c?: number }
+        | undefined
+    )?.c ?? 0;
   if (memCount === ftsCount) return;
 
   db.exec(`
@@ -2308,26 +2476,40 @@ export function closeHippoDb(db: DatabaseSyncLike): void {
   db.close();
 }
 
-export function getMeta(db: DatabaseSyncLike, key: string, fallback = ''): string {
-  const row = db.prepare(`SELECT value FROM meta WHERE key = ?`).get(key) as { value?: string } | undefined;
+export function getMeta(
+  db: DatabaseSyncLike,
+  key: string,
+  fallback = "",
+): string {
+  const row = db.prepare(`SELECT value FROM meta WHERE key = ?`).get(key) as
+    | { value?: string }
+    | undefined;
   return row?.value ?? fallback;
 }
 
-export function setMeta(db: DatabaseSyncLike, key: string, value: string): void {
-  db.prepare(`INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`).run(key, value);
+export function setMeta(
+  db: DatabaseSyncLike,
+  key: string,
+  value: string,
+): void {
+  db.prepare(
+    `INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
+  ).run(key, value);
 }
 
 export function isFtsAvailable(db: DatabaseSyncLike): boolean {
-  return getMeta(db, 'fts5_available', '0') === '1';
+  return getMeta(db, "fts5_available", "0") === "1";
 }
 
 export function pruneConsolidationRuns(db: DatabaseSyncLike, keep = 50): void {
-  db.prepare(`
+  db.prepare(
+    `
     DELETE FROM consolidation_runs
     WHERE id NOT IN (
       SELECT id FROM consolidation_runs
       ORDER BY timestamp DESC, id DESC
       LIMIT ?
     )
-  `).run(keep);
+  `,
+  ).run(keep);
 }

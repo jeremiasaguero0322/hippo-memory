@@ -12,7 +12,7 @@ class AppendixPDF(FPDF):
     def footer(self):
         self.set_y(-12)
         self.set_font("Helvetica", "I", 7)
-        self.cell(0, 10, f"KITFUNSO LTD | Frontier AI Discovery | Page {self.page_no()}/1", align="C")
+        self.cell(0, 10, f"jeremiasaguero0322 LTD | Frontier AI Discovery | Page {self.page_no()}/1", align="C")
 
 
 def generate() -> None:
@@ -218,7 +218,7 @@ def generate() -> None:
     pdf.ln(3)
     pdf.set_font("Helvetica", "I", 8)
     pdf.cell(0, 5,
-        "Risk review: weekly during project execution. Principal researcher (Keith So) has overall risk ownership.",
+        "Risk review: weekly during project execution. Principal researcher (Jeremias) has overall risk ownership.",
         new_x="LMARGIN", new_y="NEXT")
     pdf.cell(0, 5,
         "Risks reviewed at each milestone gate (M1-M4). Status updated as mitigations are implemented.",

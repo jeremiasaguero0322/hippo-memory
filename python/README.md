@@ -1,6 +1,6 @@
 # hippo-memory-sdk (Python SDK)
 
-Async Python SDK for [hippo-memory](https://github.com/kitfunso/hippo-memory), a biologically-inspired memory system for AI agents. Decay by default, strength through use, sleep consolidation.
+Async Python SDK for [hippo-memory](https://github.com/jeremiasaguero0322/hippo-memory), a biologically-inspired memory system for AI agents. Decay by default, strength through use, sleep consolidation.
 
 This package is a thin async HTTP wrapper. Run `hippo serve` from the npm package alongside, then use this SDK to talk to it from Python.
 
@@ -75,24 +75,24 @@ async with Hippo(api_key="sk_...") as client:
 
 ## API surface
 
-| Method | HTTP | Notes |
-|---|---|---|
-| `health()` | `GET /health` | server version + pid |
-| `remember(content, ...)` | `POST /v1/memories` | returns slim envelope (id + kind + tenant_id) |
-| `recall(q, ...)` | `GET /v1/memories` | search; scored results + token usage |
-| `drill(id, ...)` | `GET /v1/recall/drill/:id` | drill into a memory's children (DAG) |
-| `forget(id)` | `DELETE /v1/memories/:id` | hard-delete |
-| `archive(id, reason?)` | `POST /v1/memories/:id/archive` | soft-archive (append-only raw memories) |
-| `supersede(id, by)` | `POST /v1/memories/:id/supersede` | mark superseded |
-| `promote(id)` | `POST /v1/memories/:id/promote` | local -> global |
-| `outcome(good, ids?)` | `POST /v1/outcome` | apply outcome; last-recall path if no ids |
-| `get_context(...)` | `GET /v1/context` | assemble context bundle for prompt injection |
-| `sleep(dry_run?, no_share?)` | `POST /v1/sleep` | consolidation (loopback-only) |
-| `assemble(session_id)` | `GET /v1/sessions/:id/assemble` | Phase 2 context-engine assembly |
-| `auth_create(label?)` | `POST /v1/auth/keys` | mint a key (plaintext returned ONCE) |
-| `auth_list(active?)` | `GET /v1/auth/keys` | list keys for caller's tenant |
-| `auth_revoke(key_id)` | `DELETE /v1/auth/keys/:keyId` | revoke a key |
-| `audit(op?, since?, limit?)` | `GET /v1/audit` | read audit events |
+| Method                       | HTTP                              | Notes                                         |
+| ---------------------------- | --------------------------------- | --------------------------------------------- |
+| `health()`                   | `GET /health`                     | server version + pid                          |
+| `remember(content, ...)`     | `POST /v1/memories`               | returns slim envelope (id + kind + tenant_id) |
+| `recall(q, ...)`             | `GET /v1/memories`                | search; scored results + token usage          |
+| `drill(id, ...)`             | `GET /v1/recall/drill/:id`        | drill into a memory's children (DAG)          |
+| `forget(id)`                 | `DELETE /v1/memories/:id`         | hard-delete                                   |
+| `archive(id, reason?)`       | `POST /v1/memories/:id/archive`   | soft-archive (append-only raw memories)       |
+| `supersede(id, by)`          | `POST /v1/memories/:id/supersede` | mark superseded                               |
+| `promote(id)`                | `POST /v1/memories/:id/promote`   | local -> global                               |
+| `outcome(good, ids?)`        | `POST /v1/outcome`                | apply outcome; last-recall path if no ids     |
+| `get_context(...)`           | `GET /v1/context`                 | assemble context bundle for prompt injection  |
+| `sleep(dry_run?, no_share?)` | `POST /v1/sleep`                  | consolidation (loopback-only)                 |
+| `assemble(session_id)`       | `GET /v1/sessions/:id/assemble`   | Phase 2 context-engine assembly               |
+| `auth_create(label?)`        | `POST /v1/auth/keys`              | mint a key (plaintext returned ONCE)          |
+| `auth_list(active?)`         | `GET /v1/auth/keys`               | list keys for caller's tenant                 |
+| `auth_revoke(key_id)`        | `DELETE /v1/auth/keys/:keyId`     | revoke a key                                  |
+| `audit(op?, since?, limit?)` | `GET /v1/audit`                   | read audit events                             |
 
 Every method returns a Pydantic v2 model. Failed HTTP responses raise `HippoError` with `status_code` and parsed `body`.
 
@@ -115,7 +115,7 @@ PyPI: `hippo-memory-sdk v0.2.0`. npm: `hippo-memory@>=1.12.4` (the server). The 
 
 ## Source
 
-Lives in `python/` of the [kitfunso/hippo-memory](https://github.com/kitfunso/hippo-memory) monorepo. CHANGELOG entry: `Python SDK v0.1.0 (2026-05-23)` at the top of the root [CHANGELOG.md](https://github.com/kitfunso/hippo-memory/blob/master/CHANGELOG.md).
+Lives in `python/` of the [jeremiasaguero0322/hippo-memory](https://github.com/jeremiasaguero0322/hippo-memory) monorepo. CHANGELOG entry: `Python SDK v0.1.0 (2026-05-23)` at the top of the root [CHANGELOG.md](https://github.com/jeremiasaguero0322/hippo-memory/blob/master/CHANGELOG.md).
 
 ## License
 

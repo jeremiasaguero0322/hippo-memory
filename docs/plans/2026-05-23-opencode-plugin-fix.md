@@ -3,10 +3,11 @@
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Revision history:**
+
 - **Rev 0** (2026-05-23 13:02 UTC): initial draft. plan-eng-critic returned `fail` (score 62) with 2 crit + 5 high + 3 med findings: (1) migration silently no-ops on invalid JSON — the literal failure mode being fixed; (2) `hippo setup` pluginTools branch only prints notes — would silently skip opencode install after kind flip; (3) existing tests directly use opencode in installJsonHooks — must explicitly update, not "if found"; (4) `@opencode-ai/plugin` import unverified (WebFetch on npm returned 403); (5) substring-match isHippoOwned has false-positive blast-radius risk; (6) marker not future-proof; (7) missing Bun-$ guard; (8) test convention not aligned with existing withFakeHome helper; (9) commit sequence breaks bisect; (10) uninstall doesn't run legacy migration.
 - **Rev 1** (2026-05-23 13:07 UTC): every must_fix item addressed. Verified cli.ts:4444-4450 pluginTools branch — confirmed critic was right (only `console.log(tool.notes)`, no installer). Verified tests/hooks.test.ts:19 `withFakeHome` helper — extracted to shared module in Task 0 below. Verified tests/hooks.test.ts:231-257 + :355 — explicit deletions/updates added. Verified `@opencode-ai/plugin` unconfirmable from this sandbox (npm 403) — switched plugin source to type-free signature, eliminating the dependency question. Migration on invalid JSON returns structured error. `isHippoOwned` switched from substring match to structural per-entry filter. Idempotence checks marker AND content match. Bun `$` guard added. Commit sequence reordered: add-new-first, atomic refactor-narrow-last. uninstall now also runs migration.
 
-**Goal:** Fix [hippo-memory issue #24](https://github.com/kitfunso/hippo-memory/issues/24) at root by replacing the wrong assumption (`opencode` uses Claude Code's JSON-hook format) with opencode's actual integration model (a TypeScript plugin loaded from `~/.config/opencode/plugins/`). Migrate users on v1.10.x-v1.11.1 who have the broken `hooks` block in their `opencode.json` so opencode launches again.
+**Goal:** Fix [hippo-memory issue #24](https://github.com/jeremiasaguero0322/hippo-memory/issues/24) at root by replacing the wrong assumption (`opencode` uses Claude Code's JSON-hook format) with opencode's actual integration model (a TypeScript plugin loaded from `~/.config/opencode/plugins/`). Migrate users on v1.10.x-v1.11.1 who have the broken `hooks` block in their `opencode.json` so opencode launches again.
 
 **Architecture:** Same overall direction as Rev 0 but tightened: extract a shared `tests/_helpers/with-fake-home.ts` from the existing inline helper to align new test file with project conventions; ship the plugin source as a constant in `src/hooks.ts` with a type-free signature (no `import type` dependency on `@opencode-ai/plugin`) and a defensive `if (typeof $ !== 'function') return;` guard; structural per-entry `hooks` filter (not a substring-match wipe) when migrating opencode.json; idempotence keyed on marker AND content match so future plugin source revisions overwrite; uninstall also runs the legacy migration; `cmdSetup` pluginTools branch explicitly patched to install opencode; structured error return on unparseable opencode.json so the CLI can surface "manual fix needed".
 
@@ -29,6 +30,7 @@ Per `/writing-plans` § "Research Before Writing", and updated for Rev 1:
 ## Task 0: Branch + extract shared test helper
 
 **Files:**
+
 - Working tree.
 - Create: `tests/_helpers/with-fake-home.ts`.
 - Modify: `tests/hooks.test.ts` (import the helper instead of declaring inline).
@@ -38,9 +40,9 @@ Per `/writing-plans` § "Research Before Writing", and updated for Rev 1:
 **Step 2:** Create `tests/_helpers/with-fake-home.ts`:
 
 ```typescript
-import * as fs from 'node:fs';
-import * as os from 'node:os';
-import * as path from 'node:path';
+import * as fs from "node:fs";
+import * as os from "node:os";
+import * as path from "node:path";
 
 /**
  * Each test gets its own fake $HOME so we never touch the real
@@ -51,7 +53,10 @@ import * as path from 'node:path';
  * Extracted from tests/hooks.test.ts 2026-05-23 so the opencode plugin
  * install tests use the same isolation pattern.
  */
-export function withFakeHome(prefix = 'hippo-test-'): { cleanup: () => void; home: string } {
+export function withFakeHome(prefix = "hippo-test-"): {
+  cleanup: () => void;
+  home: string;
+} {
   const prevHome = process.env.HOME;
   const prevUserProfile = process.env.USERPROFILE;
   const fake = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -81,31 +86,39 @@ export function withFakeHome(prefix = 'hippo-test-'): { cleanup: () => void; hom
 ## Task 1: Add `OPENCODE_PLUGIN_SOURCE` constant (type-free)
 
 **Files:**
+
 - Modify: `src/hooks.ts` (add new exports — no signature changes yet).
 - Create: `tests/opencode-plugin-install.test.ts` (initial — content-of-plugin-source tests).
 
 **Step 1: Write failing tests:**
 
 ```typescript
-import { describe, it, expect } from 'vitest';
-import { OPENCODE_PLUGIN_SOURCE, HIPPO_OPENCODE_PLUGIN_MARKER } from '../src/hooks.js';
+import { describe, it, expect } from "vitest";
+import {
+  OPENCODE_PLUGIN_SOURCE,
+  HIPPO_OPENCODE_PLUGIN_MARKER,
+} from "../src/hooks.js";
 
-describe('OPENCODE_PLUGIN_SOURCE', () => {
-  it('contains the versioned hippo marker', () => {
+describe("OPENCODE_PLUGIN_SOURCE", () => {
+  it("contains the versioned hippo marker", () => {
     expect(OPENCODE_PLUGIN_SOURCE).toContain(HIPPO_OPENCODE_PLUGIN_MARKER);
-    expect(HIPPO_OPENCODE_PLUGIN_MARKER).toMatch(/^HIPPO_OPENCODE_PLUGIN_V\d+$/);
+    expect(HIPPO_OPENCODE_PLUGIN_MARKER).toMatch(
+      /^HIPPO_OPENCODE_PLUGIN_V\d+$/,
+    );
   });
-  it('handles session.idle and session.created events', () => {
-    expect(OPENCODE_PLUGIN_SOURCE).toContain('session.idle');
-    expect(OPENCODE_PLUGIN_SOURCE).toContain('session.created');
+  it("handles session.idle and session.created events", () => {
+    expect(OPENCODE_PLUGIN_SOURCE).toContain("session.idle");
+    expect(OPENCODE_PLUGIN_SOURCE).toContain("session.created");
   });
-  it('guards against non-Bun runtimes (typeof $ check)', () => {
-    expect(OPENCODE_PLUGIN_SOURCE).toMatch(/typeof\s+\$\s*!==\s*['"]function['"]/);
+  it("guards against non-Bun runtimes (typeof $ check)", () => {
+    expect(OPENCODE_PLUGIN_SOURCE).toMatch(
+      /typeof\s+\$\s*!==\s*['"]function['"]/,
+    );
   });
-  it('uses no type imports (type-free signature)', () => {
+  it("uses no type imports (type-free signature)", () => {
     // Avoids the unresolved @opencode-ai/plugin dependency at install time.
-    expect(OPENCODE_PLUGIN_SOURCE).not.toContain('import type');
-    expect(OPENCODE_PLUGIN_SOURCE).not.toContain('@opencode-ai/plugin');
+    expect(OPENCODE_PLUGIN_SOURCE).not.toContain("import type");
+    expect(OPENCODE_PLUGIN_SOURCE).not.toContain("@opencode-ai/plugin");
   });
 });
 ```
@@ -115,7 +128,7 @@ describe('OPENCODE_PLUGIN_SOURCE', () => {
 **Step 3: Add to `src/hooks.ts`** after line 110 (after `HIPPO_CODEX_WRAPPER_MARKER`):
 
 ```typescript
-const HIPPO_OPENCODE_PLUGIN_MARKER = 'HIPPO_OPENCODE_PLUGIN_V1';
+const HIPPO_OPENCODE_PLUGIN_MARKER = "HIPPO_OPENCODE_PLUGIN_V1";
 
 /**
  * The opencode plugin file we install at ~/.config/opencode/plugins/hippo.ts.
@@ -154,7 +167,7 @@ const HIPPO_OPENCODE_PLUGIN_MARKER = 'HIPPO_OPENCODE_PLUGIN_V1';
  */
 export const OPENCODE_PLUGIN_SOURCE = `// ${HIPPO_OPENCODE_PLUGIN_MARKER}
 // hippo-memory opencode plugin. Re-install with \`hippo hook install opencode\`.
-// Source of truth: src/hooks.ts OPENCODE_PLUGIN_SOURCE in https://github.com/kitfunso/hippo-memory
+// Source of truth: src/hooks.ts OPENCODE_PLUGIN_SOURCE in https://github.com/jeremiasaguero0322/hippo-memory
 
 export const HippoPlugin = async ({ $ }) => {
   return {
@@ -189,159 +202,282 @@ export { HIPPO_OPENCODE_PLUGIN_MARKER };
 ## Task 2: Add `installOpencodePlugin` / `uninstallOpencodePlugin` + structural migration
 
 **Files:**
+
 - Modify: `src/hooks.ts` (add new exported functions, ~120 lines, after `uninstallJsonHooks` around line 735).
 - Modify: `tests/opencode-plugin-install.test.ts` (add install/uninstall/migration tests).
 
 **Step 1: Write failing tests** (using the extracted `withFakeHome` helper):
 
 ```typescript
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import * as fs from 'node:fs';
-import * as path from 'node:path';
-import { withFakeHome } from './_helpers/with-fake-home.js';
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { withFakeHome } from "./_helpers/with-fake-home.js";
 import {
   installOpencodePlugin,
   uninstallOpencodePlugin,
   resolveOpencodePluginPath,
   HIPPO_OPENCODE_PLUGIN_MARKER,
   OPENCODE_PLUGIN_SOURCE,
-} from '../src/hooks.js';
+} from "../src/hooks.js";
 
-describe('installOpencodePlugin (real-FS)', () => {
+describe("installOpencodePlugin (real-FS)", () => {
   let env: { cleanup: () => void; home: string };
-  beforeEach(() => { env = withFakeHome('hippo-opencode-'); });
-  afterEach(() => { env.cleanup(); });
+  beforeEach(() => {
+    env = withFakeHome("hippo-opencode-");
+  });
+  afterEach(() => {
+    env.cleanup();
+  });
 
-  it('writes a TS plugin file with the hippo marker on a fresh host', () => {
+  it("writes a TS plugin file with the hippo marker on a fresh host", () => {
     const result = installOpencodePlugin();
     expect(result.installed).toBe(true);
     expect(result.migratedLegacyHooks).toBe(false);
     expect(result.jsonRepairFailed).toBe(false);
-    expect(fs.readFileSync(resolveOpencodePluginPath(), 'utf8')).toContain(HIPPO_OPENCODE_PLUGIN_MARKER);
+    expect(fs.readFileSync(resolveOpencodePluginPath(), "utf8")).toContain(
+      HIPPO_OPENCODE_PLUGIN_MARKER,
+    );
   });
 
-  it('is idempotent when content matches', () => {
+  it("is idempotent when content matches", () => {
     installOpencodePlugin();
     const result2 = installOpencodePlugin();
     expect(result2.installed).toBe(false);
   });
 
-  it('overwrites when marker matches but content differs (future-proof for V1-revision)', () => {
+  it("overwrites when marker matches but content differs (future-proof for V1-revision)", () => {
     const pluginPath = resolveOpencodePluginPath();
     fs.mkdirSync(path.dirname(pluginPath), { recursive: true });
     // Stale V1 plugin with old content (e.g. shipped in a prior 1.11.x).
-    fs.writeFileSync(pluginPath, `// ${HIPPO_OPENCODE_PLUGIN_MARKER}\n// stale\n`);
+    fs.writeFileSync(
+      pluginPath,
+      `// ${HIPPO_OPENCODE_PLUGIN_MARKER}\n// stale\n`,
+    );
     const result = installOpencodePlugin();
     expect(result.installed).toBe(true);
-    expect(fs.readFileSync(pluginPath, 'utf8')).toBe(OPENCODE_PLUGIN_SOURCE);
+    expect(fs.readFileSync(pluginPath, "utf8")).toBe(OPENCODE_PLUGIN_SOURCE);
   });
 
-  it('migrates: removes only hippo-owned hook entries from opencode.json', () => {
-    const opencodeJsonPath = path.join(env.home, '.config', 'opencode', 'opencode.json');
+  it("migrates: removes only hippo-owned hook entries from opencode.json", () => {
+    const opencodeJsonPath = path.join(
+      env.home,
+      ".config",
+      "opencode",
+      "opencode.json",
+    );
     fs.mkdirSync(path.dirname(opencodeJsonPath), { recursive: true });
-    fs.writeFileSync(opencodeJsonPath, JSON.stringify({
-      theme: 'dark',
-      hooks: {
-        SessionEnd: [
-          { hooks: [{ type: 'command', command: 'hippo session-end --log-file ...', timeout: 5 }] },
-          { hooks: [{ type: 'command', command: 'echo my own hook', timeout: 5 }] },
-        ],
-        SessionStart: [{ hooks: [{ type: 'command', command: 'hippo last-sleep --path ...', timeout: 5 }] }],
-      },
-    }, null, 2));
+    fs.writeFileSync(
+      opencodeJsonPath,
+      JSON.stringify(
+        {
+          theme: "dark",
+          hooks: {
+            SessionEnd: [
+              {
+                hooks: [
+                  {
+                    type: "command",
+                    command: "hippo session-end --log-file ...",
+                    timeout: 5,
+                  },
+                ],
+              },
+              {
+                hooks: [
+                  { type: "command", command: "echo my own hook", timeout: 5 },
+                ],
+              },
+            ],
+            SessionStart: [
+              {
+                hooks: [
+                  {
+                    type: "command",
+                    command: "hippo last-sleep --path ...",
+                    timeout: 5,
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        null,
+        2,
+      ),
+    );
 
     const result = installOpencodePlugin();
     expect(result.migratedLegacyHooks).toBe(true);
 
-    const after = JSON.parse(fs.readFileSync(opencodeJsonPath, 'utf8'));
-    expect(after.theme).toBe('dark');
+    const after = JSON.parse(fs.readFileSync(opencodeJsonPath, "utf8"));
+    expect(after.theme).toBe("dark");
     // SessionStart was 100% hippo → key removed; SessionEnd had a non-hippo
     // entry → key preserved with only the non-hippo entry left.
     expect(after.hooks.SessionStart).toBeUndefined();
     expect(after.hooks.SessionEnd).toHaveLength(1);
-    expect(JSON.stringify(after.hooks.SessionEnd)).toContain('my own hook');
+    expect(JSON.stringify(after.hooks.SessionEnd)).toContain("my own hook");
   });
 
-  it('drops the empty hooks key entirely when nothing survives', () => {
-    const opencodeJsonPath = path.join(env.home, '.config', 'opencode', 'opencode.json');
+  it("drops the empty hooks key entirely when nothing survives", () => {
+    const opencodeJsonPath = path.join(
+      env.home,
+      ".config",
+      "opencode",
+      "opencode.json",
+    );
     fs.mkdirSync(path.dirname(opencodeJsonPath), { recursive: true });
-    fs.writeFileSync(opencodeJsonPath, JSON.stringify({
-      hooks: {
-        SessionEnd: [{ hooks: [{ type: 'command', command: 'hippo session-end --log-file ...' }] }],
-      },
-    }, null, 2));
+    fs.writeFileSync(
+      opencodeJsonPath,
+      JSON.stringify(
+        {
+          hooks: {
+            SessionEnd: [
+              {
+                hooks: [
+                  {
+                    type: "command",
+                    command: "hippo session-end --log-file ...",
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        null,
+        2,
+      ),
+    );
     installOpencodePlugin();
-    const after = JSON.parse(fs.readFileSync(opencodeJsonPath, 'utf8'));
+    const after = JSON.parse(fs.readFileSync(opencodeJsonPath, "utf8"));
     expect(after.hooks).toBeUndefined();
   });
 
-  it('returns jsonRepairFailed=true when opencode.json is unparseable', () => {
-    const opencodeJsonPath = path.join(env.home, '.config', 'opencode', 'opencode.json');
+  it("returns jsonRepairFailed=true when opencode.json is unparseable", () => {
+    const opencodeJsonPath = path.join(
+      env.home,
+      ".config",
+      "opencode",
+      "opencode.json",
+    );
     fs.mkdirSync(path.dirname(opencodeJsonPath), { recursive: true });
     fs.writeFileSync(opencodeJsonPath, '{ "hooks": ["unterminated string ');
     const result = installOpencodePlugin();
-    expect(result.installed).toBe(true);          // plugin file still written
+    expect(result.installed).toBe(true); // plugin file still written
     expect(result.migratedLegacyHooks).toBe(false); // nothing migrated
-    expect(result.jsonRepairFailed).toBe(true);     // structured error surfaced
+    expect(result.jsonRepairFailed).toBe(true); // structured error surfaced
   });
 
-  it('does NOT create opencode.json on a fresh install with no legacy block', () => {
+  it("does NOT create opencode.json on a fresh install with no legacy block", () => {
     installOpencodePlugin();
-    const opencodeJsonPath = path.join(env.home, '.config', 'opencode', 'opencode.json');
+    const opencodeJsonPath = path.join(
+      env.home,
+      ".config",
+      "opencode",
+      "opencode.json",
+    );
     expect(fs.existsSync(opencodeJsonPath)).toBe(false);
   });
 
-  it('leaves a non-hippo hooks key alone (false-positive defense)', () => {
-    const opencodeJsonPath = path.join(env.home, '.config', 'opencode', 'opencode.json');
+  it("leaves a non-hippo hooks key alone (false-positive defense)", () => {
+    const opencodeJsonPath = path.join(
+      env.home,
+      ".config",
+      "opencode",
+      "opencode.json",
+    );
     fs.mkdirSync(path.dirname(opencodeJsonPath), { recursive: true });
     // A user command that coincidentally mentions "hippo sleep" inside its
     // payload but is NOT a hippo-owned hook entry — should survive.
-    fs.writeFileSync(opencodeJsonPath, JSON.stringify({
-      hooks: {
-        SessionEnd: [{ hooks: [{ type: 'command', command: 'echo "remember to hippo sleep your laptop"' }] }],
-      },
-    }, null, 2));
+    fs.writeFileSync(
+      opencodeJsonPath,
+      JSON.stringify(
+        {
+          hooks: {
+            SessionEnd: [
+              {
+                hooks: [
+                  {
+                    type: "command",
+                    command: 'echo "remember to hippo sleep your laptop"',
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        null,
+        2,
+      ),
+    );
     const result = installOpencodePlugin();
     expect(result.migratedLegacyHooks).toBe(false);
-    const after = JSON.parse(fs.readFileSync(opencodeJsonPath, 'utf8'));
+    const after = JSON.parse(fs.readFileSync(opencodeJsonPath, "utf8"));
     expect(after.hooks.SessionEnd).toHaveLength(1);
   });
 });
 
-describe('uninstallOpencodePlugin (real-FS)', () => {
+describe("uninstallOpencodePlugin (real-FS)", () => {
   let env: { cleanup: () => void; home: string };
-  beforeEach(() => { env = withFakeHome('hippo-opencode-'); });
-  afterEach(() => { env.cleanup(); });
+  beforeEach(() => {
+    env = withFakeHome("hippo-opencode-");
+  });
+  afterEach(() => {
+    env.cleanup();
+  });
 
-  it('removes only files with the hippo marker', () => {
+  it("removes only files with the hippo marker", () => {
     installOpencodePlugin();
     expect(uninstallOpencodePlugin()).toBe(true);
     expect(fs.existsSync(resolveOpencodePluginPath())).toBe(false);
   });
 
-  it('returns false when plugin not installed', () => {
+  it("returns false when plugin not installed", () => {
     expect(uninstallOpencodePlugin()).toBe(false);
   });
 
-  it('refuses to delete a user-written hippo.ts without the marker', () => {
+  it("refuses to delete a user-written hippo.ts without the marker", () => {
     const pluginPath = resolveOpencodePluginPath();
     fs.mkdirSync(path.dirname(pluginPath), { recursive: true });
-    fs.writeFileSync(pluginPath, '// user-written content, no marker\n');
+    fs.writeFileSync(pluginPath, "// user-written content, no marker\n");
     expect(uninstallOpencodePlugin()).toBe(false);
     expect(fs.existsSync(pluginPath)).toBe(true);
   });
 
-  it('ALSO runs the legacy-hooks migration (downgrade path)', () => {
-    const opencodeJsonPath = path.join(env.home, '.config', 'opencode', 'opencode.json');
+  it("ALSO runs the legacy-hooks migration (downgrade path)", () => {
+    const opencodeJsonPath = path.join(
+      env.home,
+      ".config",
+      "opencode",
+      "opencode.json",
+    );
     fs.mkdirSync(path.dirname(opencodeJsonPath), { recursive: true });
-    fs.writeFileSync(opencodeJsonPath, JSON.stringify({
-      hooks: { SessionEnd: [{ hooks: [{ type: 'command', command: 'hippo session-end --log-file x' }] }] },
-    }, null, 2));
+    fs.writeFileSync(
+      opencodeJsonPath,
+      JSON.stringify(
+        {
+          hooks: {
+            SessionEnd: [
+              {
+                hooks: [
+                  {
+                    type: "command",
+                    command: "hippo session-end --log-file x",
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        null,
+        2,
+      ),
+    );
     // No plugin installed; uninstall should still clean the legacy block so a
     // user running `hippo hook uninstall opencode` to remove hippo entirely
     // leaves opencode launchable.
     expect(uninstallOpencodePlugin()).toBe(true);
-    const after = JSON.parse(fs.readFileSync(opencodeJsonPath, 'utf8'));
+    const after = JSON.parse(fs.readFileSync(opencodeJsonPath, "utf8"));
     expect(after.hooks).toBeUndefined();
   });
 });
@@ -360,11 +496,11 @@ export interface OpencodePluginInstallResult {
 }
 
 export function resolveOpencodePluginPath(): string {
-  return path.join(homeDir(), '.config', 'opencode', 'plugins', 'hippo.ts');
+  return path.join(homeDir(), ".config", "opencode", "plugins", "hippo.ts");
 }
 
 function resolveOpencodeConfigPath(): string {
-  return path.join(homeDir(), '.config', 'opencode', 'opencode.json');
+  return path.join(homeDir(), ".config", "opencode", "opencode.json");
 }
 
 /**
@@ -375,13 +511,13 @@ function resolveOpencodeConfigPath(): string {
  * hippo-owned hook).
  */
 function entryIsHippoOwned(entry: unknown): boolean {
-  if (!entry || typeof entry !== 'object') return false;
+  if (!entry || typeof entry !== "object") return false;
   const hooks = (entry as { hooks?: unknown }).hooks;
   if (!Array.isArray(hooks)) return false;
   return hooks.some((h) => {
-    if (!h || typeof h !== 'object') return false;
+    if (!h || typeof h !== "object") return false;
     const cmd = (h as { command?: unknown }).command;
-    return typeof cmd === 'string' && /^\s*hippo\s/.test(cmd);
+    return typeof cmd === "string" && /^\s*hippo\s/.test(cmd);
   });
 }
 
@@ -396,19 +532,24 @@ function entryIsHippoOwned(entry: unknown): boolean {
  * key is deleted. When the top-level hooks object becomes empty it is deleted
  * too. Other keys (theme, etc.) are preserved.
  */
-function migrateLegacyOpencodeHooksBlock(): { migrated: boolean; jsonRepairFailed: boolean } {
+function migrateLegacyOpencodeHooksBlock(): {
+  migrated: boolean;
+  jsonRepairFailed: boolean;
+} {
   const configPath = resolveOpencodeConfigPath();
-  if (!fs.existsSync(configPath)) return { migrated: false, jsonRepairFailed: false };
+  if (!fs.existsSync(configPath))
+    return { migrated: false, jsonRepairFailed: false };
 
   let settings: Record<string, unknown>;
   try {
-    settings = JSON.parse(fs.readFileSync(configPath, 'utf8'));
+    settings = JSON.parse(fs.readFileSync(configPath, "utf8"));
   } catch {
     return { migrated: false, jsonRepairFailed: true };
   }
 
   const hooks = settings.hooks as Record<string, unknown[]> | undefined;
-  if (!hooks || typeof hooks !== 'object') return { migrated: false, jsonRepairFailed: false };
+  if (!hooks || typeof hooks !== "object")
+    return { migrated: false, jsonRepairFailed: false };
 
   let changed = false;
   // Walk every event key (SessionEnd / SessionStart / UserPromptSubmit / Stop / etc.)
@@ -426,7 +567,11 @@ function migrateLegacyOpencodeHooksBlock(): { migrated: boolean; jsonRepairFaile
   if (!changed) return { migrated: false, jsonRepairFailed: false };
 
   if (Object.keys(hooks).length === 0) delete settings.hooks;
-  fs.writeFileSync(configPath, JSON.stringify(settings, null, 2) + '\n', 'utf8');
+  fs.writeFileSync(
+    configPath,
+    JSON.stringify(settings, null, 2) + "\n",
+    "utf8",
+  );
   return { migrated: true, jsonRepairFailed: false };
 }
 
@@ -438,21 +583,34 @@ export function installOpencodePlugin(): OpencodePluginInstallResult {
   // content matches the current source. Marker-only matches (with stale
   // content) overwrite cleanly so future patches reach existing installs.
   if (fs.existsSync(pluginPath)) {
-    const existing = fs.readFileSync(pluginPath, 'utf8');
-    if (existing.includes(HIPPO_OPENCODE_PLUGIN_MARKER) && existing === OPENCODE_PLUGIN_SOURCE) {
-      return { installed: false, pluginPath, migratedLegacyHooks: migrated, jsonRepairFailed };
+    const existing = fs.readFileSync(pluginPath, "utf8");
+    if (
+      existing.includes(HIPPO_OPENCODE_PLUGIN_MARKER) &&
+      existing === OPENCODE_PLUGIN_SOURCE
+    ) {
+      return {
+        installed: false,
+        pluginPath,
+        migratedLegacyHooks: migrated,
+        jsonRepairFailed,
+      };
     }
   }
   fs.mkdirSync(path.dirname(pluginPath), { recursive: true });
-  fs.writeFileSync(pluginPath, OPENCODE_PLUGIN_SOURCE, 'utf8');
-  return { installed: true, pluginPath, migratedLegacyHooks: migrated, jsonRepairFailed };
+  fs.writeFileSync(pluginPath, OPENCODE_PLUGIN_SOURCE, "utf8");
+  return {
+    installed: true,
+    pluginPath,
+    migratedLegacyHooks: migrated,
+    jsonRepairFailed,
+  };
 }
 
 export function uninstallOpencodePlugin(): boolean {
   const pluginPath = resolveOpencodePluginPath();
   let removedFile = false;
   if (fs.existsSync(pluginPath)) {
-    const existing = fs.readFileSync(pluginPath, 'utf8');
+    const existing = fs.readFileSync(pluginPath, "utf8");
     if (existing.includes(HIPPO_OPENCODE_PLUGIN_MARKER)) {
       fs.unlinkSync(pluginPath);
       removedFile = true;
@@ -474,6 +632,7 @@ export function uninstallOpencodePlugin(): boolean {
 ## Task 3: Atomic refactor — narrow `JsonHookTarget`, flip detect, re-route CLI
 
 **Files:**
+
 - Modify: `src/hooks.ts` (lines 4-21 comment, line 28 type, lines 500-517 `resolveJsonHookPaths`, line 747 `detectInstalledTools`).
 - Modify: `src/cli.ts` (lines 527, 4301, 4356, 4400-4421 jsonTools loop, 4444-4450 pluginTools loop, imports at 34-47).
 - Modify: `tests/hooks.test.ts` (delete `describe('installJsonHooks(opencode)')` block at lines 231-257; change line ~355 `opencode kind === 'json-hook'` to `'plugin'`).
@@ -505,18 +664,24 @@ export function uninstallOpencodePlugin(): boolean {
 **Step 4: Add a detectInstalledTools test for opencode in `tests/opencode-plugin-install.test.ts`:**
 
 ```typescript
-import { detectInstalledTools } from '../src/hooks.js';
+import { detectInstalledTools } from "../src/hooks.js";
 
-describe('detectInstalledTools opencode entry', () => {
+describe("detectInstalledTools opencode entry", () => {
   let env: { cleanup: () => void; home: string };
-  beforeEach(() => { env = withFakeHome('hippo-detect-'); });
-  afterEach(() => { env.cleanup(); });
+  beforeEach(() => {
+    env = withFakeHome("hippo-detect-");
+  });
+  afterEach(() => {
+    env.cleanup();
+  });
 
   it('marks opencode as kind:"plugin" with the plugin path in notes', () => {
-    fs.mkdirSync(path.join(env.home, '.config', 'opencode'), { recursive: true });
-    const tool = detectInstalledTools().find((t) => t.name === 'opencode');
-    expect(tool?.kind).toBe('plugin');
-    expect(tool?.notes).toContain('plugins/hippo.ts');
+    fs.mkdirSync(path.join(env.home, ".config", "opencode"), {
+      recursive: true,
+    });
+    const tool = detectInstalledTools().find((t) => t.name === "opencode");
+    expect(tool?.kind).toBe("plugin");
+    expect(tool?.notes).toContain("plugins/hippo.ts");
   });
 });
 ```
@@ -551,6 +716,7 @@ trail. Per the plan-eng-critic Rev 0 review.
 **Step 1:** `grep -n 'opencode\|OpenCode' README.md`. Update Framework Integrations table to say "installs a TS plugin at `~/.config/opencode/plugins/hippo.ts`".
 
 **Step 2:** Prepend `## 1.11.2` entry to CHANGELOG. Content mirrors Rev 0 plan's CHANGELOG draft, with these additions:
+
 - Note the structured error surface (`jsonRepairFailed`) on unparseable opencode.json.
 - Note the `pluginTools` branch was overlooked in v1.10.x-v1.11.1 (the bug was wider than the original issue).
 - Note `uninstall` now also runs the migration (downgrade-path safe).

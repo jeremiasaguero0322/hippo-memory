@@ -5,26 +5,29 @@
  * (README v1.7.9) and is deliberately ABSENT. Edit copy here, not in components.
  */
 
-import pkg from '../../../package.json';
+import pkg from "../../../package.json";
 
-export const REPO = 'https://github.com/kitfunso/hippo-memory';
+export const REPO = "https://github.com/jeremiasaguero0322/hippo-memory";
 
 export const site = {
-  name: 'hippo',
-  pkg: 'hippo-memory',
+  name: "hippo",
+  pkg: "hippo-memory",
   version: pkg.version, // npm-published hippo-memory version, imported at build time from the repo-root package.json
   // README headline tagline, split for gradient emphasis on the verb.
-  tagline: { lead: 'Know what to', accent: 'forget.' },
+  tagline: { lead: "Know what to", accent: "forget." },
   // README line 12 (verbatim intent).
   description:
-    'A memory layer for AI agents, modeled on the hippocampus. Decay by default, strength through use, provenance on every memory.',
+    "A memory layer for AI agents, modeled on the hippocampus. Decay by default, strength through use, provenance on every memory.",
   // One proof line under the hero subhead (audit: lead with capability proof, not adjectives).
-  proof: { stat: '98.6% R@5', text: 'on LongMemEval with the zero-dependency default.' },
-  installCmd: 'npm install -g hippo-memory',
-  initCmd: 'hippo init --scan ~',
+  proof: {
+    stat: "98.6% R@5",
+    text: "on LongMemEval with the zero-dependency default.",
+  },
+  installCmd: "npm install -g hippo-memory",
+  initCmd: "hippo init --scan ~",
   links: {
     repo: REPO,
-    npm: 'https://www.npmjs.com/package/hippo-memory',
+    npm: "https://www.npmjs.com/package/hippo-memory",
     docs: `${REPO}#readme`,
     changelog: `${REPO}/blob/master/CHANGELOG.md`,
     benchmarks: `${REPO}/tree/master/benchmarks`,
@@ -34,97 +37,126 @@ export const site = {
 } as const;
 
 export const nav = [
-  { label: 'How it works', href: '/#how' },
-  { label: 'Benchmarks', href: '/benchmarks/' },
-  { label: 'Quickstart', href: '/quickstart/' },
-  { label: 'Compare', href: '/#compare' },
-  { label: 'Docs', href: site.links.docs },
+  { label: "How it works", href: "/#how" },
+  { label: "Benchmarks", href: "/benchmarks/" },
+  { label: "Quickstart", href: "/quickstart/" },
+  { label: "Compare", href: "/#compare" },
+  { label: "Docs", href: site.links.docs },
 ] as const;
 
 /** Honest re-enactment of real `hippo` command output (README-grounded:
  *  --scan, --error -> 14d half-life + [verified], recall ranked w/ confidence + score). */
-export const terminal: Array<{ kind: 'cmd' | 'ok' | 'out'; text: string; chip?: 'verified' | 'observed' }> = [
-  { kind: 'cmd', text: 'npm install -g hippo-memory' },
-  { kind: 'cmd', text: 'hippo init --scan ~' },
-  { kind: 'ok', text: 'memory across every git repo under ~' },
-  { kind: 'cmd', text: 'hippo remember "deploy failed: forgot migrations" --error' },
-  { kind: 'out', text: 'stored · half-life 14d', chip: 'verified' },
-  { kind: 'cmd', text: 'hippo recall "why did the deploy break"' },
-  { kind: 'out', text: 'deploy failed: forgot migrations    0.91', chip: 'verified' },
-  { kind: 'out', text: 'run migrations before release       0.74', chip: 'observed' },
+export const terminal: Array<{
+  kind: "cmd" | "ok" | "out";
+  text: string;
+  chip?: "verified" | "observed";
+}> = [
+  { kind: "cmd", text: "npm install -g hippo-memory" },
+  { kind: "cmd", text: "hippo init --scan ~" },
+  { kind: "ok", text: "memory across every git repo under ~" },
+  {
+    kind: "cmd",
+    text: 'hippo remember "deploy failed: forgot migrations" --error',
+  },
+  { kind: "out", text: "stored · half-life 14d", chip: "verified" },
+  { kind: "cmd", text: 'hippo recall "why did the deploy break"' },
+  {
+    kind: "out",
+    text: "deploy failed: forgot migrations    0.91",
+    chip: "verified",
+  },
+  {
+    kind: "out",
+    text: "run migrations before release       0.74",
+    chip: "observed",
+  },
 ];
 
 export const problem = {
-  kicker: 'The problem',
-  heading: 'Most AI memory saves everything and searches later.',
+  kicker: "The problem",
+  heading: "Most AI memory saves everything and searches later.",
   body: [
     "That's storage with semantic search bolted on. It's why your agent kept hitting the same deploy bug last week. And the week before.",
-    'The system saw the failure four times. It had no way to know it should remember.',
+    "The system saw the failure four times. It had no way to know it should remember.",
   ],
   // README "Why this exists"
 } as const;
 
 export const mechanics = [
   {
-    title: 'Decay by default',
-    metric: '7d half-life',
-    body: 'Every memory fades on a 7-day half-life. Persistence is earned through use.',
+    title: "Decay by default",
+    metric: "7d half-life",
+    body: "Every memory fades on a 7-day half-life. Persistence is earned through use.",
   },
   {
-    title: 'Retrieval strengthens',
-    metric: '+2d / recall',
-    body: 'Use it or lose it. Each recall extends the half-life. Memories you reach for survive.',
+    title: "Retrieval strengthens",
+    metric: "+2d / recall",
+    body: "Use it or lose it. Each recall extends the half-life. Memories you reach for survive.",
   },
   {
-    title: 'Errors stick',
-    metric: '2x half-life',
-    body: 'Tag a failure once. It decays slower and resurfaces every time you walk back into that code.',
+    title: "Errors stick",
+    metric: "2x half-life",
+    body: "Tag a failure once. It decays slower and resurfaces every time you walk back into that code.",
   },
   {
-    title: 'Sleep consolidates',
-    metric: '3+ → 1',
-    body: 'On `hippo sleep`, three or more related episodes merge into one semantic pattern. The originals decay; the pattern survives.',
+    title: "Sleep consolidates",
+    metric: "3+ → 1",
+    body: "On `hippo sleep`, three or more related episodes merge into one semantic pattern. The originals decay; the pattern survives.",
   },
 ] as const;
 
 export const receipts = [
   {
-    stat: '98.6%',
-    label: 'R@5 on LongMemEval-S',
-    note: 'Standard per-haystack, local MiniLM default. 99.8% with voyage-3-large, at or above gbrain 97.6. Zero-dep BM25-only path: 74%.',
+    stat: "98.6%",
+    label: "R@5 on LongMemEval-S",
+    note: "Standard per-haystack, local MiniLM default. 99.8% with voyage-3-large, at or above gbrain 97.6. Zero-dep BM25-only path: 74%.",
     href: site.links.longmemeval,
   },
   {
-    stat: '926',
-    label: 'tests, real DB',
-    note: 'Zero mocks. Project rule: no mocked dependencies in tests.',
+    stat: "926",
+    label: "tests, real DB",
+    note: "Zero mocks. Project rule: no mocked dependencies in tests.",
     href: site.links.benchmarks,
   },
   {
-    stat: '0',
-    label: 'runtime deps',
-    note: 'Node 22.5+. SQLite under the hood. Optional embeddings.',
+    stat: "0",
+    label: "runtime deps",
+    note: "Node 22.5+. SQLite under the hood. Optional embeddings.",
     href: site.links.repo,
   },
   {
-    stat: 'MIT',
-    label: 'licensed',
-    note: 'SQLite backbone with markdown mirrors. Git-trackable, human-readable.',
+    stat: "MIT",
+    label: "licensed",
+    note: "SQLite backbone with markdown mirrors. Git-trackable, human-readable.",
     href: site.links.license,
   },
 ] as const;
 
-export const worksWith = ['Claude Code', 'Codex', 'Cursor', 'OpenClaw', 'OpenCode', 'Pi', 'any MCP client'] as const;
-export const importsFrom = ['ChatGPT', 'CLAUDE.md', '.cursorrules', 'Slack', 'markdown'] as const;
+export const worksWith = [
+  "Claude Code",
+  "Codex",
+  "Cursor",
+  "OpenClaw",
+  "OpenCode",
+  "Pi",
+  "any MCP client",
+] as const;
+export const importsFrom = [
+  "ChatGPT",
+  "CLAUDE.md",
+  ".cursorrules",
+  "Slack",
+  "markdown",
+] as const;
 
 export const compare = {
-  heading: 'Forget by default. Earn persistence through use.',
-  body: 'How hippo compares to the strongest tools in the category, on the features that define a memory lifecycle.',
+  heading: "Forget by default. Earn persistence through use.",
+  body: "How hippo compares to the strongest tools in the category, on the features that define a memory lifecycle.",
   sourceHref: `${REPO}#comparison`,
-  sourceLabel: 'Full 10-tool matrix on GitHub',
-  scrollCue: 'scroll for more tools',
+  sourceLabel: "Full 10-tool matrix on GitHub",
+  scrollCue: "scroll for more tools",
   qualifierNote:
-    'Verdicts are shortened for scanning; the qualifier behind each Yes/No/Partial is in the full matrix.',
+    "Verdicts are shortened for scanning; the qualifier behind each Yes/No/Partial is in the full matrix.",
 } as const;
 
 /** Full comparison matrix. cells[] are reproduced VERBATIM from README.md (#comparison),
@@ -135,38 +167,327 @@ export const compare = {
  *  cells[]/display[] align to systems[] order (Hippo first). */
 export const comparison = {
   systems: [
-    { name: 'Hippo', href: REPO, self: true },
-    { name: 'MemPalace', href: 'https://github.com/milla-jovovich/mempalace', self: false },
-    { name: 'Mem0', href: 'https://github.com/mem0ai/mem0', self: false },
-    { name: 'Basic Memory', href: 'https://github.com/basicmachines-co/basic-memory', self: false },
-    { name: 'gbrain', href: 'https://hermesatlas.com/projects/garrytan/gbrain', self: false },
-    { name: 'Zep', href: 'https://www.getzep.com/', self: false },
-    { name: 'Letta', href: 'https://github.com/letta-ai/letta', self: false },
-    { name: 'Cognee', href: 'https://www.cognee.ai/', self: false },
-    { name: 'Memoria', href: 'https://github.com/matrixorigin/Memoria', self: false },
-    { name: 'EverMind', href: 'https://evermind.ai/', self: false },
+    { name: "Hippo", href: REPO, self: true },
+    {
+      name: "MemPalace",
+      href: "https://github.com/milla-jovovich/mempalace",
+      self: false,
+    },
+    { name: "Mem0", href: "https://github.com/mem0ai/mem0", self: false },
+    {
+      name: "Basic Memory",
+      href: "https://github.com/basicmachines-co/basic-memory",
+      self: false,
+    },
+    {
+      name: "gbrain",
+      href: "https://hermesatlas.com/projects/garrytan/gbrain",
+      self: false,
+    },
+    { name: "Zep", href: "https://www.getzep.com/", self: false },
+    { name: "Letta", href: "https://github.com/letta-ai/letta", self: false },
+    { name: "Cognee", href: "https://www.cognee.ai/", self: false },
+    {
+      name: "Memoria",
+      href: "https://github.com/matrixorigin/Memoria",
+      self: false,
+    },
+    { name: "EverMind", href: "https://evermind.ai/", self: false },
   ],
   rows: [
-    { feature: 'Decay by default', cells: ['Yes', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No'] },
-    { feature: 'Retrieval strengthening', cells: ['Yes', 'No', 'No', 'No', 'No', 'No', 'No', 'Partial (recall tuning)', 'No', 'Partial (Skill Memory distills patterns)'], display: ['Yes', 'No', 'No', 'No', 'No', 'No', 'No', 'Partial', 'No', 'Partial'] },
-    { feature: 'Reward-proportional decay', cells: ['Yes', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No'] },
-    { feature: 'Hybrid search (BM25 + embeddings)', cells: ['Yes', 'Embeddings + spatial', 'Embeddings only', 'No', 'Yes (vec + rerank + graph)', 'Yes (graph + vec)', '?', 'Yes (GraphRAG)', 'Yes (vector + full-text)', 'Yes (mRAG, multi-modal)'] },
-    { feature: 'Schema acceleration / knowledge graph', cells: ['Yes (schema)', 'No', 'No', 'No', 'Yes (typed KG, self-wiring)', 'Yes (temporal KG)', 'No', 'Yes (auto-ontologies)', 'No (typed claims)', 'Yes (hierarchical: user/group/agent)'] },
-    { feature: 'Conflict detection + resolution', cells: ['Yes', 'No', 'No', 'No', 'Yes (eval-surfaced)', 'Yes (auto-invalidate stale facts)', 'No', 'No', 'Yes (auto-detect + quarantine)', 'Partial (temporal tracking)'] },
-    { feature: 'Multi-agent shared memory', cells: ['Yes', 'No', 'No', 'No', 'Yes (brain repo, team mounts)', 'Yes', 'No (single-agent state)', 'Yes', 'Yes (branch/merge across sessions)', 'Yes (multi-agent coordination)'] },
-    { feature: 'Transfer scoring', cells: ['Yes', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No'] },
-    { feature: 'Outcome tracking', cells: ['Yes', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'Partial (Cases: agent trajectories)'] },
-    { feature: 'Confidence tiers', cells: ['Yes', 'No', 'No', 'No', 'No (typed facts)', 'No', 'No', 'No', 'No', 'No'] },
-    { feature: 'Spatial organization', cells: ['No', 'Yes (wings/halls/rooms)', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No'] },
-    { feature: 'Lossless compression', cells: ['No', 'Yes (AAAK, 30x)', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No'] },
-    { feature: 'Cross-tool import (ChatGPT/Claude/Cursor)', cells: ['Yes', 'No', 'No', 'No', 'Partial (data sources)', '?', 'No', 'Partial (28 data sources)', 'No (Git ops)', 'Partial (mRAG: PDFs/images/URLs)'], display: ['Yes', 'No', 'No', 'No', 'Partial', '?', 'No', 'Partial', 'No', 'Partial'] },
-    { feature: 'Auto-hook install', cells: ['Yes', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'No'] },
-    { feature: 'MCP server', cells: ['Yes', 'Yes', 'No', 'No', 'Yes (stdio + HTTP/OAuth)', 'Partial (managed)', 'Yes (via Letta Code)', 'Yes (first-party Claude/LangGraph)', 'Yes', '?'] },
-    { feature: 'Zero runtime deps', cells: ['Yes', 'No (ChromaDB)', 'No', 'No', 'No (PGLite or PG+pgvector)', 'No (managed service)', 'No (Python deps)', 'No (Python deps)', 'Yes (single Rust binary)', 'No (managed + OSS)'], display: ['Yes', 'No', 'No', 'No', 'No', 'No', 'No', 'No', 'Yes', 'No'] },
-    { feature: 'LongMemEval (best published)', cells: ['98.6% default / 99.8% voyage R@5 (s_cleaned, per-haystack)*', '96.6% raw / 100% reranked R@5', '~49-85% R@5', 'N/A', '97.6-97.9% R@5 (s_cleaned*)', 'N/A (LoCoMo 80.3%)', 'N/A', 'N/A', '88.78% overall accuracy w/ reader**', '83.00% overall** (LoCoMo 93.05%, HaluMem 93.04%)'], display: ['98.6% R@5*', '96.6% R@5', '~49-85% R@5', 'N/A', '97.6% R@5*', 'N/A', 'N/A', 'N/A', '88.78%**', '83.00%**'] },
-    { feature: 'Git-friendly', cells: ['Yes', 'No', 'No', 'Yes', 'Yes', 'No', 'No', 'No', 'Yes (Git is the model)', '?'] },
-    { feature: 'Framework agnostic', cells: ['Yes', 'Yes', 'Partial', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes', 'Yes'] },
-    { feature: 'License', cells: ['MIT', '(open)', 'Apache-2.0', '(open)', 'MIT', 'Apache-2.0 (community)', 'Apache-2.0', 'MIT (core)', 'Apache-2.0', 'Apache-2.0 (OSS) + cloud'] },
+    {
+      feature: "Decay by default",
+      cells: ["Yes", "No", "No", "No", "No", "No", "No", "No", "No", "No"],
+    },
+    {
+      feature: "Retrieval strengthening",
+      cells: [
+        "Yes",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "Partial (recall tuning)",
+        "No",
+        "Partial (Skill Memory distills patterns)",
+      ],
+      display: [
+        "Yes",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "Partial",
+        "No",
+        "Partial",
+      ],
+    },
+    {
+      feature: "Reward-proportional decay",
+      cells: ["Yes", "No", "No", "No", "No", "No", "No", "No", "No", "No"],
+    },
+    {
+      feature: "Hybrid search (BM25 + embeddings)",
+      cells: [
+        "Yes",
+        "Embeddings + spatial",
+        "Embeddings only",
+        "No",
+        "Yes (vec + rerank + graph)",
+        "Yes (graph + vec)",
+        "?",
+        "Yes (GraphRAG)",
+        "Yes (vector + full-text)",
+        "Yes (mRAG, multi-modal)",
+      ],
+    },
+    {
+      feature: "Schema acceleration / knowledge graph",
+      cells: [
+        "Yes (schema)",
+        "No",
+        "No",
+        "No",
+        "Yes (typed KG, self-wiring)",
+        "Yes (temporal KG)",
+        "No",
+        "Yes (auto-ontologies)",
+        "No (typed claims)",
+        "Yes (hierarchical: user/group/agent)",
+      ],
+    },
+    {
+      feature: "Conflict detection + resolution",
+      cells: [
+        "Yes",
+        "No",
+        "No",
+        "No",
+        "Yes (eval-surfaced)",
+        "Yes (auto-invalidate stale facts)",
+        "No",
+        "No",
+        "Yes (auto-detect + quarantine)",
+        "Partial (temporal tracking)",
+      ],
+    },
+    {
+      feature: "Multi-agent shared memory",
+      cells: [
+        "Yes",
+        "No",
+        "No",
+        "No",
+        "Yes (brain repo, team mounts)",
+        "Yes",
+        "No (single-agent state)",
+        "Yes",
+        "Yes (branch/merge across sessions)",
+        "Yes (multi-agent coordination)",
+      ],
+    },
+    {
+      feature: "Transfer scoring",
+      cells: ["Yes", "No", "No", "No", "No", "No", "No", "No", "No", "No"],
+    },
+    {
+      feature: "Outcome tracking",
+      cells: [
+        "Yes",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "Partial (Cases: agent trajectories)",
+      ],
+    },
+    {
+      feature: "Confidence tiers",
+      cells: [
+        "Yes",
+        "No",
+        "No",
+        "No",
+        "No (typed facts)",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+      ],
+    },
+    {
+      feature: "Spatial organization",
+      cells: [
+        "No",
+        "Yes (wings/halls/rooms)",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+      ],
+    },
+    {
+      feature: "Lossless compression",
+      cells: [
+        "No",
+        "Yes (AAAK, 30x)",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+        "No",
+      ],
+    },
+    {
+      feature: "Cross-tool import (ChatGPT/Claude/Cursor)",
+      cells: [
+        "Yes",
+        "No",
+        "No",
+        "No",
+        "Partial (data sources)",
+        "?",
+        "No",
+        "Partial (28 data sources)",
+        "No (Git ops)",
+        "Partial (mRAG: PDFs/images/URLs)",
+      ],
+      display: [
+        "Yes",
+        "No",
+        "No",
+        "No",
+        "Partial",
+        "?",
+        "No",
+        "Partial",
+        "No",
+        "Partial",
+      ],
+    },
+    {
+      feature: "Auto-hook install",
+      cells: ["Yes", "No", "No", "No", "No", "No", "No", "No", "No", "No"],
+    },
+    {
+      feature: "MCP server",
+      cells: [
+        "Yes",
+        "Yes",
+        "No",
+        "No",
+        "Yes (stdio + HTTP/OAuth)",
+        "Partial (managed)",
+        "Yes (via Letta Code)",
+        "Yes (first-party Claude/LangGraph)",
+        "Yes",
+        "?",
+      ],
+    },
+    {
+      feature: "Zero runtime deps",
+      cells: [
+        "Yes",
+        "No (ChromaDB)",
+        "No",
+        "No",
+        "No (PGLite or PG+pgvector)",
+        "No (managed service)",
+        "No (Python deps)",
+        "No (Python deps)",
+        "Yes (single Rust binary)",
+        "No (managed + OSS)",
+      ],
+      display: ["Yes", "No", "No", "No", "No", "No", "No", "No", "Yes", "No"],
+    },
+    {
+      feature: "LongMemEval (best published)",
+      cells: [
+        "98.6% default / 99.8% voyage R@5 (s_cleaned, per-haystack)*",
+        "96.6% raw / 100% reranked R@5",
+        "~49-85% R@5",
+        "N/A",
+        "97.6-97.9% R@5 (s_cleaned*)",
+        "N/A (LoCoMo 80.3%)",
+        "N/A",
+        "N/A",
+        "88.78% overall accuracy w/ reader**",
+        "83.00% overall** (LoCoMo 93.05%, HaluMem 93.04%)",
+      ],
+      display: [
+        "98.6% R@5*",
+        "96.6% R@5",
+        "~49-85% R@5",
+        "N/A",
+        "97.6% R@5*",
+        "N/A",
+        "N/A",
+        "N/A",
+        "88.78%**",
+        "83.00%**",
+      ],
+    },
+    {
+      feature: "Git-friendly",
+      cells: [
+        "Yes",
+        "No",
+        "No",
+        "Yes",
+        "Yes",
+        "No",
+        "No",
+        "No",
+        "Yes (Git is the model)",
+        "?",
+      ],
+    },
+    {
+      feature: "Framework agnostic",
+      cells: [
+        "Yes",
+        "Yes",
+        "Partial",
+        "Yes",
+        "Yes",
+        "Yes",
+        "Yes",
+        "Yes",
+        "Yes",
+        "Yes",
+      ],
+    },
+    {
+      feature: "License",
+      cells: [
+        "MIT",
+        "(open)",
+        "Apache-2.0",
+        "(open)",
+        "MIT",
+        "Apache-2.0 (community)",
+        "Apache-2.0",
+        "MIT (core)",
+        "Apache-2.0",
+        "Apache-2.0 (OSS) + cloud",
+      ],
+    },
   ],
   footnotes: [
     "* Hippo's 98.6% (MiniLM default) and 99.8% (voyage-3-large) are on longmemeval_s_cleaned, per-question haystack, directly comparable to gbrain's 97.6% on the same split and metric (measured 2026-06-09). gbrain's figure is their published claim. An older 86.8% on longmemeval_oracle used pooled (non-per-haystack) retrieval and is not comparable.",
@@ -178,26 +499,42 @@ export const comparison = {
 
 /** Get started = quickstart + the zero-config auto-install differentiator (README L97/L621). */
 export const getStarted = {
-  kicker: 'Get started',
-  heading: 'Zero config. It wires itself in.',
-  body: 'Install it, point it at your repos, and hippo auto-detects your agent framework and patches the right config file. Next session, your agent just uses it.',
+  kicker: "Get started",
+  heading: "Zero config. It wires itself in.",
+  body: "Install it, point it at your repos, and hippo auto-detects your agent framework and patches the right config file. Next session, your agent just uses it.",
   steps: [site.installCmd, site.initCmd],
   autoInstall: {
-    heading: 'Detected and patched automatically',
-    frameworks: ['Claude Code', 'Codex', 'Cursor', 'OpenClaw', 'OpenCode'],
-    note: 'The only memory layer that installs its own hooks. No manual wiring.',
+    heading: "Detected and patched automatically",
+    frameworks: ["Claude Code", "Codex", "Cursor", "OpenClaw", "OpenCode"],
+    note: "The only memory layer that installs its own hooks. No manual wiring.",
   },
 } as const;
 
 /** Local-first / privacy. Every receipt sourced verbatim to README (L46/L57/L58). */
 export const localFirst = {
-  kicker: 'Local-first',
-  heading: 'Your memory never leaves your machine.',
+  kicker: "Local-first",
+  heading: "Your memory never leaves your machine.",
   points: [
-    { stat: '0', label: 'outbound HTTP', body: 'Proven by a globalThis.fetch spy that throws on call, across the 1000-event ingestion smoke. Not a hardcoded zero.' },
-    { stat: 'SQLite', label: 'on disk', body: 'Memories live in a local .hippo/ store you can read, grep, and git-track. No cloud, no account, no telemetry.' },
-    { stat: '1 call', label: 'to forget', body: 'Right-to-be-forgotten is a single API call. Every row carries kind, scope, owner, and provenance.' },
-    { stat: 'tenant-safe', label: 'by default', body: 'Multi-tenant keys are scrypt-hashed with an audit log on every mutation. Tenant A cannot see tenant B, proven by a negative test.' },
+    {
+      stat: "0",
+      label: "outbound HTTP",
+      body: "Proven by a globalThis.fetch spy that throws on call, across the 1000-event ingestion smoke. Not a hardcoded zero.",
+    },
+    {
+      stat: "SQLite",
+      label: "on disk",
+      body: "Memories live in a local .hippo/ store you can read, grep, and git-track. No cloud, no account, no telemetry.",
+    },
+    {
+      stat: "1 call",
+      label: "to forget",
+      body: "Right-to-be-forgotten is a single API call. Every row carries kind, scope, owner, and provenance.",
+    },
+    {
+      stat: "tenant-safe",
+      label: "by default",
+      body: "Multi-tenant keys are scrypt-hashed with an audit log on every mutation. Tenant A cannot see tenant B, proven by a negative test.",
+    },
   ],
   portability: {
     heading: "And it's not locked to one tool.",
@@ -207,10 +544,28 @@ export const localFirst = {
 
 /** FAQ - objection handling. Answers sourced to README receipts. */
 export const faq = [
-  { q: 'Is this just RAG?', a: 'No. RAG retrieves from a static corpus; hippo is a memory lifecycle. Memories decay on a half-life, retrieval strengthens them, errors stick, and sleep consolidates repeats into patterns. It forgets by default and earns persistence through use.' },
-  { q: 'Does it need embeddings?', a: 'No. Recall runs on BM25 out of the box (74% R@5 on LongMemEval, BM25 only). Embeddings are an optional dependency for hybrid scoring; nothing is required at runtime.' },
-  { q: 'Where does my data go?', a: 'Nowhere. Everything is a local SQLite store with markdown mirrors: 0 outbound HTTP on the ingestion smoke, proven by a fetch spy. No cloud, no account, no telemetry.' },
-  { q: 'Which agents does it work with?', a: 'hippo init auto-installs hooks for Claude Code, Codex, Cursor, OpenClaw, and OpenCode, and exposes an MCP server for any MCP client (Cursor, Windsurf, Cline, Claude Desktop).' },
-  { q: 'How is hippo different from mem0, Letta, or Zep?', a: 'hippo optimizes the full memory lifecycle. mem0 and similar tools save and search; Zep and Cognee extract entities into a knowledge graph; Letta has the agent edit its own memory blocks. hippo forgets by default and earns persistence through use, with reward-weighted decay, conflict detection, and sleep consolidation, and it runs locally with zero runtime dependencies.' },
-  { q: 'Is it production-ready?', a: `It is MIT-licensed at v${pkg.version}, with 926 tests against a real database and zero mocks. Multi-tenant isolation is proven by a negative test.` },
+  {
+    q: "Is this just RAG?",
+    a: "No. RAG retrieves from a static corpus; hippo is a memory lifecycle. Memories decay on a half-life, retrieval strengthens them, errors stick, and sleep consolidates repeats into patterns. It forgets by default and earns persistence through use.",
+  },
+  {
+    q: "Does it need embeddings?",
+    a: "No. Recall runs on BM25 out of the box (74% R@5 on LongMemEval, BM25 only). Embeddings are an optional dependency for hybrid scoring; nothing is required at runtime.",
+  },
+  {
+    q: "Where does my data go?",
+    a: "Nowhere. Everything is a local SQLite store with markdown mirrors: 0 outbound HTTP on the ingestion smoke, proven by a fetch spy. No cloud, no account, no telemetry.",
+  },
+  {
+    q: "Which agents does it work with?",
+    a: "hippo init auto-installs hooks for Claude Code, Codex, Cursor, OpenClaw, and OpenCode, and exposes an MCP server for any MCP client (Cursor, Windsurf, Cline, Claude Desktop).",
+  },
+  {
+    q: "How is hippo different from mem0, Letta, or Zep?",
+    a: "hippo optimizes the full memory lifecycle. mem0 and similar tools save and search; Zep and Cognee extract entities into a knowledge graph; Letta has the agent edit its own memory blocks. hippo forgets by default and earns persistence through use, with reward-weighted decay, conflict detection, and sleep consolidation, and it runs locally with zero runtime dependencies.",
+  },
+  {
+    q: "Is it production-ready?",
+    a: `It is MIT-licensed at v${pkg.version}, with 926 tests against a real database and zero mocks. Multi-tenant isolation is proven by a negative test.`,
+  },
 ] as const;

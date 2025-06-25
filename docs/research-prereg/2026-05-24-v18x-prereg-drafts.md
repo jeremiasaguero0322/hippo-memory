@@ -57,6 +57,7 @@ exist and route as described:
 
 **(b) 1-question dry-run before lock.** Build the smallest possible
 synthetic workload where:
+
 - A session has 2 active goals (G1 tagged `[work:cache-refactor]`, G2
   tagged `[work:auth-bugfix]`).
 - The store has 10 memories: 5 tagged with `[work:cache-refactor]`, 5
@@ -79,6 +80,7 @@ all? If NO → mechanism does not FIRE; do not lock pre-reg.
   v1.8.0 PASS bar)
 
 **Retraction conditions.**
+
 - Any gate fails → RETRACT mechanism claim per v1.7.9 / v1.8.0 precedent.
 - vlPFC mechanism remains SHIPPED but no magnitude is claimed.
 - If two retractions accumulate on goal-stack mechanism family, freeze
@@ -112,7 +114,7 @@ implementation-pending card.
 implemented. Pre-lock work:
 
 1. Find the RESEARCH.md section describing Pineal (`grep -n -i pineal
-   RESEARCH.md`).
+RESEARCH.md`).
 2. Identify the minimal addition: probably a slow-drift exponential
    moving average of session embeddings stored alongside per-session
    state, plus a recall-time blending option.
@@ -166,13 +168,14 @@ it doesn't, today's `dict[str, Any]` is fine for single-machine users.
 
 **Status:** DRAFT — **(a) source-read PASS + (b) 20-seed confirmation PASS**.
 20-seed run completed 2026-05-24 17:43, 7m44s wallclock:
+
 - lateMean = 0.25 exactly (lateStd = 0)
 - n_non_zero = 20/20 seeds
 - both pre-reg gate clauses met
 - hook failures 0/0
 - result: `docs/evals/2026-05-24-card4-20seed-result.json`
 
-**PREREG-LOCK 2026-05-24** — Keith signed off on the lock at ~18:00 BST after
+**PREREG-LOCK 2026-05-24** — Jeremias signed off on the lock at ~18:00 BST after
 the 20-seed PASS report. The pre-reg gates below are now binding; any future
 C3-vs-C2 comparison failing them triggers RETRACT per v1.8.1 discipline. The
 structural determinism (lateStd=0) means n_non_zero=20/20 is structurally
@@ -185,13 +188,14 @@ the earlier "regression" claim — apples-to-oranges error on
 
 **Risk acknowledged:** a 4th retraction (if the eventual C3 vs C2 comparison
 fails the gates above) freezes the goal-stack mechanism family per v1.8.1
-discipline. Keith priced this in at lock time.
+discipline. Jeremias priced this in at lock time.
 
 **v1.8 baseline reproduced.** Master v1.12.6 with `--restrict-late-to 4`
 produces lateMean=0.25 across all 3 seeds — identical to v1.8 baseline.
 Mechanism FIRES on master. Hook failures 0/0.
 
 **Pre-reg gates (config now explicit):**
+
 - Workload-validity preserved: **C2 lateMean ≥ 0.20, 20/20 seeds non-zero,
   using `--restrict-late-to 4`** ← flag is part of the gate definition
 - C3 lateMean STRICTLY_HIGHER than C2 on ≥ 12/20 seeds (paired permutation CI)
@@ -264,7 +268,7 @@ high (4th in family freezes the line), so (b)'s dry-run is critical.
 
 For each card:
 
-- Card 1 (vlPFC): [ ] LOCK → execute (a) source-read + (b) dry-run, return for lock | [ ] REJECT → reason: ___ | [x] DRAFT (worktree discovery: code SHIPPED, source-read now possible)
-- Card 2 (Pineal): [ ] LOCK | [ ] REJECT → reason: ___ | [x] DRAFT (worktree discovery: code SHIPPED in agent-a8d, source-read now possible)
+- Card 1 (vlPFC): [ ] LOCK → execute (a) source-read + (b) dry-run, return for lock | [ ] REJECT → reason: \_\_\_ | [x] DRAFT (worktree discovery: code SHIPPED, source-read now possible)
+- Card 2 (Pineal): [ ] LOCK | [ ] REJECT → reason: \_\_\_ | [x] DRAFT (worktree discovery: code SHIPPED in agent-a8d, source-read now possible)
 - Card 3 (E2 decision/handoff): [x] PROMOTE to `/plan-eng-review` track (D-batch shipped in v1.12.10; SDK contract changes now higher-leverage)
-- Card 4 (sequential-learning re-run): [x] **LOCK 2026-05-24** ← 20-seed PASS (lateMean=0.25, 20/20 non-zero); Keith signed off ~18:00 BST | [ ] REJECT | [ ] DRAFT
+- Card 4 (sequential-learning re-run): [x] **LOCK 2026-05-24** ← 20-seed PASS (lateMean=0.25, 20/20 non-zero); Jeremias signed off ~18:00 BST | [ ] REJECT | [ ] DRAFT

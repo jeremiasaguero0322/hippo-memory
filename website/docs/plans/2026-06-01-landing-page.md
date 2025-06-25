@@ -8,7 +8,7 @@
 ## Goal
 
 A single, stunning marketing landing page for **hippo-memory** (npm OSS lib, v1.15.0,
-MIT, repo `kitfunso/hippo-memory`) that converts a developer to `npm install -g
+MIT, repo `jeremiasaguero0322/hippo-memory`) that converts a developer to `npm install -g
 hippo-memory` + a GitHub star. Static Astro site, dark-premium aesthetic, deployed to
 Cloudflare Pages. Domain is TBD by the user later (deploy to the `*.pages.dev` URL now).
 
@@ -82,10 +82,10 @@ space, one tasteful display face + a mono for the terminal.
    pill. Mobile: condensed.
 2. **Hero**: H1 "Know what to forget." + sub "A memory layer for AI agents, modeled on
    the hippocampus. Decay by default, strength through use, provenance on every memory."
-   + install command block `npm install -g hippo-memory` with **copy-to-clipboard** +
-   primary CTA `Star on GitHub` + secondary `Read the docs`. Right/below: the **animated
-   terminal** (`hippo init --scan ~` -> `✓ memory across N repos` -> `hippo recall
-   "deploy bug"` -> a ranked result with a `[verified]` chip). Install is above the fold.
+   - install command block `npm install -g hippo-memory` with **copy-to-clipboard** +
+     primary CTA `Star on GitHub` + secondary `Read the docs`. Right/below: the **animated
+     terminal** (`hippo init --scan ~` -> `✓ memory across N repos` -> `hippo recall
+"deploy bug"` -> a ranked result with a `[verified]` chip). Install is above the fold.
 3. **Problem**: "Most AI memory saves everything and searches later." The repeated-bug
    story (the agent saw the failure four times, had no way to know it should remember).
    Sets up decay/strengthen as the answer. Pulled from README "Why this exists".
@@ -144,7 +144,8 @@ space, one tasteful display face + a mono for the terminal.
 ## Content: verified-only claims (HARD)
 
 Sourced from `README.md` + `package.json` (audited this episode):
-- v1.15.0, MIT, repo kitfunso/hippo-memory, npm `hippo-memory`, node >= 22.5.
+
+- v1.15.0, MIT, repo jeremiasaguero0322/hippo-memory, npm `hippo-memory`, node >= 22.5.
 - `74.0% R@5` LongMemEval (v0.11 BM25) / `73.8%` (v0.28 hybrid) — use "74% R@5" headline,
   footnote the split. NOT a "best published 86.8%/oracle" claim (asterisked/split-mismatched).
 - `926 tests, real DB, zero mocks`. `0 runtime deps`. Works-with + imports-from lists.

@@ -3,6 +3,7 @@
 **Date:** 2026-05-20
 **Plan:** `docs/plans/2026-05-20-f9-hybrid-retrieval-parity.md`
 **Predecessors:**
+
 - F13 baseline 79.0 / +F9-Sonnet-rerank 86.8 on oracle (Gate-B PASS, current cross-track best).
 - F14 baseline 42.0 / +F9-Sonnet-rerank 50.8 on `_s` (Gate-B FAIL @ 97.7; HARD RETRACTION).
 - F15 Opus-rerank 63.6 on `_s` (Gate-B FAIL @ 97.7; HARD RETRACTION).
@@ -100,6 +101,7 @@ The 97.7 threshold is **the same threshold F14/F15/F16 were measured against** �
 PASS = best F9 variant `recall@5 ≥ 0.977` on `_s`.
 
 **FAIL** = best F9 variant `recall@5 < 0.977` on `_s` → **HARD RETRACTION**:
+
 - Delete the BM25 corpus artifacts (`benchmarks/longmemeval/data/bm25_corpus_*.json`).
 - Delete the F9-specific dense index re-build artifacts (`benchmarks/longmemeval/data/turn_index_bge_s_f9.json.jsonl` if any).
 - Result doc retained as negative-result audit trail.
@@ -119,6 +121,7 @@ This is **descriptive characterisation, not a magnitude claim**, and any framing
 ## Cumulative-null acknowledgement
 
 Per `docs/RETRACTION.md:94-113`. F9 adds:
+
 - (i) `benchmarks/longmemeval/chunk_per_turn_bm25_index.mjs`
 - (ii) `benchmarks/longmemeval/chunk_per_turn_hybrid_retrieve.mjs`
 - (iii) BM25 corpus JSON artifacts (gitignored)
@@ -140,14 +143,14 @@ F9 introduces no `src/` mechanism change. `buildCorpus`, `tokenize`, the RRF mat
 
 ## Pre-registered cost and wall-time
 
-| Operation | Wall time | Cost |
-|---|---|---:|
-| BM25 corpus build (oracle) | <5 min | $0 |
-| BM25 corpus build (`_s`) | <30 min | $0 |
-| Dense index re-build (`_s`, BGE-base) | ~10h | $0 |
-| Hybrid retrieve (oracle, 500 queries × 4 cells) | <1h | $0 |
-| Hybrid retrieve (`_s`, 500 queries × 4 cells) | ~2h | $0 |
-| Result doc + outside-voice review | half day | $0 |
+| Operation                                       | Wall time | Cost |
+| ----------------------------------------------- | --------- | ---: |
+| BM25 corpus build (oracle)                      | <5 min    |   $0 |
+| BM25 corpus build (`_s`)                        | <30 min   |   $0 |
+| Dense index re-build (`_s`, BGE-base)           | ~10h      |   $0 |
+| Hybrid retrieve (oracle, 500 queries × 4 cells) | <1h       |   $0 |
+| Hybrid retrieve (`_s`, 500 queries × 4 cells)   | ~2h       |   $0 |
+| Result doc + outside-voice review               | half day  |   $0 |
 
 Total external API spend: **$0**. F9 runs entirely inside the sandbox with no blocked egress (BGE-base weights already vendored under F11; data acquired via the F14 GitHub mirror).
 
@@ -205,4 +208,4 @@ _Status: **NOT YET BINDING** — pending Gate (a) source-read confirmation in th
 4. (MEDIUM) Variant matrix expanded from 4 cells to 5: added dense-only (1.0/0.0) sanity cell; replaced 0.4/0.6 with 0.2/0.8 (memory-level-calibrated default was structurally over-weighting BM25 at turn granularity).
 5. (LOW) `_s` dense-rebuild wall-time revised from ~28h (e5-large era) to ~10h (BGE-base rate). Added explicit ≥10 GB disk pre-check.
 
-PASS_WITH_NOTES verdict held after revisions. `/plan-eng-review` (interactive) and `/codex consult` (cross-model adversarial) remain pending pre-execution per the dev-framework PLAN exit criteria; flagged for Keith's session.
+PASS_WITH_NOTES verdict held after revisions. `/plan-eng-review` (interactive) and `/codex consult` (cross-model adversarial) remain pending pre-execution per the dev-framework PLAN exit criteria; flagged for Jeremias's session.

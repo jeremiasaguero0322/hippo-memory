@@ -5,31 +5,38 @@
 ## 1.23.0 (2026-06-08): pluggable embedding providers (bring a frontier embedder)
 
 ### Added
+
 - **Pluggable embedding providers.** `config.embeddings.provider` now accepts `local` (default, zero-dependency `@xenova/transformers`) or an opt-in API provider: `openai`, `voyage`, or `cohere`. Bring a frontier embedder such as OpenAI `text-embedding-3-large` for frontier-class retrieval, while the default stays fully local with no API keys and no new runtime dependencies (API providers use the native `fetch` on Node 22.5+). The key is read from `OPENAI_API_KEY` / `VOYAGE_API_KEY` / `COHERE_API_KEY`. Optional `embeddings.apiBaseUrl` (https only; localhost may use http) and `embeddings.batchSize` (positive integer, default 64). API requests are bounded by a 30s timeout.
 
 ### Changed
+
 - **Provider-aware reindex identity.** The local provider keeps the bare model string as its identity, so existing stores are NOT re-indexed on upgrade. Switching to or from an API embedder (or changing the model or vector dimension) triggers the existing reindex path.
 - **`embeddings.enabled: false` now hard-disables embedding** for both local and API providers, which prevents unwanted paid API calls.
 - **Status surface.** `hippo status` and `hippo embed --status` now show the active provider, model, whether the API key is present, the vector dimension, and a reindex-pending hint, and still report cached counts when embeddings are disabled or a key was removed.
 
 ### Notes
+
 - Embedding stays best-effort on the add path: a provider failure never rejects a write. The explicit `hippo embed` backfill checkpoints progress per chunk and surfaces hard failures, so it never reports a false success. A malformed API response (wrong vector count or an empty vector) is treated as a hard failure so a reindex aborts atomically.
 - A real frontier-embedder LongMemEval benchmark (dual numbers: the zero-dependency local floor plus the frontier number) is a follow-up that must run on a host with API egress and a key. See `docs/FRONTIER_EMBEDDER_BENCHMARK.md`.
 
 ## 1.22.0 (2026-06-03): graph provenance anchored to the authoritative E2 object
 
 ### Fixed
+
 - **In-force E2 objects no longer drop out of the knowledge graph when their mirror memory is forgotten or consolidation-pruned.** Graph entity/relation provenance is now anchored to the authoritative E2 object (decision / policy / customer-note / project-brief) instead of the decaying memory mirror. Previously a decision or policy whose mirror memory decayed away (or was forgotten) silently vanished from `hippo graph extract` and graph recall, even while the object itself was still active. Now the object stays in the graph regardless of its mirror's lifecycle.
 
 ### Changed
+
 - **Migration v38.** `entities`/`relations` `memory_id` is now nullable (`ON DELETE SET NULL`; a recall pointer that survives mirror loss) plus new `source_object_type`/`source_object_id` columns. The dual-path guard accepts EITHER a live distilled/superseded memory OR an active/superseded same-tenant E2 object, and still rejects raw and cross-tenant rows (validated at insert and on an explicit object/tenant change, never on the mirror-forget transition). Closing an object removes its graph rows directly. The graph is a derived cache, so v38 rebuilds it rather than migrating data; schema version 37 to 38.
 
 ### Known follow-up
+
 - A tenant-level graph-rebuild signal is deferred (coordinated with the sleep enqueue subsystem). After upgrading, the graph re-derives on the next memory write or a manual `hippo graph extract`; closing a mirror-less object re-derives global reference edges on the next rebuild. No data is lost.
 
 ## 1.21.0 (2026-06-02): graph-retrieval stream into RRF (Track L / L1)
 
 ### Added
+
 - **Graph-retrieval RRF stream.** `hippo recall --graph-stream` fuses a third
   retrieval stream into the RRF ranking (beside BM25 and dense), re-ranking the
   in-pool candidates by graph proximity to the strong lexical seeds: a lexically-weak
@@ -41,6 +48,7 @@
   within the candidate pool.
 
 ### Notes
+
 - The stream lives in the rrf fusion path, so it needs embeddings (it stays inert
   until `hippo embed` has run) and anchors on the top-`seeds` lexical hits, so on a
   pool with fewer than `seeds` candidates it degrades to the 2-list fusion. Local
@@ -54,13 +62,14 @@
 ## 1.20.0 (2026-06-02): graph observability + visualization
 
 ### Added
+
 - **Inspect the graph.** `hippo graph show [--entity NAME] [--json]` dumps the
   entity/relation graph (entities grouped by type, then their edges) as text or
   JSON. `GET /v1/graph [?entity=NAME&limit=N]` returns the tenant's graph as JSON
   (auth-gated + tenant-scoped like sibling routes; reuses the shared list-limit
   validator so a fractional `?limit` is a 400, not a 500).
 - **Visualize the graph.** `hippo graph view [--out FILE] [--open]
-  [--format html|canvas] [--entity NAME]` generates a self-contained,
+[--format html|canvas] [--entity NAME]` generates a self-contained,
   dependency-free, offline, interactive HTML node-link diagram (server-computed
   deterministic layout; pan / zoom / hover / click-to-highlight; user strings
   escaped per sink so a name cannot inject script), or a JSON Canvas export that
@@ -68,6 +77,7 @@
   1-hop neighbours, and the edges among them).
 
 ### Notes
+
 - Read-only over the graph (uses `loadEntities` / `loadRelations` and new read
   helpers; no graph writes, so the graph-on-consolidated lint stays green). No
   migration. All reads run inside a single read snapshot so a concurrent rebuild
@@ -76,6 +86,7 @@
 ## 1.19.0 (2026-06-02): E3 sleep enqueue-hook (graph auto-rebuilds during sleep)
 
 ### Added
+
 - **Graph auto-rebuild on `hippo sleep`.** Every graph-source mutation (save/close
   of decision/policy/customer_note, and save/close/refresh of project_brief) now
   marks its tenant dirty via the `graph_extraction_queue`, and `hippo sleep` drains
@@ -86,6 +97,7 @@
   non-loopback egress.
 
 ### Changed
+
 - **`extractGraph` is now atomic.** The clear plus all inserts run inside one
   `BEGIN IMMEDIATE` transaction (`runGraphRebuildTransaction`), so two concurrent
   rebuilds serialize on the SQLite write lock instead of duplicating rows, and a
@@ -171,7 +183,7 @@
   on record, `close` retires it from either open or resolved. Incidents carry
   `linked_memory_ids`, a list of evidence-receipt memory ids validated against
   the same tenant on save. New CLI subcommands `hippo incident open|list|get|
-  resolve|close`, HTTP routes (`POST /v1/incidents`, `GET /v1/incidents`,
+resolve|close`, HTTP routes (`POST /v1/incidents`, `GET /v1/incidents`,
   `GET /v1/incidents/:id`, `POST /v1/incidents/:id/resolve`,
   `POST /v1/incidents/:id/close`), Python SDK methods (`open_incident`,
   `resolve_incident`, `close_incident`, `list_incidents`, `get_incident`, async
@@ -189,7 +201,7 @@
   superseded (replaced by a newer version) or active -> closed (retired with no
   successor). `steps` are validated as non-empty strings with DoS caps (200
   steps, 2000 chars each). New CLI subcommands `hippo process new|list|get|
-  supersede|close`, HTTP routes (`POST /v1/processes`, `GET /v1/processes`,
+supersede|close`, HTTP routes (`POST /v1/processes`, `GET /v1/processes`,
   `GET /v1/processes/:id`, `POST /v1/processes/:id/supersede`,
   `POST /v1/processes/:id/close`), Python SDK methods (`new_process`,
   `supersede_process`, `close_process`, `list_processes`, `get_process`, async
@@ -243,7 +255,7 @@
   `hippo brief` records a repo-scoped project brief (a `summary` body keyed to a
   `repo`) as a canonical `project_briefs` table row (source of truth, survives
   memory decay) plus a memory mirror. The distinguishing feature is `hippo brief
-  refresh "<repo>"`, which deterministically (no LLM) assembles the brief body from
+refresh "<repo>"`, which deterministically (no LLM) assembles the brief body from
   the repo's receipts (the tenant's memory rows tagged `path:<repo>`, excluding the
   brief's own mirror) and records it as a new version, superseding the repo's
   current active brief or creating v1; `--dry-run` prints the assembled brief
@@ -515,7 +527,7 @@ calibration in-PR.
   `computePlanningFallacyHint` is preserved as a thin backward-compat
   wrapper (returns `hint` or null), so external SDK consumers don't break.
 - **New CLI render**: `Planning fallacy: watching this query (reason: X).
-  <suggestion> [detected: "..."]` appears above the result list when the
+<suggestion> [detected: "..."]` appears above the result list when the
   watching variant fires. Same top placement as the hint.
 - **New MCP block**: `## Planning fallacy watch` prepended to the
   `hippo_recall` text response when the watching variant fires
@@ -587,13 +599,13 @@ calibration in-PR.
   response (alongside `## Anchoring hint` and `## Planning fallacy hint`)
   and rewrites the prefix to plain English. New format:
 
-      ## Cutoff
-      Showing 2 of 200 candidates; 28 dropped to fit limit, 1 suppressed by interference.
+        ## Cutoff
+        Showing 2 of 200 candidates; 28 dropped to fit limit, 1 suppressed by interference.
 
-      ---
+        ---
 
   CLI single-liner remains compact: `Cutoff: showing 2 of 200 candidates;
-  28 dropped to fit limit.`
+28 dropped to fit limit.`
 
 ### Changed
 
@@ -662,7 +674,7 @@ calibration in-PR.
 ### Known limitations
 
 - **CLI J1 single-shot mode does NOT accumulate history.** Each `hippo
-  recall` invocation spawns a fresh Node process, so the module-level
+recall` invocation spawns a fresh Node process, so the module-level
   ring buffer is recreated empty per invocation. J1 detection in CLI
   fires only when cmdRecall is called multiple times within a single
   long-running process (test harnesses, batch scripts that invoke
@@ -721,7 +733,7 @@ calibration in-PR.
   class match (multiple classes tie at best overlap score). Builds on
   the J3 prediction substrate shipped in v1.13.0.
   - New CLI render line: `Planning fallacy hint (class: X): <summary>
-    [detected: "..."]` appears above the result list when a hint fires.
+[detected: "..."]` appears above the result list when a hint fires.
   - New MCP text block: `## Planning fallacy hint` prepended to the
     `hippo_recall` response when a hint fires.
   - New HTTP wire-shape: optional `planningFallacyHint` field on the
@@ -773,7 +785,7 @@ calibration in-PR.
     `computePredictionBaserate` (single source of truth, no caller-site
     drift; folds plan-eng-critic round-1 HIGH advisory).
   - `PredictionBaserate` shape: `{ classTag, nClosed, nRatioEligible,
-    meanEstimate?, meanActual?, meanRatio?, p50Ratio?, mae?, summary }`.
+meanEstimate?, meanActual?, meanRatio?, p50Ratio?, mae?, summary }`.
     Estimate=0 rows count in `nClosed` + MAE but excluded from ratio calc
     (avoids div-by-zero); `nRatioEligible` exposes the subset for
     consumer transparency.
@@ -944,6 +956,7 @@ but were never `npm publish`ed. v1.12.11 makes the cumulative dashboard
 work user-available alongside the v0.2.5 E5 release.
 
 For per-episode detail, see the ui-brain-observatory entries below:
+
 - v0.2.1 E1: tag-based coloring
 - v0.2.2 E2: real edges (parents / conflicts / shared-tag pairs)
 - v0.2.3 E3: local graph view (N-hop neighborhood)
@@ -976,6 +989,7 @@ budget; E5 was spun out of E4 at task #106 and addressed each.
 ### What shipped
 
 **Pure helper `ui/src/state/projectAnchorOrder.ts`.**
+
 - `loadProjectAnchorOrder()` reads `hippo:projectAnchorOrder:v1` from
   localStorage. Two-layer validation: try/catch for JSON.parse, plus
   explicit shape check (Array.isArray(tags), nextIndex is number, every
@@ -994,10 +1008,11 @@ budget; E5 was spun out of E4 at task #106 and addressed each.
   future Reset Layout button (v0.3.0).
 
 **Pure helper `ui/src/engine/projectAnchors.ts`.**
+
 - `computeProjectAnchors(memories, order, bound, anchorStrength?)`
   returns `{byTag, byMemoryId, orderedTags}`.
 - Anchor angle: `(index * GOLDEN_ANGLE) % 2π` where `GOLDEN_ANGLE = π *
-  (3 - sqrt(5))`. Vogel sunflower spiral, dense + collision-free for any
+(3 - sqrt(5))`. Vogel sunflower spiral, dense + collision-free for any
   N up to ~50 indices. Each index has a permanent fixed angle, so
   adding new tags leaves existing anchor positions byte-identical (the
   AC20 stability guarantee, the structural fix for the E4 R2 issue v1
@@ -1012,6 +1027,7 @@ budget; E5 was spun out of E4 at task #106 and addressed each.
   (e.g. `path:hippo-tests` when `path:hippo` is the shorter winner).
 
 **`ui/src/engine/tagPalette.ts` refactor.**
+
 - New exported `pickShortestPathTag(tags, excludeSet?)` extracted from
   `pickColorTag`'s "path" branch. Shared with `computeProjectAnchors`
   (which passes `EXCLUDED_PATH_TAGS` as excludeSet). The "tag" branch
@@ -1020,6 +1036,7 @@ budget; E5 was spun out of E4 at task #106 and addressed each.
   shared helper for one caller.
 
 **`ui/src/engine/forceLayout.ts` extension.**
+
 - Exports `LAYOUT_BOUND = 30` constant. Consumers (scene.populate,
   computeProjectAnchors, ProjectsPanel mini-SVG) now share the magic
   number instead of duplicating `30`.
@@ -1029,6 +1046,7 @@ budget; E5 was spun out of E4 at task #106 and addressed each.
   Absent or empty config keeps E4 behavior byte-identical (back-compat).
 
 **`ui/src/engine/scene.ts` wiring.**
+
 - `populate()` loads the persisted order, reconciles current `path:*`
   tags, saves only when changed (reference-equality skip), computes
   AnchorLayout, caches it as `this.projectAnchorLayout`, and passes
@@ -1039,6 +1057,7 @@ budget; E5 was spun out of E4 at task #106 and addressed each.
   dep).
 
 **React state flow `useCanvasEngine.ts` + `LivingMap.tsx`.**
+
 - `useState<AnchorLayout | null>(null)` in `useCanvasEngine`, set in the
   same effect as `setEdgeCounts` right after `scene.populate()` returns
   (the synchronous read on the same render). Returned from the hook.
@@ -1049,6 +1068,7 @@ budget; E5 was spun out of E4 at task #106 and addressed each.
   Sidebar.
 
 **Sidebar Projects mini-panel `ui/src/components/ProjectsPanel.tsx`.**
+
 - Lists projects in persistent-anchor-index order (first-seen across
   sessions). Subtitle `(ordered by first-seen)` so users aren't
   surprised by non-alpha order.
@@ -1065,6 +1085,7 @@ budget; E5 was spun out of E4 at task #106 and addressed each.
   qualifying path tags exist.
 
 **`ui/src/components/Header.tsx` external sync mirror.**
+
 - The external query sync effect now mirrors ANY non-equal external
   change into the local input (was: only empty-clear). Click on a
   ProjectsPanel row sets `filterState.query = "path:hippo"` via
@@ -1074,11 +1095,13 @@ budget; E5 was spun out of E4 at task #106 and addressed each.
   never gets clobbered by an echo of its own pipeline.
 
 **`ui/src/components/Sidebar.tsx`.**
+
 - New `projects` prop. ProjectsPanel mounted between ViewPanel and the
   Filters header, matching the established between-section pattern from
   E1's ViewPanel insertion.
 
 **`ui/src/tokens.css`.**
+
 - New `.project-row:hover { background: var(--ink-faint); }` rule for
   the new Sidebar rows. Intentionally NO `:focus-visible` override on
   this class: the global `*:focus-visible` rule (2px outline) already
@@ -1092,6 +1115,7 @@ plan critic rounds + 1 code-review round + 1 independent-review round +
 1 ship-readiness round).
 
 Major v1 -> v2 changes (R1 critic carry-over):
+
 - Switched anchor angle from `slotCount = max(1, nextIndex)` mod-N
   formula (which shifts every existing anchor when N grows, the exact
   E4 R2 bug E5 was spun out to fix) to golden-angle packing where each
@@ -1110,6 +1134,7 @@ Major v1 -> v2 changes (R1 critic carry-over):
 - Fixed SVG mini-map geometry to a single coordinate system.
 
 v2 -> v2.1 surgical (R2 PASS-with-must-fix carry-over):
+
 - Scoped `pickShortestPathTag` to path-mode only; tag-mode keeps its
   inline non-path filter.
 - Tightened load validation to verify every inner tuple is
@@ -1118,22 +1143,23 @@ v2 -> v2.1 surgical (R2 PASS-with-must-fix carry-over):
   have downgraded the global focus standard.
 
 Review fold-in (independent-review-critic must-fix):
+
 - Header search input mirrors non-empty external query changes so the
   ProjectsPanel click affords visible feedback.
 - Pluralization in aria-label: `1 memory` vs `N memories`.
 
 ### Critic record
 
-| Critic | Round | Verdict | Score |
-|---|---|---|---|
-| plan-eng-critic | R1 | fail | 4 |
-| plan-design-critic | R1 | PASS-with-fixes | 8 |
-| plan-eng-critic | R2 | PASS-with-fixes | 7 |
-| plan-design-critic | R2 | PASS-with-fixes | 8 |
-| code-review-critic | R1 | fail | 7 |
-| code-review-critic | R2 | PASS | 9 |
-| independent-review-critic | R1 | PASS-with-fixes | 78 |
-| ship-readiness-critic | R1 | PASS-with-fixes | 78 |
+| Critic                    | Round | Verdict         | Score |
+| ------------------------- | ----- | --------------- | ----- |
+| plan-eng-critic           | R1    | fail            | 4     |
+| plan-design-critic        | R1    | PASS-with-fixes | 8     |
+| plan-eng-critic           | R2    | PASS-with-fixes | 7     |
+| plan-design-critic        | R2    | PASS-with-fixes | 8     |
+| code-review-critic        | R1    | fail            | 7     |
+| code-review-critic        | R2    | PASS            | 9     |
+| independent-review-critic | R1    | PASS-with-fixes | 78    |
+| ship-readiness-critic     | R1    | PASS-with-fixes | 78    |
 
 plan-eng R1 caught two CRIT issues that would have shipped a broken
 stability guarantee: the slotCount-mod angle formula reintroduced the
@@ -1153,6 +1179,7 @@ folded in-stage.
 ### Tests
 
 `npm test --run` from `ui/`: 220 / 220 pass across 14 test files.
+
 - `projectAnchorOrder.test.ts` 16 new (load/save, append-only,
   reference-equality skip, JSON shape, inner-tuple corruption,
   QuotaExceededError silent-skip).
@@ -1193,6 +1220,7 @@ pairs pull together; isolated memories float at the periphery. Final
 positions become a function of STRUCTURE, not embedding-variance.
 
 E4 closes the Obsidian-inspired graph upgrades stack:
+
 - v0.2.1 E1 color-by-tag (PR #61)
 - v0.2.2 E2 real edges (PR #62)
 - v0.2.3 E3 local graph view (PR #63)
@@ -1205,6 +1233,7 @@ That work will land separately.
 ### What shipped
 
 **Pure helper `ui/src/engine/forceLayout.ts`.**
+
 - `buildForceLayout(memories, adjacency, seedPositions, config)` factory.
 - 2D simulation on the XZ plane; scene-Y stays as layer offset
   (LAYER_Y_OFFSET) so layer stratification is preserved.
@@ -1224,6 +1253,7 @@ That work will land separately.
   are dropped at init (no throw on deleted-memory race).
 
 **Scene engine integration (`ui/src/engine/scene.ts`).**
+
 - `BrainScene.populate` signature gains an `adjacency` arg; LivingMap
   owns the memoization and passes both to scene.populate (for force
   layout) AND to its own `localNeighborhood` useMemo (E3). Single
@@ -1248,19 +1278,21 @@ That work will land separately.
   Replay-on-subscribe handles the React-effect-after-paint race.
 
 **Layer-Y drop (the original "blue blob" root cause).**
+
 - `scene.ts:275` y formula was `pos[1] * SPREAD * 0.5 + layerY + jitter`
   (PCA-y bled into vertical position). Now `layerY + jitter` only. The
   3D shape becomes a clean 3-tier layered slab with structural XZ
   clustering; layer stratification is unambiguous.
 
 **React wiring.**
+
 - `useCanvasEngine` accepts `adjacency` as a prop (owned by LivingMap),
   subscribes once to `scene.onSettleStateChange`, exposes `forceSettling`
   state (typed `"initial" | "refresh" | undefined`). The "initial" /
   "refresh" discriminator distinguishes first-load mass-drift from a
   memory-refresh re-settle.
 - `LivingMap` builds `adjacency = useMemo(buildAdjacency, [memories,
-  conflicts])` BEFORE the `localNeighborhood` + `visibleIds` useMemos so
+conflicts])` BEFORE the `localNeighborhood` + `visibleIds` useMemos so
   no TDZ on first render (code-review-critic R1 caught this exact crash
   when adjacency was originally hoisted to useCanvasEngine's return).
 - `BottomBar.buildAffordance` gains a 4th `forceSettling` arg; when set,
@@ -1269,7 +1301,7 @@ That work will land separately.
   the worst-case 6-clause string doesn't crowd out the left/center
   regions.
 - Reduced-motion users: `useCanvasEngine` checks `source ===
-  "reduced-motion"` in the subscription and skips the React state
+"reduced-motion"` in the subscription and skips the React state
   update, so the affordance never appears for users who don't see the
   animation.
 
@@ -1279,25 +1311,25 @@ That work will land separately.
 critic rounds + 2 code-review rounds + 1 independent-review round).
 
 Scope reduction in v3: per-project anchor forces were initially in scope
-(Keith's option-3 pick) but the per-anchor design surfaced 3 separate
+(Jeremias's option-3 pick) but the per-anchor design surfaced 3 separate
 HIGH issues in R2 critic. Splitting to E5 (task #106) lowered cumulative
 risk; E4 ships the lean d3-force replacement.
 
 ### Critic record
 
-| Critic | Round | Verdict | Score |
-|---|---|---|---|
-| plan-eng-critic | R1 | fail | 50 |
-| plan-design-critic | R1 | fail | 55 |
-| plan-eng-critic | R2 | fail | 70 |
-| plan-design-critic | R2 | fail | 70 |
-| plan-eng-critic | R3 | fail | 78 |
-| plan-design-critic | R3 | PASS | 82 |
-| plan-eng-critic | R4 | PASS | 80 |
-| plan-design-critic | R4 | PASS | 70 |
-| code-review-critic | R1 | fail | 35 |
-| code-review-critic | R2 | PASS | 90 |
-| independent-review-critic | R1 | PASS | 85 |
+| Critic                    | Round | Verdict | Score |
+| ------------------------- | ----- | ------- | ----- |
+| plan-eng-critic           | R1    | fail    | 50    |
+| plan-design-critic        | R1    | fail    | 55    |
+| plan-eng-critic           | R2    | fail    | 70    |
+| plan-design-critic        | R2    | fail    | 70    |
+| plan-eng-critic           | R3    | fail    | 78    |
+| plan-design-critic        | R3    | PASS    | 82    |
+| plan-eng-critic           | R4    | PASS    | 80    |
+| plan-design-critic        | R4    | PASS    | 70    |
+| code-review-critic        | R1    | fail    | 35    |
+| code-review-critic        | R2    | PASS    | 90    |
+| independent-review-critic | R1    | PASS    | 85    |
 
 code-review-critic R1 caught a real TDZ ReferenceError on `adjacency`
 that tests + vite build both missed. R2 verified the flow-inversion fix.
@@ -1348,6 +1380,7 @@ memory plus its N-hop neighborhood (default depth 2) via the explicit
 edges added in E2. Esc clears both the focus AND the selection together.
 
 E3 of 4 in the Obsidian-inspired graph upgrades stack:
+
 - v0.2.1 E1 color-by-tag (PR #61)
 - v0.2.2 E2 real edges (PR #62)
 - v0.2.3 E3 local graph view (this release)
@@ -1356,6 +1389,7 @@ E3 of 4 in the Obsidian-inspired graph upgrades stack:
 ### What shipped
 
 **`FilterState` extension.**
+
 - New `LocalViewState { centerId, depth }` interface + `localView` field on
   `FilterState`. View AND filter state: included in `isFilterActive` (drives
   scene.setFiltered line-visibility filter) and cleared by `resetFilters`
@@ -1366,6 +1400,7 @@ E3 of 4 in the Obsidian-inspired graph upgrades stack:
   undefined.
 
 **Pure helper: `ui/src/engine/localNeighborhood.ts`.**
+
 - `buildAdjacency(memories, conflicts)` unions conflict pairs (both
   directions) + shared-tag pairs from E2's `computeSharedTagPairs`. Hoisted
   to a `useMemo` in LivingMap so it rebuilds only when memories or
@@ -1377,6 +1412,7 @@ E3 of 4 in the Obsidian-inspired graph upgrades stack:
   on a 1373-memory + ~3000-edge adjacency (verified at test time).
 
 **Scene engine extension (Obsidian default: both endpoints must be visible).**
+
 - `BrainScene.setFiltered` extends to filter line visibility too: a line
   is visible only when both endpoint IDs are in the visible set. No frayed
   half-lines. Applies to conflictLines + sharedTagEdges + tendrils (the
@@ -1385,6 +1421,7 @@ E3 of 4 in the Obsidian-inspired graph upgrades stack:
 - `buildSharedTagEdges` userData payload added: `{aId, bId}`.
 
 **`FocusButton` component (DetailPanel header LEFT, distinct from esc on right).**
+
 - Three labels: `focus` (idle) / `focused` (this memory is the center, rust
   accent, non-interactive) / `recenter here` (focus active elsewhere, rust
   text). aria-labels disambiguate each state for screen readers.
@@ -1392,18 +1429,21 @@ E3 of 4 in the Obsidian-inspired graph upgrades stack:
   no-op (`if (isCenter) return`).
 
 **BottomBar dynamic affordance.**
+
 - `buildAffordance` gains an optional 3rd arg `localView?: {size, cappedFrom?}`.
   When local view is active, appends `view = local (N)` to the affordance
   string (or `view = local (N, capped from M)` when the depth-1 fallback
   triggered). Orientation cue when DetailPanel is closed.
 
 **Esc-clears-both wire.**
+
 - `onClickMemory(null)` is the convergence point for all 3 selection-clear
   paths (Esc key via scene.deselect, esc button via DetailPanel onClose,
   click-empty-space via scene.handleClick). All three paths clear both
   `selectedMemory` and `localView`. Stepped Esc deferred to v0.3.0+.
 
 **Stale-centerId guard.**
+
 - App.tsx `setLocalView` callback verifies `centerId` exists in current
   `memories` at set-time. LivingMap `useEffect` clears `localView` if the
   memory is later deleted from the visible set. Both windows covered.
@@ -1415,14 +1455,14 @@ rounds).
 
 ### Critic record
 
-| Critic | Round | Verdict | Score |
-|---|---|---|---|
-| plan-eng-critic | R1 | fail | 62 |
-| plan-design-critic | R1 | fail | 58 |
-| plan-eng-critic | R2 | PASS | 88 |
-| plan-design-critic | R2 | PASS | 84 |
-| code-review-critic | R1 | PASS | 88 |
-| independent-review-critic | R1 | PASS | 89 |
+| Critic                    | Round | Verdict | Score |
+| ------------------------- | ----- | ------- | ----- |
+| plan-eng-critic           | R1    | fail    | 62    |
+| plan-design-critic        | R1    | fail    | 58    |
+| plan-eng-critic           | R2    | PASS    | 88    |
+| plan-design-critic        | R2    | PASS    | 84    |
+| code-review-critic        | R1    | PASS    | 88    |
+| independent-review-critic | R1    | PASS    | 89    |
 
 ### Tests
 
@@ -1467,6 +1507,7 @@ sharing >=2 non-path tags. Makes the live 1373-memory fixture visibly-edged
 for the first time (1117 resolved conflicts now render where 0 did before).
 
 E2 of 4 in the Obsidian-inspired graph upgrades stack:
+
 - v0.2.1 E1 color-by-tag (PR #61)
 - v0.2.2 E2 real edges (this release)
 - v0.2.3 E3 local graph view (queued)
@@ -1475,6 +1516,7 @@ E2 of 4 in the Obsidian-inspired graph upgrades stack:
 ### What shipped
 
 **BE: `listMemoryConflicts` `'*'` sentinel.**
+
 - `src/store.ts:2030` adds a `'*'` sentinel that skips the WHERE-on-status
   clause. 4 SQL branches (tenanted vs unscoped, all-statuses vs specific).
   All 7 existing callers (cli x5, mcp x2, dashboard x1) pass `'open'` or
@@ -1484,6 +1526,7 @@ E2 of 4 in the Obsidian-inspired graph upgrades stack:
   for the `open_conflicts` badge stat so its meaning stays unchanged.
 
 **UI: shared-tag edge engine.**
+
 - New `ui/src/engine/sharedTagPairs.ts`: pure helper
   `computeSharedTagPairs(memories, opts)` with tiered cap (softCap=50,
   hardCap=300, perTagTopK=15). Tags under softCap enumerate all pairs;
@@ -1494,16 +1537,18 @@ E2 of 4 in the Obsidian-inspired graph upgrades stack:
 - `BrainScene.buildSharedTagEdges()` bails on n>500 (matches existing
   tendril bail); HARD_EDGE_CAP=2000 protects against pathological filters.
   Renders `COLOR_EDGE` (#7a6f63 warm grey, distinct from COLOR_DIM and
-  TAG_FALLBACK_COLOR) hairlines at opacity 0.18 + 0.04 * sharedCount
+  TAG_FALLBACK_COLOR) hairlines at opacity 0.18 + 0.04 \* sharedCount
   (range 0.26-0.42; perceptible on parchment).
 
 **UI: conflict edges status-aware.**
+
 - `BrainScene.buildConflictLines()` encodes status in SHAPE (open dashed
   0.3/0.2, resolved dotted 0.05/0.15) not opacity. Opacity stays a score-
   scaled strength signal. Stores `status` on `line.userData` for use by
   `getEdgeCounts()`.
 
 **UI: race-free affordance plumbing.**
+
 - New `BrainScene.getEdgeCounts(): EdgeCounts` (public). useCanvasEngine
   reads it synchronously immediately after `populate()` so React state
   matches scene state without a getter-polling race. populate() has a
@@ -1516,6 +1561,7 @@ E2 of 4 in the Obsidian-inspired graph upgrades stack:
   `EdgeCounts` interface exported from scene.ts.
 
 **dispose() leak fix.**
+
 - `BrainScene.dispose()` now disposes sharedTagEdges geometry+material on
   full unmount (independent-review-critic R1 catch; populate-teardown
   path was already correct).
@@ -1532,7 +1578,7 @@ E2 of 4 in the Obsidian-inspired graph upgrades stack:
 `docs/plans/2026-05-25-real-edges.md` (v1 -> v2 through 2 plan critic
 rounds, final PASS score 82 each).
 
-Scope reduction from Keith's original "BE producer backfill" pick:
+Scope reduction from Jeremias's original "BE producer backfill" pick:
 discover overturned the premise. `parents` data is 0% populated across
 all 1391 memories (no superseded_by, no dag_parent_id), so no source
 data to backfill. Conflict producer already writes correctly; only
@@ -1540,15 +1586,15 @@ exposure was needed. Net scope ~1.5d (down from 3-4d).
 
 ### Critic record
 
-| Critic | Round | Verdict | Score |
-|---|---|---|---|
-| plan-eng-critic | R1 | fail | 62 |
-| plan-design-critic | R1 | fail | 58 |
-| plan-eng-critic | R2 | **PASS** | **82** |
-| plan-design-critic | R2 | **PASS** | **82** |
-| code-review-critic | R1 | **PASS** | **88** |
-| independent-review-critic | R1 | fail | 84 |
-| independent-review-critic | R2 | **PASS** | **92** |
+| Critic                    | Round | Verdict  | Score  |
+| ------------------------- | ----- | -------- | ------ |
+| plan-eng-critic           | R1    | fail     | 62     |
+| plan-design-critic        | R1    | fail     | 58     |
+| plan-eng-critic           | R2    | **PASS** | **82** |
+| plan-design-critic        | R2    | **PASS** | **82** |
+| code-review-critic        | R1    | **PASS** | **88** |
+| independent-review-critic | R1    | fail     | 84     |
+| independent-review-critic | R2    | **PASS** | **92** |
 
 Independent-review-critic R1 caught a real dispose() leak that 4 prior
 critic rounds missed. Fresh-eyes review earned its keep.
@@ -1635,7 +1681,7 @@ remains a filter in the existing FilterPanel.
   contrast assertions for both TAG_PALETTE and PATH_PALETTE.
 - `contrast.test.ts`: WCAG luminance + contrastRatio helpers.
 - `ViewPanel.test.tsx`: 3-button render + aria-checked + click handler
-  + radiogroup labelling.
+  - radiogroup labelling.
 - `filterState.test.ts`: colorMode is NOT in isFilterActive; deriveVisibleIds
   output is invariant under colorMode change.
 
@@ -1668,7 +1714,7 @@ Final ship of the UI hybrid-v4 parchment revamp through 7 stacked PRs
   to clear, freeze button with F shortcut.
 - **Sidebar (340px right)**: Memory Layers panel with per-layer bars,
   Selected memory hint, Filters with reset, Tag cloud with log-scaled
-  weight + path:* demotion.
+  weight + path:\* demotion.
 - **Map area framed** with persistent 1px border + map-bg tint + 24px gutter.
 - **Three.js node rendering**: parchment clearColor, NoToneMapping,
   bloom disabled, solid spheres (emissive removed), subtle halos.
@@ -1735,10 +1781,11 @@ hardening pass. Manual keyboard + SR walkthrough verified.
 ## 1.12.10 (2026-05-24): D1+D2+D3+D4+D5 design picks bundled ship
 
 All five design decisions from `docs/design-decisions/2026-05-24-blocked-items.md`
-authorized via Keith's "go with your picks for all 5" — shipped as one
+authorized via Jeremias's "go with your picks for all 5" — shipped as one
 release. Multi-tenant story now coherent end-to-end.
 
 ### D1 — `/v1/sleep` response shape redact-on-egress
+
 - New `src/sleep-redact.ts`: `redactSleepResultForCaller(result, ctx)`
 - Non-loopback non-self admin gets cross-tenant counters zeroed
   (`deduped.crossDups`, `.semDups`, `.epiDups`; `audit.errorsRemoved`,
@@ -1753,6 +1800,7 @@ release. Multi-tenant story now coherent end-to-end.
 - Tests: `tests/sleep-redact.test.ts` (5 cases).
 
 ### D2 — Consolidate audit row tagged `__host__` synthetic tenant
+
 - `api.sleep` consolidate row now tags `tenant_id='__host__'` instead
   of `ctx.tenantId`. Honest about scope: `api.sleep` is host-wide.
 - `actor` field unchanged (operator traceable).
@@ -1766,6 +1814,7 @@ release. Multi-tenant story now coherent end-to-end.
   `server-audit-route-consolidate.test.ts`).
 
 ### D3 — Non-loopback serving: lock-step commitment
+
 - New `docs/process/non-loopback-sequencing.md` — single-source-of-truth
   for what gates close BEFORE `HIPPO_BIND_ALL` (or equivalent) ships.
 - Decision: no flag-first / "behind a feature flag" shipping. Lock-step
@@ -1775,6 +1824,7 @@ release. Multi-tenant story now coherent end-to-end.
 - No code change; commitment doc only.
 
 ### D4 — `hippo_peers` tenant-scope by default
+
 - `listPeers(globalRoot?, tenantId?)` — when `tenantId` provided,
   filters global entries to that tenant before aggregating projects.
   Undefined = host-wide (back-compat).
@@ -1791,6 +1841,7 @@ release. Multi-tenant story now coherent end-to-end.
   CLI, `listPeers(root, undefined)` programmatically, or direct SQL.
 
 ### D5 — 24h soak harness: confirmed no active "soak-tested" claim
+
 - Grep of `docs/` / `ROADMAP*.md` / `README.md` confirmed: no active
   doc currently claims `soak-tested`. Historical `docs/plans/` files
   correctly call it `scaffold only`.
@@ -1798,9 +1849,11 @@ release. Multi-tenant story now coherent end-to-end.
 - No code or doc change required.
 
 ### Tests
+
 1842 passed / 4 skipped / 0 failed across 254 files (+8 since v1.12.9).
 
 ### Notes
+
 - Bundled ship lets the multi-tenant story land coherently in one
   release rather than spread across 5 incremental patches.
 - D1 + D3 are layered-defence work for the future non-loopback story;
@@ -1813,11 +1866,12 @@ release. Multi-tenant story now coherent end-to-end.
 Closes A5 v2 M6 from `TODOS.md`: "Audit log unbounded growth." The
 `audit_log` table grows by one row per recall/write/outcome/sleep/
 supersede/promote/forget/archive_raw/auth_revoke/auth_create call. On a
-long-running deployment this accumulates to millions of rows. Keith's
+long-running deployment this accumulates to millions of rows. Jeremias's
 own DB has `total_recalled: 17256` — every one of those left an audit
 row.
 
 ### Shipped
+
 - **`hippo audit prune --older-than <Nd> [--dry-run] [--tenant <t>]`**
   CLI. Accepts both plain integer days (`30`) and `d`-suffixed form
   (`30d`). Per-tenant by default (matches existing audit CLI
@@ -1836,19 +1890,22 @@ row.
   parallel-allow-list audit step.
 
 ### Tests
+
 - 23 unit cases in `tests/audit-prune.test.ts`: parseOlderThanFlag
   (12 cases), computeCutoff (2), pruneAuditLog (9 — delete + preserve,
   per-tenant isolation, dry-run, audit_prune metadata, zero-count
   prune, invalid input rejection, the audit_prune row not pruning
   itself).
 - 8 CLI integration cases in `tests/audit-prune-cli.test.ts`: prune
-  + report count, --dry-run, --json output, plain integer days,
-  --tenant scope, missing --older-than, invalid --older-than, --help.
+  - report count, --dry-run, --json output, plain integer days,
+    --tenant scope, missing --older-than, invalid --older-than, --help.
 
 ### Full suite
+
 1829 passed / 4 skipped / 0 failed across 251 files.
 
 ### Notes
+
 - Regulatory floor friendly: every prune emits an `audit_prune` row in
   the audit trail with cutoff + count, so the maintenance op itself is
   recorded.
@@ -1866,6 +1923,7 @@ happy-path e2e: registered team → webhook → memory written with the
 mapped tenant_id.
 
 ### Shipped
+
 - **`tests/slack-webhook-multi-workspace-tenant.test.ts`** (4 new cases):
   - Registered team routes the ingested memory to the mapped tenant
     (NOT HIPPO_TENANT fallback when slack_workspaces is non-empty)
@@ -1878,14 +1936,14 @@ mapped tenant_id.
 
 ### Coverage map after this release
 
-| Layer | Test |
-|---|---|
-| `resolveTenantForTeam` unit | `tests/slack-tenant-routing.test.ts` |
-| Workspaces CLI add/list/remove unit | `tests/slack-workspaces.test.ts` |
-| Workspaces CLI integration | `tests/slack-workspaces-cli.test.ts` |
-| Unroutable foreign team → DLQ | `tests/v039-slack-hardening.test.ts` |
-| Parse-failure tenant attribution | `tests/slack-webhook-parse-failure-tenant.test.ts` |
-| **e2e happy path + isolation** | **`tests/slack-webhook-multi-workspace-tenant.test.ts` (NEW)** |
+| Layer                               | Test                                                           |
+| ----------------------------------- | -------------------------------------------------------------- |
+| `resolveTenantForTeam` unit         | `tests/slack-tenant-routing.test.ts`                           |
+| Workspaces CLI add/list/remove unit | `tests/slack-workspaces.test.ts`                               |
+| Workspaces CLI integration          | `tests/slack-workspaces-cli.test.ts`                           |
+| Unroutable foreign team → DLQ       | `tests/v039-slack-hardening.test.ts`                           |
+| Parse-failure tenant attribution    | `tests/slack-webhook-parse-failure-tenant.test.ts`             |
+| **e2e happy path + isolation**      | **`tests/slack-webhook-multi-workspace-tenant.test.ts` (NEW)** |
 
 ### Tests
 
@@ -1902,7 +1960,7 @@ mapped tenant_id.
 Fixes a real user-facing bug: on a hippo DB where migration v16 had
 partial-applied (api_keys + audit_log tables missing despite
 schema_version recorded as >= 16), every `hippo context` invocation
-printed `Error: no such table: api_keys` to stderr. Surfaced on Keith's
+printed `Error: no such table: api_keys` to stderr. Surfaced on Jeremias's
 ~/.hippo/hippo.db on 2026-05-24, visible as repeated noise on every
 UserPromptSubmit hook firing.
 
@@ -1922,7 +1980,7 @@ UserPromptSubmit hook firing.
 
 Surprising finding: the migration runner has wrapped each migration's
 `up()` in `BEGIN ... COMMIT` since the very first SQLite commit
-(`2cf72e7`). So the partial-apply on Keith's DB did NOT happen through
+(`2cf72e7`). So the partial-apply on Jeremias's DB did NOT happen through
 missing atomicity — the wrapping has always been correct. Possible causes
 of the observed state:
 
@@ -1935,6 +1993,7 @@ Without forensic logs the precise cause stays unknown. The fix is the
 same regardless: v27 heals the symptom, v26 won't crash on the input.
 
 ### Tests
+
 - 5 cases in `tests/db-migration-v27-self-heal.test.ts`: heals
   partial-v16 state, api_keys has role column, audit_log has v16 shape,
   v27 is no-op on healthy DB, v26 ALTER no-ops when api_keys is missing.
@@ -2032,6 +2091,7 @@ scenario IDs (`login_500_error_after_deploy`) leaked into ambient noise
 fixtures via shared tokens, inflating BM25 recall from ~30% to ~88%.
 
 Pre-commit checklist:
+
 1. List every string in both signal-data and noise-data fixtures.
 2. For each, confirm intentional signal OR opaque enough (e.g. `S1A2B3`,
    ULID).
@@ -2043,6 +2103,7 @@ multi-seed harnesses + paired-comparison statistics, workload-validity
 gate before mechanism gate) and an eval-card template.
 
 ### Notes
+
 - No schema migration. No breaking changes. All 5 changes are additive
   hardening.
 - Full suite: see ship report.
@@ -2052,16 +2113,19 @@ gate before mechanism gate) and an eval-card template.
 Closes the v0.38 E1.3 v2 follow-up: "workspace registration CLI". Today operators populating the `slack_workspaces` table for multi-workspace deployments had to write direct SQL. This release adds the CLI surface.
 
 ### Shipped
+
 - **`hippo slack workspaces add --team <T> --tenant <t>`** — registers a Slack team_id → hippo tenant_id mapping. Upserts on team_id conflict (operators moving workspaces between tenants shouldn't need a delete+add dance).
 - **`hippo slack workspaces list`** — tab-separated rows (team_id, tenant_id, added_at) sorted by team_id. Empty-state message routes operators to the HIPPO_TENANT fallback explanation.
 - **`hippo slack workspaces remove --team <T>`** — deletes a registration; reports not-found on miss with non-zero exit.
 - Helper module at `src/connectors/slack/workspaces.ts` keeps SQL apart from CLI for unit-testability (mirrors the `connectors/slack/dlq.ts` pattern).
 
 ### Tests
+
 - 7 unit cases in `tests/slack-workspaces.test.ts` (real-DB per project rule): insert+envelope, upsert behaviour, empty-state list, stable sort, remove returns true/false, monotonic addedAt.
 - 10 CLI integration cases in `tests/slack-workspaces-cli.test.ts`: add/list/remove happy paths, upsert via two adds, not-found-on-remove, usage errors for missing flags, --help short-circuit.
 
 ### Notes
+
 - No schema migration — `slack_workspaces` table has existed since v17 (migration in `src/db.ts`).
 - No HTTP route — workspace registration is an operator-CLI concern, not a runtime API. The existing `resolveTenantForTeam` (server.ts) already reads this table on every Slack webhook.
 - 6th reproduce-check WIN of the v1.12.x sweep arc surfaced that `hippo slack dlq replay` (the sibling follow-up) was already shipped at `cli.ts:5118` — only the workspaces half remained.
@@ -2082,12 +2146,14 @@ PyPI: `hippo-memory-sdk@0.2.0`. Closes 3 of 5 v0.1.0 README-documented limitatio
 - **`AuthCreated.key` renamed to `AuthCreated.plaintext`** — the v0.1 `key` field was a model bug never exercised by any integration test (the server returns `plaintext`, not `key`; the model would have raised `ValidationError` on any real auth_create call). v0.2 fixes this. Consumers reading `result.key` see `AttributeError`; switch to `result.plaintext`. Caught while writing the v0.2 sync integration tests.
 
 ### Tests
+
 - 8 cases in `tests/test_sync_client.py` covering health, remember+recall roundtrip, get_context, outcome, auth_create (admin + member), auth_list with role, error handling.
 - 4 cases in `tests/test_projected.py` (pure unit) covering cli-shape projection, global=True/None handling, optional-fields pass-through.
 - Updated `tests/test_models.py` `test_auth_models_roundtrip` for the `key` → `plaintext` rename + role field.
 - Full Python suite: **35 passed in 26s** (real-server integration via `node bin/hippo.js serve` fixture).
 
 ### Migration notes
+
 - **Sync mode opt-in:** `from hippo_memory import HippoSync` (alongside existing `Hippo`).
 - **Server compatibility:** v0.2.0 SDK works against hippo-memory server >=1.11.4 (role fields are optional in models). For full role support (admin gate + audit emit), use server >=1.12.4.
 - **AuthCreated breaking change:** rename `result.key` → `result.plaintext` in any v0.1 caller code. The v0.1 field was never functional end-to-end.
@@ -2102,6 +2168,7 @@ PATCH release. Closes the v1.12.3 CHANGELOG-flagged deferral (auth_create un-aud
 - **`'auth_create'` added to `AuditOp` union** (`src/audit.ts`) + both `VALID_AUDIT_OPS` Sets (`src/cli.ts:4712`, `src/server.ts:71`). `hippo audit list --op auth_create` and `GET /v1/audit?op=auth_create` now work.
 
 ### Tests
+
 - 6 cases in `tests/auth-create-audit.test.ts`:
   - Default emit: label + role in metadata, targetId matches keyId, actor matches ctx.
   - Default role logs admin; explicit member logs member.
@@ -2111,6 +2178,7 @@ PATCH release. Closes the v1.12.3 CHANGELOG-flagged deferral (auth_create un-aud
 - Full suite: 1730 passed + 4 skipped + 0 failures.
 
 ### Migration notes
+
 - **No DB migration.** `audit_log` table already supports the new op (the column is `TEXT`).
 - **No required updates for existing callers.** Audit emit is a side-effect; mint return shape unchanged.
 
@@ -2127,19 +2195,22 @@ PATCH release. Bundles two LOW-priority v1.12.0 sub-1 follow-ups: surface the `a
 - **`ApiKeyListItem.role: 'admin' | 'member'`** (`src/auth.ts`). `listApiKeys` SELECT extended to read the column. Fail-safe-to-member cast: any non-`'admin'` value (legacy NULL, corrupted row, future-unknown enum value) reads as `'member'` — never silently grants admin.
 
 ### Tests
+
 - 5 cases in `tests/auth-role-cli-surfacing.test.ts`: authCreate default-admin, explicit-admin, member; listApiKeys returns role per row; fail-safe-to-member on corrupted role value.
 - Existing `tests/auth.test.ts` 5 cases still pass (back-compat invariant).
 
 ### Migration notes
+
 - **No DB migration.** `api_keys.role` column already exists since v1.12.0 sub-1 (schema v26).
 - **No required updates for existing callers.** Pre-v1.12.3 mints default to 'admin' on the wire, exactly as they did pre-v1.12.3 implicitly through the DB DEFAULT.
 - **To mint a member key:** `hippo auth create --role member --label service:reporter` or `POST /v1/auth/keys {"role":"member","label":"..."}`.
 
 ### Out of scope (deferred)
+
 - Member-bearer-cannot-mint-admin-key restriction (mint surface stays permissive; gated routes carry the role check).
 - `audit_log` emit on `auth_create` (still un-audited, matching pre-v1.12.3 behaviour).
 
-## 1.12.2 (2026-05-24): api.sleep mid-phase test coverage via __phases DI seam
+## 1.12.2 (2026-05-24): api.sleep mid-phase test coverage via \_\_phases DI seam
 
 PATCH release. Adds a test-only `__phases?: Partial<SleepPhases>` field on `SleepOpts` so test files can inject deterministic throws at each of `api.sleep`'s 5 phase boundaries (consolidate / deduplicateStore / auditMemories / autoShare / computeAmbientState). Closes the v1.11.5 deferral (independent-review-critic MED #2) where the `partial: true` + `errorMessage` audit-row branch at `src/api.ts:~2098` was reachable but not test-locked. Back-compat: no public-API change for non-test consumers; the `DEFAULT_SLEEP_PHASES` map preserves all current behaviour when `__phases` is undefined.
 
@@ -2151,6 +2222,7 @@ PATCH release. Adds a test-only `__phases?: Partial<SleepPhases>` field on `Slee
 - **`api.sleep` body**: all 7 phase-dependency call sites in the try-block rewritten to use `phases.X(...)` instead of the directly-imported `X(...)`. Default behaviour unchanged.
 
 ### Tests
+
 - 6 cases in `tests/api-sleep-phase-faults.test.ts`:
   - Phase 1-5 fault injection: each asserts the rejected promise + `consolidate` audit row with `partial: true` + `errorMessage` matching the thrown error + earlier-phase counter preservation.
   - Happy path: `partial: false` + no `errorMessage`.
@@ -2158,10 +2230,12 @@ PATCH release. Adds a test-only `__phases?: Partial<SleepPhases>` field on `Slee
 - Real DB per project convention.
 
 ### Migration notes
+
 - **No public-API change.** External library consumers calling `sleep(ctx, { dryRun: true })` see no signature delta. `SleepOpts.__phases` is opt-in test-only.
 - **No DB migration.**
 
 ### Out of scope (deferred)
+
 - `audit_log` emission on sleep consolidation phases (still TODOS — separate from this test-coverage work).
 - `api.recall` last-retrieval-ids parity (separate item).
 - `hippo auth create-key --role` / `hippo auth list` role-column CLI surfacing.
@@ -2183,15 +2257,18 @@ PATCH release. Closes the L9 deferral (conflict-subsystem tenant-scoping residue
 - **`src/api.ts:2041` `api.sleep` autoShare call intentionally unchanged.** `api.sleep` is host-wide by intent per the api.ts:2073-2077 TODO; admin-gated at the HTTP boundary since v1.12.0.
 
 ### Tests
+
 - 13 cases in `tests/l9-tenant-scoping.test.ts` — 7 per-tenant negative (cross-tenant leak prevention) + 6 host-wide back-compat parity. Real DB per project convention; multi-tenant fixtures via `createMemory({ tenantId })`.
 
 ### Migration notes
+
 - **No DB migration** (schema v26 unchanged).
 - **No required updates for existing callers.** All new parameters are optional with defaults preserving v1.12.0 host-wide behaviour. Library consumers gain per-tenant capability opt-in only.
 - **To opt in to per-tenant correctness**, library consumers pass `tenantId` on these 6 entry points: `invalidateMatching`, `refineStore` (via `RefineOptions`), `deduplicateLesson` (root-string overload), `cmdCapture` / `cmdCaptureCore` (via `CaptureOptions`), `importEntries` (via `ImportOptions`), `autoShare` (via options bag). The TypeScript types will accept undefined as well as `string`.
 - **Future direction:** the optional-now / required-next-major deprecation cycle could land in 1.13.x and the breaking change in 2.0.
 
 ### Out of scope (deferred)
+
 - `cli.ts` / `dashboard.ts` unscoped reader sites (single-tenant-per-process trust holds until non-loopback serving lands).
 - `dedupe.ts` / `memory.ts` unscoped reader sites (separate audit; not in L9 brief).
 - `hippo auth create-key --role` / `hippo auth list` role-column CLI surfacing (v1.12.0 follow-up; tracked in TODOS.md).
@@ -2255,8 +2332,8 @@ PATCH release closing 7 of 8 deferrals from the v1.11.3 + v1.11.4 + python-v0.1.
 
 First release of `hippo-memory-sdk` on PyPI. Async Python SDK wrapping the 14 HTTP endpoints from `hippo-memory@1.11.4`. The PyPI distribution name is `hippo-memory-sdk` (the bare `hippo-memory` name was blocked by PyPI's similarity check against an existing `hippomem` project); the Python import name remains `hippo_memory` so user code is `from hippo_memory import Hippo`.
 
-- Live at https://pypi.org/project/hippo-memory-sdk (once the PyPI trusted publisher is configured for `kitfunso/hippo-memory` / workflow `pypi-publish.yml` / environment `pypi`).
-- Source in `python/` of the kitfunso/hippo-memory monorepo.
+- Live at https://pypi.org/project/hippo-memory-sdk (once the PyPI trusted publisher is configured for `jeremiasaguero0322/hippo-memory` / workflow `pypi-publish.yml` / environment `pypi`).
+- Source in `python/` of the jeremiasaguero0322/hippo-memory monorepo.
 - Install: `pip install hippo-memory-sdk`. Requires Python 3.10+.
 - Pins: `httpx>=0.27`, `pydantic>=2.0`. Tested against `hippo-memory@1.11.4` server.
 - Async-first: `async with Hippo(...) as client: await client.remember(...)`.
@@ -2264,7 +2341,7 @@ First release of `hippo-memory-sdk` on PyPI. Async Python SDK wrapping the 14 HT
 - Tag scheme: push `python-v0.1.0` triggers PyPI publish via GitHub Actions trusted-publisher OIDC (no tokens in repo).
 - 13 model round-trip tests + 10 real-server integration tests (function-scoped subprocess fixture spawning `hippo serve` per test, `hippo init` bootstrap before serve to satisfy the requireInit gate).
 
-**Post-merge action for Keith:** configure the trusted publisher at https://pypi.org/manage/account/publishing/ (PyPI Project Name `hippo-memory-sdk`, owner `kitfunso`, repo `hippo-memory`, workflow `pypi-publish.yml`, environment `pypi`) BEFORE pushing the `python-v0.1.0` tag. Otherwise the workflow runs and fails noisily with an OIDC auth error.
+**Post-merge action for Jeremias:** configure the trusted publisher at https://pypi.org/manage/account/publishing/ (PyPI Project Name `hippo-memory-sdk`, owner `jeremiasaguero0322`, repo `hippo-memory`, workflow `pypi-publish.yml`, environment `pypi`) BEFORE pushing the `python-v0.1.0` tag. Otherwise the workflow runs and fails noisily with an OIDC auth error.
 
 See `python/README.md` for quickstart + API + auth + limitations.
 
@@ -2306,7 +2383,7 @@ Three new test files (22 real-HTTP cases total): `server-outcome-route` (8 cases
 
 An internal refactor enabling future HTTP API expansion (planned v1.11.4) and the Python SDK (planned v0.1.0). Three new exports added to `src/api.ts`:
 
-- `getContext(ctx, opts): Promise<ContextResult>` extracted from `cmdContext` (~315 inline lines collapsed into a pure async function plus a presentation renderer in the CLI). Named `getContext` rather than `context` to avoid collision with the `Context` interface. Covers pinnedOnly fast path, '*' fallback (strength-sorted), and hybrid search (searchBothHybrid for global, physicsSearch / hybridSearch for local-only). markRetrieved + last_retrieval_ids write-back + updateStats(recalled) + recall audit row stay inside api.getContext for parity with `api.recall`.
+- `getContext(ctx, opts): Promise<ContextResult>` extracted from `cmdContext` (~315 inline lines collapsed into a pure async function plus a presentation renderer in the CLI). Named `getContext` rather than `context` to avoid collision with the `Context` interface. Covers pinnedOnly fast path, '\*' fallback (strength-sorted), and hybrid search (searchBothHybrid for global, physicsSearch / hybridSearch for local-only). markRetrieved + last_retrieval_ids write-back + updateStats(recalled) + recall audit row stay inside api.getContext for parity with `api.recall`.
 - `sleep(ctx, opts): Promise<SleepResult>` extracted from `cmdSleepCore` Phase 2-6 (consolidate / dedup / audit / share / ambient). Returns structured counts instead of console-printing. The CLI log-file tee, console rendering, and the auto-learn pre-phase (Phase 1: learnFromRepo + learnFromMemoryMd, intrinsically host-bound via `process.cwd()` / `os.homedir()`) stay in the `cmdSleep` + `cmdSleepCore` wrappers. `deduplicateStore` moved to its own module (`src/dedupe.ts`).
 - `outcomeForLastRecall(ctx, good): {applied, ids}` small wrapper around the existing `outcome()` that resolves `loadIndex().last_retrieval_ids` first.
 
@@ -2320,7 +2397,7 @@ No public TypeScript API breakage. All `src/api.ts` exports are additive. Tenant
 
 - **`api.outcomeForLastRecall(ctx, good)`**: small (~10 LoC) helper that loads `last_retrieval_ids` and forwards to `api.outcome`. Used by the v1.11.3 `cmdOutcome` rewire and ready for Episode B's HTTP `/v1/outcome` route. Tests (4 real-DB): empty index, multi-id, cross-tenant silent skip, audit emission per id.
 - **`api.sleep(ctx, opts)`**: pure async function over the consolidation pipeline. Auto-learn from git + MEMORY.md stays CLI-side. `deduplicateStore` extracted to `src/dedupe.ts` for cross-module access (api.sleep + cmdDedup). Tests (4 real-DB): dryRun, empty store, populated pipeline, noShare gating. Per-test `HIPPO_HOME` isolation prevents auto-share leaks.
-- **`api.getContext(ctx, opts)`**: pure async function over cmdContext's data-loading + selection. Render helpers (`printContextMarkdown` etc.) stay CLI-side because they are shared with cmdRecall / cmdSnapshot / cmdHandoffShow. Tests (6 real-DB): empty store, '*' fallback ordering, budget cap, tenant scoping, activeSnapshot return, budget=0 short-circuit.
+- **`api.getContext(ctx, opts)`**: pure async function over cmdContext's data-loading + selection. Render helpers (`printContextMarkdown` etc.) stay CLI-side because they are shared with cmdRecall / cmdSnapshot / cmdHandoffShow. Tests (6 real-DB): empty store, '\*' fallback ordering, budget cap, tenant scoping, activeSnapshot return, budget=0 short-circuit.
 - **`cmdOutcome` rewired** through `api.outcomeForLastRecall` + `api.outcome`. See the behavior fix above.
 - **`cmdSleepCore` / `cmdContext` thin-wrapped** through their respective api functions, with byte-identical stdout via dedicated render helpers (`renderSleepResult` for sleep; existing `printContextMarkdown` for context).
 
@@ -2336,7 +2413,7 @@ Five new test files: `api-context-sleep-contracts` (7 type-level), `api-outcome-
 
 ## 1.11.2 (2026-05-23): opencode plugin installer
 
-A patch release fixing [#24](https://github.com/kitfunso/hippo-memory/issues/24) at root.
+A patch release fixing [#24](https://github.com/jeremiasaguero0322/hippo-memory/issues/24) at root.
 
 ### Shipped
 
@@ -2478,23 +2555,23 @@ The R@5 ≥ 85 % roadmap target (`ROADMAP-RESEARCH.md` F6) is now met on `data/l
 
 ### Per-K spread (F13 baseline → F13+F9 stack, oracle)
 
-| K | F13 baseline | F13 + F9 stack |
-|---:|---:|---:|
-| 1 | 51.0 | 70.8 |
-| 3 | 72.2 | 84.2 |
-| 5 | 79.0 | 86.8 |
-| 10 | 86.6 | 90.2 |
-| 20 | 93.4 | 93.4 |
+|   K | F13 baseline | F13 + F9 stack |
+| --: | -----------: | -------------: |
+|   1 |         51.0 |           70.8 |
+|   3 |         72.2 |           84.2 |
+|   5 |         79.0 |           86.8 |
+|  10 |         86.6 |           90.2 |
+|  20 |         93.4 |           93.4 |
 
 ### Cross-track R@5 status (as of this release, oracle)
 
-- F8 hybrid tuning on MiniLM:                    76.8 (Gate-B FAIL @ 77.6).
-- F9 v2 sub-agent LLM rerank on MiniLM:          78.0 (Gate-B FAIL @ 80.6).
-- F11 BGE-base baseline:                         77.0 (Gate-B FAIL @ 81.8).
-- F11 + F9 stack:                                78.2 (Gate-B FAIL @ 81.8).
-- F10 features-enriched (retracted v1.9.1):      59.2 (Gate-B FAIL @ 80.8).
-- F12 multilingual-e5-large + top-100 + F9:      78.8 (Gate-B FAIL @ 83.2, HARD RETRACTION executed 2026-05-11).
-- **F13 + F9 stack (new deployable best):        86.8 (Gate-B PASS @ 83.2, margin +3.6).**
+- F8 hybrid tuning on MiniLM: 76.8 (Gate-B FAIL @ 77.6).
+- F9 v2 sub-agent LLM rerank on MiniLM: 78.0 (Gate-B FAIL @ 80.6).
+- F11 BGE-base baseline: 77.0 (Gate-B FAIL @ 81.8).
+- F11 + F9 stack: 78.2 (Gate-B FAIL @ 81.8).
+- F10 features-enriched (retracted v1.9.1): 59.2 (Gate-B FAIL @ 80.8).
+- F12 multilingual-e5-large + top-100 + F9: 78.8 (Gate-B FAIL @ 83.2, HARD RETRACTION executed 2026-05-11).
+- **F13 + F9 stack (new deployable best): 86.8 (Gate-B PASS @ 83.2, margin +3.6).**
 
 ### Changes shipped
 
@@ -2563,6 +2640,7 @@ Per `docs/RETRACTION.md:94-113`. F10 changes the contents of memory rows but doe
 This release does not re-assert the retracted −10pp magnitude.
 
 **Shipped:**
+
 - `RerankerFn` seam in `hybridSearch` (`src/search.ts`); reranker runs after MMR, before budget filtering. Default off; opt-in via the `reranker` option.
 - `--reranker <name>` and `--reranker-top-k <n>` flags on `hippo recall` (`src/cli.ts`) and on the LongMemEval harness (`benchmarks/longmemeval/retrieve_inprocess.mjs`).
 - Track 1 features reranker (`src/rerankers/features.ts`): re-scores the top-K candidates using `MemoryEntry`-level signals (confidence tier, kind, schema_fit, strength, outcome counts, query-doc overlap). No external dependencies; sub-millisecond per query.
@@ -2574,6 +2652,7 @@ This release does not re-assert the retracted −10pp magnitude.
 **Eval result:** `docs/evals/2026-05-10-f6-reranker-result.md` (prereg: `docs/evals/2026-05-10-f6-reranker-prereg.md`).
 
 **Workload-validity verdicts (binding gates from the prereg):**
+
 - Gate-A (firing rate per track on 500-question LongMemEval): features track PASS (500/500). Cross-encoder PASS-with-caveat (500/500 invocations all took the identity-fallback branch because the MS-MARCO model was not downloadable in the test environment; this is NOT a real cross-encoder evaluation).
 - Gate-B (hyperparameter discrimination across features_topk{20,50,100}): FAIL. The three settings produced byte-identical R@K. Per the prereg, no per-hyperparameter R@5 effect is claimed.
 
@@ -2583,7 +2662,7 @@ This release does not re-assert the retracted −10pp magnitude.
 
 ## 1.8.1 (2026-05-09)
 
-Pre-commitment retraction patch. The v1.8.0 prereg's "Pre-committed v1.9 direction" — *"v1.9 will run the dlPFC goal-stack mechanism on the LongMemEval R@5 corpus as a cross-validation"* — is **RETRACTED publicly**. Outside-voice review on two iterations of the v1.9 plan (v1 and v2) found six structural barriers that preclude the mechanism from firing on the LongMemEval corpus + canonical harness as shipped, without substantial re-architecture. Per `CLAUDE.md` "Root Cause Over Patches" + the v1.7.9 pre-emptive retraction precedent: public retraction is the principled call. **This release does not re-assert the retracted −10pp magnitude.** Per `docs/RETRACTION.md`.
+Pre-commitment retraction patch. The v1.8.0 prereg's "Pre-committed v1.9 direction" — _"v1.9 will run the dlPFC goal-stack mechanism on the LongMemEval R@5 corpus as a cross-validation"_ — is **RETRACTED publicly**. Outside-voice review on two iterations of the v1.9 plan (v1 and v2) found six structural barriers that preclude the mechanism from firing on the LongMemEval corpus + canonical harness as shipped, without substantial re-architecture. Per `CLAUDE.md` "Root Cause Over Patches" + the v1.7.9 pre-emptive retraction precedent: public retraction is the principled call. **This release does not re-assert the retracted −10pp magnitude.** Per `docs/RETRACTION.md`.
 
 ### Retracted
 
@@ -2594,7 +2673,7 @@ Pre-commitment retraction patch. The v1.8.0 prereg's "Pre-committed v1.9 directi
 
 - **`docs/RETRACTION.md` "Pre-registration discipline rule" subsection at top.** Pre-registration discipline rule: **"No future eval pre-commitment is accepted as binding without (a) source-read of the code paths the design depends on, AND (b) a 1-question dry-run wired through the actual mechanism path that confirms the mechanism FIRES before pre-reg locks."** Codifies the lesson from v1.9.
 - **`docs/RETRACTION.md` "v1.9 pre-commitment retraction" subsection.** Full retraction with the 6 structural barriers cited and source-line anchored.
-- **`docs/RETRACTION.md` "Mechanism-effect status (cumulative null escalation)" subsection.** Pre-committed as a trigger in v1.9 plan v2; fires here on cumulative null evidence (v1.7.5 SANITY_FAIL, v1.7.6 B*=NULL, v1.7.7 SANITY_FAIL, v1.8.0 SAME=20/20 sign-only, v1.9 untestable). The mechanism's effect, AS MEASURED on the workloads tested, is null. The mechanism's CODE is preserved. Future eval releases will pre-register under the new discipline rule.
+- **`docs/RETRACTION.md` "Mechanism-effect status (cumulative null escalation)" subsection.** Pre-committed as a trigger in v1.9 plan v2; fires here on cumulative null evidence (v1.7.5 SANITY_FAIL, v1.7.6 B\*=NULL, v1.7.7 SANITY_FAIL, v1.8.0 SAME=20/20 sign-only, v1.9 untestable). The mechanism's effect, AS MEASURED on the workloads tested, is null. The mechanism's CODE is preserved. Future eval releases will pre-register under the new discipline rule.
 - **`docs/evals/2026-05-09-v1.9-pre-commitment-retraction.md`** — full retraction document with audit trail.
 - **`docs/plans/2026-05-09-v1.9.0-longmemeval-cross-validation.md`** — preserved historical-retracted plan v2 (audit record of why retraction was the right call).
 
@@ -2606,7 +2685,7 @@ Pre-commitment retraction patch. The v1.8.0 prereg's "Pre-committed v1.9 directi
 
 ### What this release does NOT do
 
-- Does NOT pre-commit a new v1.9.x or v1.10.x eval direction. Per the new discipline rule: pre-commit the *rule* (source-read + dry-run before pre-reg), NOT the next eval target. The next eval target will be drafted in a separate plan, with the rule applied.
+- Does NOT pre-commit a new v1.9.x or v1.10.x eval direction. Per the new discipline rule: pre-commit the _rule_ (source-read + dry-run before pre-reg), NOT the next eval target. The next eval target will be drafted in a separate plan, with the rule applied.
 - Does NOT retract any shipped code. Mechanism remains in code.
 - Does NOT retract v1.7.5/6/7/8 results.
 
@@ -2633,6 +2712,7 @@ This is the first time across v1.7.5/6/7/8 that the C2 sanity gate has passed. A
 C3 per-seed lattice histogram (over 20 seeds at adversarial-late N=4): 0/4=0 seeds, 1/4=20 seeds, 2/4=0 seeds, 3/4=0 seeds, 4/4=0 seeds. Every seed produced exactly 1 trap-hit out of the last 4 trap encounters.
 
 Sign-only seed-pair direction count (vs C2 hippo-base):
+
 - STRICTLY_LOWER (C3 < C2): **0**
 - STRICTLY_HIGHER (C3 > C2): **0**
 - TIED (C3 = C2): **20**
@@ -2666,7 +2746,7 @@ Retraction patch + post-audit P2 polish (3 of 4; P2-1 deferred to v1.7.10). The 
 
 ### Retracted
 
-- **−10pp goal-stack late-phase trap-rate lift on the sequential-learning benchmark.** Three pre-registered workload variants tested without producing a discriminating workload: v1.7.5 (full-late = last 7 of 25, C2 SANITY_FAIL on saturation), v1.7.6 (5 budgets × 10 seeds, B*=NULL on workload floor), v1.7.7 (`--restrict-late-to 4`, C2 SANITY_FAIL on N=4 lattice gate). C2 hippo-base late mean = 0.0% across every seed in every variant. The original v0.39 informal "78% → 14% over 50 tasks" headline does not reproduce on the formal multi-seed harness across three pre-registered workload knobs. **The magnitude is RETRACTED. The mechanism is shipped; no magnitude is currently claimed.**
+- **−10pp goal-stack late-phase trap-rate lift on the sequential-learning benchmark.** Three pre-registered workload variants tested without producing a discriminating workload: v1.7.5 (full-late = last 7 of 25, C2 SANITY_FAIL on saturation), v1.7.6 (5 budgets × 10 seeds, B\*=NULL on workload floor), v1.7.7 (`--restrict-late-to 4`, C2 SANITY_FAIL on N=4 lattice gate). C2 hippo-base late mean = 0.0% across every seed in every variant. The original v0.39 informal "78% → 14% over 50 tasks" headline does not reproduce on the formal multi-seed harness across three pre-registered workload knobs. **The magnitude is RETRACTED. The mechanism is shipped; no magnitude is currently claimed.**
 - **Departure from v1.7.7 pre-reg (deliberate, declared).** The v1.7.7 prereg explicitly distinguished SANITY_FAIL (no retraction) from NOT_SUPPORTED (retraction). v1.7.9 deviates from that distinction on cumulative-evidence grounds. The original prereg's distinction was wrong: three SANITY_FAILs across distinct workload knobs is meaningful negative evidence regardless of formal verdict label. v1.7.9 retracts on cumulative evidence rather than waiting for v1.8. This prioritises public-surface honesty over completing the full pre-registered escalation chain. v1.8 still runs as planned; the retraction is independent of v1.8 outcome.
 
 ### Preserved (NOT retracted)
@@ -2712,7 +2792,7 @@ Audit-fix patch release. Closes 9 P0+P1 items found by retroactive `/review` of 
 - **(P1-1) v1.7.7 prereg SUPPORTED template band drift.** Template still cited `[4%, 24%]` and `lower-CI > 0`. Corrected to match the actual pre-registered N=4 lattice rule (`[5%, 50%]` AND `≥3 distinct seeds non-zero`) so v1.8 reuse won't drift.
 - **(P1-3) `selectBStar` reason string honesty.** Reason string unconditionally referenced "(not starved)" even when no candidate carried the `starved` flag (the v1.7.6 reality — guard was deferred). Now conditional on whether any candidate carries the flag.
 - **(P1-4) Hippo adapter instance state.** `_sessionId / _pushedCount / _completedCount` were module-level `let` in v1.7.5..v1.7.7 — two parallel adapter consumers (future `--workers N`) would clobber each other's `HIPPO_SESSION_ID` and corrupt counts. Counters also never reset between `init()` calls. Hoisted to instance fields; `hippoExec` takes `sessionId` as explicit arg; `init()` resets all three. Race-condition free for future parallel benchmarks.
-- **(P1-5) `ROADMAP-RESEARCH.md:156` forward-pointer.** B3 success criterion cited "−10pp" without a status update; missed by v1.7.5's claim inventory. Added Status update block citing three pre-registered workload variants tested without discrimination (v1.7.5 SANITY_FAIL, v1.7.6 B*=NULL, v1.7.7 SANITY_FAIL), v1.8 as last escalation, falsifiability pre-committed.
+- **(P1-5) `ROADMAP-RESEARCH.md:156` forward-pointer.** B3 success criterion cited "−10pp" without a status update; missed by v1.7.5's claim inventory. Added Status update block citing three pre-registered workload variants tested without discrimination (v1.7.5 SANITY_FAIL, v1.7.6 B\*=NULL, v1.7.7 SANITY_FAIL), v1.8 as last escalation, falsifiability pre-committed.
 - **(P1-6) `runOneBudget` defensive throw.** Empty `j.conditions` would TypeError with no hint of which seed file. Now throws with file path + JSON shape context.
 
 ### Tests
@@ -2760,7 +2840,7 @@ Calibration release. Two threads: (1) a `--budget` plumbing + calibration sweep 
 
 - **Fresh-tail pinned context injection.** `hippo context --pinned-only --include-recent <n>` now includes the last N writes regardless of pinning, so memories saved mid-session can appear in the next Claude Code `UserPromptSubmit` injection before they are explicitly pinned. New Claude hook installs use `--include-recent 5`, and existing legacy pinned-only hooks are migrated on `hippo hook install`.
 - **`--budget` flag on `run.mjs`.** Plumbed end-to-end through `simulate()` → `adapter.recall(query, budget)`. `hippo.mjs` honors it, `baseline.mjs` and `static.mjs` ignore it cleanly. Default 2000 (backward-compat). Reusable by future eval variants.
-- **`benchmarks/sequential-learning/calibrate.mjs`.** Mechanical budget-sweep with pre-registered B* selection rule (`selectBStar`): largest budget where C2 late mean ∈ [4%, 24%] AND lower-CI > 0. Calibration seeds hash-derived from `1000 + 10000 + i` (distinct from hypothesis seeds 0..19). 11 unit tests.
+- **`benchmarks/sequential-learning/calibrate.mjs`.** Mechanical budget-sweep with pre-registered B\* selection rule (`selectBStar`): largest budget where C2 late mean ∈ [4%, 24%] AND lower-CI > 0. Calibration seeds hash-derived from `1000 + 10000 + i` (distinct from hypothesis seeds 0..19). 11 unit tests.
 - **`docs/evals/2026-05-09-v1.7.6-calibration-result.md`.** Full sweep result + bug-fix note + escalation pre-commit.
 
 ### Eval
@@ -2936,7 +3016,7 @@ Foundation release. Surfaces FTS5 BM25 score as `MemoryEntry.bm25_score` provena
 
 After the senior-code-reviewer pass, the actual gstack `/review` skill ran end-to-end and dispatched 5 specialists in parallel (testing, maintainability, security, performance, api-contract). One CRITICAL and three additional INFO findings:
 
-- **(api-contract CRITICAL) HTTP error body shape inconsistency.** `RecallContractError` previously emitted `{error: <code>, message: <text>}` while every other v1/* error in the same handler emits `{error: <text>}` only. Public contract one-off introduced in v1.6.5 and reinforced in v1.7.0. **Fix:** aligned RecallContractError serialization to `{error: <message>, code: <code>}`. The `error` field now carries the human message across all v1/* errors (matches `sendError` shape); the new `code` field is the typed discriminator. Clients branch on `body.code`, render `body.error`. v1.6.5 callers reading `body.error` for the typed code value need to migrate to `body.code` — flagged as breaking.
+- **(api-contract CRITICAL) HTTP error body shape inconsistency.** `RecallContractError` previously emitted `{error: <code>, message: <text>}` while every other v1/_ error in the same handler emits `{error: <text>}` only. Public contract one-off introduced in v1.6.5 and reinforced in v1.7.0. **Fix:** aligned RecallContractError serialization to `{error: <message>, code: <code>}`. The `error` field now carries the human message across all v1/_ errors (matches `sendError` shape); the new `code` field is the typed discriminator. Clients branch on `body.code`, render `body.error`. v1.6.5 callers reading `body.error` for the typed code value need to migrate to `body.code` — flagged as breaking.
 - **(testing INFO #1)** Per-iteration `.code` assertion on bad scorerWindow values — was looping `[-5, 1.5, NaN, Infinity]` with only message-regex assertion; one bad value sneaking through to a downstream FTS LIMIT throw would have masked the regression. Converted to `it.each` with explicit `.code === 'invalid_scorer_window'` assertion per iteration. Added `Number.NEGATIVE_INFINITY` case.
 - **(testing INFO #4)** Full-store fallback LIMIT regression test added. Codex caught the uncapped fallback bug and the fix was applied, but the existing test inserted only 2 rows so a regression dropping the LIMIT clause would not have been caught. New test inserts 30 rows, requests limit=10, asserts exactly 10 returned.
 - **(maintainability INFO)** Two stale cross-file line references in JSDoc removed (`cli.ts:1199` → `cmdRecall (cli.ts)`; `src/store.ts:579-639` → `src/store.ts`). Line numbers rot fast; symbolic refs are stable.
@@ -3042,7 +3122,7 @@ This patch addresses the load-bearing items across both review rounds.
 
 ### Fixed
 
-- **`assemble.totalRaw` is now scope-aware unbounded count when truncated** (codex P1 / senior P0). The v1.6.2 cap broke `totalRaw` semantics on long sessions; an earlier draft of this patch ran an unscoped COUNT(*) which would have let a no-scope caller infer how many private rows existed. v1.6.3 SQL-encodes the same default-deny rule `passesScopeFilterForRecall` applies in TS. New helper: `store.countSessionRawMemories(hippoRoot, sessionId, tenantId, scope?)`.
+- **`assemble.totalRaw` is now scope-aware unbounded count when truncated** (codex P1 / senior P0). The v1.6.2 cap broke `totalRaw` semantics on long sessions; an earlier draft of this patch ran an unscoped COUNT(\*) which would have let a no-scope caller infer how many private rows existed. v1.6.3 SQL-encodes the same default-deny rule `passesScopeFilterForRecall` applies in TS. New helper: `store.countSessionRawMemories(hippoRoot, sessionId, tenantId, scope?)`.
 - **MCP `hippo_recall` exposes `fresh_tail_session_id`, `fresh_tail_count`, `summarize_overflow` AND surfaces them in the response.** The first round of the fix wired the args into `apiRecall` but the rendered output still came from the separate physics path, so MCP callers could pass the new opts and see no effect. v1.6.3 appends fresh-tail and substituted-summary items as their own section.
 - **HTTP `fresh_tail_session_id` length capped at 256 characters.**
 - **HTTP `summarize_overflow` parser tightened** to `=== '1' || === 'true'`. Same fix applied to `summarizeOlder` on `/v1/sessions/:id/assemble` (was loose in the same file). Behaviour change: `?summarize_overflow=banana` and `?summarizeOlder=banana` now correctly evaluate to `false`.
@@ -3166,7 +3246,7 @@ Completes the v1.5.0 drillDown surface area. The `api.drillDown` function shippe
 
 DAG-aware recall — Phase 1. The `dag_level`/`dag_parent_id` columns Hippo has carried since schema v14 are now load-bearing in the recall path. When a query overflows the result limit and ≥2 of the dropped leaves share a level-2 parent summary, recall appends that summary so the user sees a compact pointer to the missing detail. Companion `drillDown` API + `hippo drill <summary-id>` CLI walk down to recover the originals.
 
-Lifts the depth-stratified summary + drill-down patterns from [lossless-claw](https://github.com/Martian-Engineering/lossless-claw) (LCM paper from Voltropy / Martian Engineering) and adapts them to Hippo's score-ranked recall model. Substitution is additive (caps at ceil(limit * 0.3) extras), tenant-scoped, and respects the v1.2.1 `*:private:*` default-deny.
+Lifts the depth-stratified summary + drill-down patterns from [lossless-claw](https://github.com/Martian-Engineering/lossless-claw) (LCM paper from Voltropy / Martian Engineering) and adapts them to Hippo's score-ranked recall model. Substitution is additive (caps at ceil(limit _ 0.3) extras), tenant-scoped, and respects the v1.2.1 `_:private:\*` default-deny.
 
 ### Added
 
@@ -3278,43 +3358,52 @@ GitHub connector. Streams issues, issue comments, pull requests, and PR review c
 Pre-flight for v1.3.0 GitHub connector. Codex audit caught that the v1.2 default-deny scope filter only blocked `slack:private:*`, not source-agnostic `*:private:*`. Once a second connector landed (GitHub, Jira, Linear, etc.), no-scope recall would silently leak private rows. v1.2.1 generalizes the rule before any v1.3 work begins, so rolling back is safe.
 
 ### Security (CRITICAL)
+
 - **Generic `*:private:*` default-deny.** The recall, continuity, MCP `hippo_recall`, MCP `hippo_context`, and CLI `cmdRecall` filters now reject ANY scope matching `^[a-z][a-z0-9_-]*:private:` for no-scope callers, not just `slack:private:`. Public scopes, null scope, and exact-match scope queries are unchanged. Single source of truth: new `isPrivateScope` export from `src/api.ts`.
 - Closes the latent gap that would have exposed `github:private:owner/repo` rows to default-deny callers in v1.3.
 
 ### Added
+
 - `tests/scope-filter-generic-private.test.ts`: 13 regression tests covering api.recall (memory + continuity), MCP hippo_recall, MCP hippo_context, with synthetic `acme:private:demo`, `github:private:*`, and `jira:private:*` scopes plus negative tests (substring "private" in middle of public scope, public scopes pass-through).
 
 ### Internal
-- Comment + MCP tool description updates from "slack:private:* and unknown-legacy" to "ANY *:private:* and unknown-legacy" wherever the filter rule is documented.
+
+- Comment + MCP tool description updates from "slack:private:_ and unknown-legacy" to "ANY _:private:\* and unknown-legacy" wherever the filter rule is documented.
 
 ## 1.2.0 (2026-05-03)
 
 Closes the v1.0.0 + v1.1.0 known limitations on continuity scope. Continuity is now exposed through MCP and HTTP, and the existing `hippo_context` MCP tool retroactively gets the same scope filter that protects memory recall. The v1.0.0 "Known limitation: scope=NULL on continuity tables" is CLOSED.
 
 ### Security (CRITICAL)
+
 - **Cross-scope leak fix on continuity recall.** v1.1.0's filter was `opts.scope || isPublic`, which let any explicit scope see ALL continuity rows regardless of the row's scope. Latent in v1.1 (no scope writers shipped), now fixed to exact-match. Same fix in `api.recall` and `cmdRecall`.
 - **`hippo_context` retroactive scope filter.** This MCP tool predates v1.1 and exposed all memories plus the active snapshot to no-scope MCP callers. Now applies the same default-deny rule as `hippo_recall`. Filters BOTH memory results AND the snapshot. New `scope` arg added to the MCP input schema.
 - **`loadLatestHandoff` was missing scope on the loaded row.** Caught by codex round 2: SELECTs on `session_handoffs` did not include the new column, so a private handoff would silently surface to no-scope callers because `rowToSessionHandoff` normalized scope to null. All SELECTs now include scope.
 
 ### Added
+
 - **MCP `hippo_recall`** accepts `include_continuity: true` and `scope: string`. When continuity is requested, appends a "## Continuity" text section to the existing return string. No structured-shape change to the MCP contract.
 - **HTTP `GET /v1/memories?include_continuity=1&scope=...`** propagates both flags to `api.recall`. Sets `Cache-Control: no-store` on responses with continuity.
 - **`client.recall`** now sends `include_continuity` and `scope` query params (the v1.1.0 throw guard is gone).
 
 ### Schema
+
 - Migration v23: `task_snapshots.scope` added (nullable). Composite index on `(tenant_id, scope, status)`.
 - Quarantine policy: pre-existing rows with NULL `scope` on all three continuity tables (`task_snapshots`, `session_events`, `session_handoffs`) are marked `'unknown:legacy'` so the default-deny filter excludes them for no-scope callers. Idempotent via `WHERE scope IS NULL`. Self-heals partial-init stores via `tableExists` guards.
 
 ### Writer signatures
+
 - `saveActiveTaskSnapshot`, `appendSessionEvent`, `saveSessionHandoff` accept optional `scope: string | null`.
 - `TaskSnapshot`, `SessionEvent`, `SessionHandoff` types carry `scope`.
 
 ### Closed from v1.0.0 / v1.1.0
+
 - v1.0.0 "Known limitation: scope=NULL on continuity tables" — CLOSED.
 - v1.1.0 "Deferred to v1.2.0: MCP `hippo_recall` continuity + HTTP `GET /v1/memories?include_continuity=true`" — CLOSED.
 - v1.1.0 "`client.recall` throws when `includeContinuity` is set" — CLOSED.
 
 ### Out of scope (deferred)
+
 - Slack continuity producer. Continuity rows currently only originate from CLI session commands and hooks. Slack-derived continuity (which would set `slack:public:<ch>` / `slack:private:<ch>` automatically) is its own slice.
 - Per-scope active snapshots. Active snapshot remains tenant-global; scope is metadata for filtering reads, not a partition key for the active predicate.
 - Channel privacy reclassification. Source-time scope is immutable in v1.2. Periodic re-tagging is a v1.3+ concern.
@@ -3324,22 +3413,27 @@ Closes the v1.0.0 + v1.1.0 known limitations on continuity scope. Continuity is 
 Continuity-first recall: one call returns both relevant memories AND where the agent left off. Opt-in via `includeContinuity` (api) or `--continuity` (CLI). Default-off keeps the hot path unchanged.
 
 ### Added
+
 - **`api.recall` continuity block.** New `includeContinuity?: boolean` on `RecallOpts`. When true, `RecallResult` includes a `continuity` field (`activeSnapshot`, `sessionHandoff`, `recentSessionEvents`) plus `continuityTokens` for budget visibility. All three reads are tenant-scoped via the v1.0.0 helpers; no risk of cross-tenant leak. Importable: `ContinuityBlock` from `src/api.ts`.
 - **`hippo recall <query> --continuity` CLI flag.** Surfaces the snapshot, handoff, and last 5 session events above the memory list. Reuses `printActiveTaskSnapshot` / `printHandoff` / `printSessionEvents` formatters from `cmdContext` for on-screen parity. Zero-result queries with `--continuity` print the resume packet instead of the bare "No memories found" message.
 
 ### Design notes
+
 - **No stale-handoff resurrection.** When there is no active snapshot, `sessionHandoff` is null and `recentSessionEvents` is empty. The explicit handoff-without-snapshot path remains `hippo session resume` (src/cli.ts:3022). This avoids surprise resurrection of post-session state in the implicit recall flow.
 - **`continuityTokens` reports the FULL payload** (snapshot + handoff + every event's full content). Callers needing a tight resume packet should truncate event content themselves before display. Same `Math.ceil(len/4)` rule used by the existing `tokens` count.
 - **Hot path unchanged.** When `includeContinuity` is omitted (or `--continuity` not set on the CLI), no continuity helpers run. The audit log entry for `recall` is identical.
 
 ### Performance
+
 - Continuity-on adds ~17ms p99 over the BM25 path on a 2k-store warm-DB benchmark (in-process, no HTTP). Cost is dominated by three additional `openHippoDb`/`closeHippoDb` cycles plus the markdown mirror write inside `loadActiveTaskSnapshot`. This is an opt-in boot-time cost, not per-message hot-path overhead. Optimization (shared connection, readOnly snapshot path) tracked for v1.2.0+.
 
 ### Known limitations
+
 - **Continuity tables ship with `scope=NULL`** (carried over from v1.0.0). v1.1.0 adds a forward-compatible default-deny filter in `api.recall` and `cmdRecall`: a no-`scope` caller will not see continuity rows whose `scope` starts with `slack:private:`. This is currently a no-op because no writer sets `scope` on snapshots / handoffs / events. v1.2.0 wires the writers and closes the loop. Until then, callers in multi-tenant deployments with private-channel ingestion should pass an explicit `scope` when calling `recall(..., { includeContinuity: true })` to make the intended scope explicit.
 - **`client.recall` throws** when `includeContinuity` is set. HTTP transport for the continuity block lands in v1.2.0; failing loudly is preferable to silently dropping the flag.
 
 ### Deferred to v1.2.0
+
 - **MCP `hippo_recall` continuity** and **HTTP `GET /v1/memories?include_continuity=true`** are deferred and will land together with the `scope` read-side filter on continuity tables. Reason: continuity tables ship with `scope=NULL` (v1.0.0 known limitation). Exposing continuity on LLM-facing or remote surfaces before scope filtering widens the unfiltered private-channel surface beyond what v1.0.0 guarantees. The existing `hippo_context` MCP tool (which already exposes the active snapshot) is unchanged in this slice and is included in the v1.2.0 scope-filter audit.
 
 ## 1.0.0 (2026-05-03)
@@ -3350,25 +3444,30 @@ v0.40.0 measurement gates uncovered. Bumped to 1.0.0 because 7 store
 helpers gained a required `tenantId` parameter.
 
 ### Security (CRITICAL)
+
 - **task_snapshots cross-tenant leak.** `saveActiveTaskSnapshot`'s supersede UPDATE was tenant-blind: tenant B saving an active snapshot would mark tenant A's row as 'superseded'. Same gap on `loadActiveTaskSnapshot` and `clearActiveTaskSnapshot`. All three now scope reads and writes by `tenantId`.
 - **session_events / session_handoffs missing tenant_id.** Both tables predated the v16 tenant migration. Surfacing them through any continuity API would mix tenants. Schema v22 adds `tenant_id` (NOT NULL DEFAULT 'default') with smart backfill via `task_snapshots.session_id` joins. `appendSessionEvent`, `listSessionEvents`, `saveSessionHandoff`, `loadLatestHandoff`, `loadHandoffById`, `findPromotableSessions`, and `traceExistsForSession` are now tenant-scoped.
 - **Mirror file leak.** `buffer/active-task.md` and `buffer/recent-session.md` were at fixed paths regardless of tenant. Multi-tenant deployments would have tenant B overwrite tenant A's mirror. Non-default tenants now get `buffer/active-task.<tenantId>.md`; default tenant keeps the unsuffixed path for on-disk back-compat.
 - **Slack ingestion missing owner envelope.** `messageToRememberOpts` set `artifact_ref` but not `owner`, so every Slack-ingested raw row failed the v0.40.0 `hippo provenance --strict` gate. Now emits `owner: 'user:<slack_user_id>'` when present. Bot/system messages without `user` keep `owner=null` (correct signal: unattributable, investigate).
 
 ### Breaking
+
 - **10 store helpers now take `tenantId` as their second positional argument.** TypeScript callers get a compile error. JS callers from older code would silently misbind a `sessionId` where `tenantId` is now expected. New `assertTenantId` runtime guard rejects the most common misbinding shape (any value matching `/^sess[-_]/i`) with a clear migration message. Affected helpers: `saveActiveTaskSnapshot`, `loadActiveTaskSnapshot`, `clearActiveTaskSnapshot`, `appendSessionEvent`, `listSessionEvents`, `saveSessionHandoff`, `loadLatestHandoff`, `loadHandoffById`, `findPromotableSessions`, `traceExistsForSession`.
 
 ### Schema
+
 - Migration v22: `ALTER TABLE session_events ADD COLUMN tenant_id TEXT NOT NULL DEFAULT 'default'` plus a nullable `scope` column for future read-side default-deny work. Same on `session_handoffs`. Composite indexes on `(tenant_id, session_id, created_at)`. Self-heals partial-init stores via `CREATE TABLE IF NOT EXISTS` before the ALTERs. Migration runs inside the existing `BEGIN`/`ROLLBACK` transaction.
 - Smart backfill: rows whose session_id maps to exactly one tenant in `task_snapshots` inherit that tenant; ambiguous or unmapped rows stay at `'default'`. Conservative: never crosses tenant boundaries on guesses.
 
 ### Known limitations
+
 - **`scope` column on continuity tables is currently NULL on all writes.** The column was added in v22 to support a future read-side default-deny rule (mirroring the existing private-Slack filter on memories), but the read path is not wired yet. Wiring both sides at once will land in a follow-up release. No regression vs v0.40.0; private-channel handoffs were not filtered there either.
 - **Backfill ambiguity.** A pre-v22 store with both real `default`-tenant data and unrelated legacy `default` rows could see legacy rows reassigned to a `default`-tenant `task_snapshots.session_id` if they share session ids. Low real-world impact; flagged for the multi-tenant rollout playbook.
 - **Slack bot/system messages without `user`** still produce `kind='raw'` rows with no `owner`, which fail `hippo provenance --strict`. Connectors that need bot attribution should emit `owner: 'agent:slack-bot:<bot_id>'` themselves until the connector grows that path natively.
 - **Transitive CVEs in `@xenova/transformers` (4 critical via `protobufjs`).** No clean upgrade in the v2 line; `@huggingface/transformers` v4.2.0 is the official successor and the upgrade is tracked for a follow-up release. The vulnerable code path is ONNX model file parsing, not network input — a real attack requires shipping a malicious model file to the user's machine.
 
 ### Deferred from v0.40
+
 - Tenant-guard audit on remaining MCP tools (context, status, learn, conflicts, resolve, peers).
 - Request-level rate limit on `/v1/auth/keys` and `/v1/*` (mitigated by localhost-default binding).
 - p99 hardening, 24h soak harness as a real release gate, B3 dlPFC sequential-learning adapter contract.
@@ -3376,27 +3475,32 @@ helpers gained a required `tenantId` parameter.
 ## 0.40.0 (2026-05-02)
 
 ### Added
+
 - **Company Brain provenance gate.** `hippo provenance [--json] [--strict]` audits every `kind='raw'` row for `owner` + `artifact_ref`. Reports coverage and per-row gaps; `--strict` exits non-zero so CI can block ingestion regressions. Importable: `buildProvenanceCoverage(entries)` from `src/provenance-coverage.ts`.
 - **Correction-latency observability.** `hippo correction-latency [--json]` walks `superseded_by` chains, splits pairs into extraction-driven vs manual cohorts, and reports p50 / p95 / max wall-clock lag from receipt to supersession over the extraction cohort only (manual zeros excluded so they never mask real lag). Importable: `buildCorrectionLatency(entries)` from `src/correction-latency.ts`.
 - **NaN / cycle / dangling-pointer resilience.** Latency calculator skips pairs with malformed timestamps and tolerates supersession chains that point at unknown targets.
 
 ### Docs
+
 - `docs/plans/2026-04-28-company-brain-measurement.md` scorecard updated: provenance and correction-latency rows moved from "blocked" to "measurable now". All 8 rows now have a runnable evidence path.
 
 ## 0.39.0 (2026-04-30)
 
 ### Security (CRITICAL)
+
 - **Cross-tenant authorization:** `promote()` now verifies memory belongs to ctx.tenantId before promoteToGlobal. `authCreate` ignores body.tenantId and forces ctx.tenantId at HTTP layer.
 - **Supersede CAS race:** `supersede()` wraps the transition in BEGIN IMMEDIATE with `WHERE superseded_by IS NULL`; concurrent attempts now throw CONFLICT instead of producing double chains.
 - **MCP cross-tenant outcome poisoning:** `lastRecalledIds` now keyed by per-client `clientKey` (HTTP: hash(bearer + remote IP), stdio: 'stdio-${pid}'). Outcome from client B cannot touch client A's recall set.
 - **Slack unknown-team fallback:** when `slack_workspaces` is non-empty and the incoming `team_id` is unmapped, the event is sent to DLQ as `unroutable` instead of silently ingesting into the env-default tenant. Escape hatch: `SLACK_ALLOW_UNKNOWN_TEAM_FALLBACK=1`.
 
 ### Privacy (BREAKING data shape)
+
 - **GDPR Path A on raw_archive:** archived memories no longer retain content in `raw_archive.payload_json`. Stored shape is `{redacted:true, archived_at, tenant_id, kind, reason}`. Migration v20 redacts existing rows in place. Compliance audit trail preserved via `audit_log`.
 - **Recall audit hashes the query:** `audit_log` rows for op='recall' now store `query_hash` (sha256, first 16 hex chars) and `query_length` instead of the truncated query text. Prevents canary content from persisting in audit_log when a caller queries with text matching an archived (RTBF) memory.
 - **Mirror reaper post-migration:** `openHippoDb()` runs `cleanupArchivedMirrors` after migrations to delete `<hippoRoot>/{episodic,buffer,semantic}/<id>.md` for every `raw_archive` row. Closes the gap where pre-v0.39 archives left their original-content markdown mirrors on disk. Idempotent via the `gdpr_v20_mirror_cleanup` meta flag (one-shot per DB). `archiveRaw` mirror cleanup is wrapped in try/catch; orphan files self-heal on a future scheduled scan if the unlink ever fails.
 
 ### Hardening
+
 - MCP HTTP handlers route through `src/api.ts` so audit + cross-tenant guards apply uniformly
 - Bearer lockdown test parameterized over the full 12-route table
 - Auth timing leak reduced: `DUMMY_HASH` precomputed at module load; miss path runs scrypt
@@ -3408,15 +3512,18 @@ helpers gained a required `tenantId` parameter.
 - Slack signing-secret rotation: accept `SLACK_SIGNING_SECRET_PREVIOUS` during rollover
 
 ### Schema
+
 - Migration v19: slack_dlq columns (team_id, bucket, retry_count, signature, slack_timestamp)
 - Migration v20: raw_archive.payload_json redacted in place (Path A backfill)
 
 ### Retracted
+
 - v0.36 <50ms p99 latency target. v0.36 ships at 58.4ms (sequential single-thread). No current target; revisit in v0.40+ if a real user asks.
 
 ### Deferred to v0.40
+
 - Tenant-guard audit on remaining MCP tools (context, status, learn, conflicts, resolve, peers) + any unscoped readEntry/loadSearchEntries call sites in CLI/dashboard/refine
-- Request-level rate limit on /v1/* to bound key-id enumeration
+- Request-level rate limit on /v1/\* to bound key-id enumeration
 - p99 hardening
 - 24h soak harness as a real release gate (currently scaffold)
 - B3 dlPFC follow-ups (sequential-learning adapter contract, etc.)
@@ -3424,55 +3531,65 @@ helpers gained a required `tenantId` parameter.
 ## 0.38.0 (2026-04-29)
 
 ### Added
+
 - **B3 dlPFC persistent goal stack depth.** Schema v18 adds `goal_stack`, `retrieval_policy`, `goal_recall_log` (with FKs and CHECK constraints, tenant+session indexed). New CLI: `hippo goal push|list|complete|suspend|resume`. Active goals are tenant-and-session scoped, capped at depth 3 via `BEGIN IMMEDIATE` (oldest auto-suspends). When `HIPPO_SESSION_ID` is set, `hippo recall` auto-applies a goal-tag boost (final multiplier hard-capped at 3.0x). Retrieval policies (`error-prioritized`, `schema-fit-biased`, `recency-first`, `hybrid`) further shape ranking. Goal completion with `--outcome` propagates strength changes onto memories whose recall fell within the goal's lifespan window: `outcome >= 0.7` boosts (×1.10), `outcome < 0.3` decays (×0.85), neutral band leaves strength alone. UNIQUE(memory_id, goal_id) on the recall log prevents double-propagation.
 - **B3 cluster-discrimination benchmark.** New `benchmarks/micro/fixtures/dlpfc_depth.json` exercises three disjoint memory clusters under three named goals using the existing `run.py` harness. Each query asserts the active goal's cluster is in top-3 AND the other two clusters are NOT in top-3 — a deterministic test that BM25 alone cannot pass since all 18 memories share the query terms. Result captured in `benchmarks/micro/results/b3-depth.json` (3/3 queries pass). A statistical Wilcoxon-paired version moves to v0.39 stretch.
 
 ### Deferred
+
 - **Sequential-learning trap-rate lift** moved from B3 success criterion to v0.39 stretch goal. Requires upstream contract change to `benchmarks/sequential-learning/adapters/interface.mjs` adding `pushGoal/completeGoal` hooks; current adapter shape (recall(query) / store(content,tags)) cannot exercise the goal-stack mechanism. Tracked in TODOS.md.
 - **MCP/REST goal-stack boost.** v0.38 surfaces the boost only via the CLI (env-driven `HIPPO_SESSION_ID`). v0.39 plumbs `session_id` through `Context` for `recall(ctx, opts)` so MCP and `/v1/recall` callers get the same boost.
 
 ### Schema
+
 - Migration v18: `goal_stack` (tenant_id, session_id, goal_name, level CHECK 0..2, parent_goal_id self-FK, status CHECK, success_condition, retrieval_policy_id, created_at, completed_at, outcome_score CHECK 0..1), `retrieval_policy` (FK to goal_stack ON DELETE CASCADE), `goal_recall_log` (FKs to goal_stack and memories, UNIQUE(memory_id, goal_id)).
 
 ## 0.37.0 (2026-04-29)
 
 ### Added
+
 - **E1.3 Slack append-only ingestion.** Webhook to kind='raw' memories with full provenance (slack:// artifact_ref, scope from channel privacy). Idempotency via slack_event_log, cursor-based backfill resume via slack_cursors, malformed payloads to slack_dlq. Source deletion (Slack message_deleted) routes through archiveRawMemory for GDPR compliance.
-- **PUBLIC_ROUTES allow-list + HIPPO_REQUIRE_AUTH knob.** Slack webhook (HMAC-signed, no Bearer) is the first explicit public /v1/* route. Bearer-lockdown test asserts every other /v1/* route returns 401 without auth when HIPPO_REQUIRE_AUTH=1.
+- **PUBLIC_ROUTES allow-list + HIPPO_REQUIRE_AUTH knob.** Slack webhook (HMAC-signed, no Bearer) is the first explicit public /v1/_ route. Bearer-lockdown test asserts every other /v1/_ route returns 401 without auth when HIPPO_REQUIRE_AUTH=1.
 - **slack_workspaces tenant routing.** Multi-workspace deployments map team_id to tenant_id; single-workspace deployments fall back to HIPPO_TENANT.
 - **api.remember afterWrite hook.** Connectors now stamp idempotency rows atomically with the memory row via a SAVEPOINT-scoped callback, closing the Slack-retry race.
-- **Recall scope filter + default-deny on private channels.** No-scope queries cannot see scope='slack:private:*' memories; frontend callers passing undefined scope no longer leak private content.
+- **Recall scope filter + default-deny on private channels.** No-scope queries cannot see scope='slack:private:\*' memories; frontend callers passing undefined scope no longer leak private content.
 - **hippo slack CLI.** `hippo slack backfill --channel <id>` (requires SLACK_BOT_TOKEN), `hippo slack dlq list` for malformed-event review.
 
 ### Fixed
+
 - **archiveRaw leaves no orphaned mirrors.** Centralized GDPR fix: api.archiveRaw now removes legacy markdown mirrors (mirroring forget()), so an archived raw row cannot be revived by bootstrapLegacyStore on the next process start. Surfaced by the Slack source-deletion test.
 - **Schema-version test pins.** Bumped a3-envelope-migration / a5-tenant-migration / pr2-session-continuity from 16 to 17 (was tracking "latest version", not "this migration's version").
 
 ### Changed
+
 - Schema v17 adds slack_event_log, slack_cursors, slack_dlq, slack_workspaces tables.
 
 ## 0.36.0 (2026-04-29)
 
 ### Added
+
 - **A1 server mode.** `hippo serve` runs a persistent daemon on http://127.0.0.1:6789 (configurable via --port or HIPPO_PORT). Exposes /v1/memories, /v1/auth/keys, /v1/audit, MCP-over-HTTP at /mcp, and /health.
 - **CLI thin-client.** When `hippo serve` is running, CLI invocations auto-detect via .hippo/server.pid and route through HTTP. Stale pidfile self-heals on first ECONNREFUSED.
 - **MCP-over-HTTP/SSE transport.** Existing stdio MCP path unchanged. POST /mcp for synchronous JSON-RPC; GET /mcp/stream for SSE keepalive (server-pushed messages deferred to v0.37.0).
-- **Domain layer src/api.ts.** Pure functions for remember/recall/forget/promote/supersede/archiveRaw/auth*/audit. Both server and CLI handlers delegate through this surface.
+- **Domain layer src/api.ts.** Pure functions for remember/recall/forget/promote/supersede/archiveRaw/auth\*/audit. Both server and CLI handlers delegate through this surface.
 - **HTTP auth middleware.** Bearer token via Authorization header; loopback (127.0.0.1, ::1, ::ffff:127.0.0.1) accepts unauthenticated requests as actor='localhost:cli'. Non-loopback no-token returns 401. Server refuses to bind 0.0.0.0 without auth.
 - **24h soak harness skeleton** at benchmarks/a1/soak.ts. Manual run; results not gated.
 - **p99 recall benchmark** at benchmarks/a1/p99-recall.ts. 10k-memory store, top-10 BM25 against tier-1 queries.
 
 ### Fixed
+
 - Audit-log tenant attribution: `audit()` helper now uses the entry's tenant_id instead of HIPPO_TENANT env (latent bug, exposed during A1 refactor).
 - api.archiveRaw and api.forget now enforce tenant scope: cross-tenant access returns "memory not found" rather than affecting another tenant's row.
 - SIGTERM drain: server.closeAllConnections() before server.close() so SSE keepalive streams don't block shutdown.
 - MCP-over-HTTP threads hippoRoot + tenantId from the auth context (was previously resolving its own root via cwd walk).
 
 ### Internal
+
 - 99 new tests (730 baseline -> 829 + 2 skipped). Headline parity test (cli-thin-client) spawns real subprocess server and verifies audit discriminator. Concurrent recall+write under SQLite single-writer (10 readers x 50 reads + 1 writer x 50 writes) confirms zero locked errors.
 - All 5 /review ship blockers closed (C1 pidfile banner, C2 VERSION constants, C3 MCP context plumbing, H4 drain timeout, H5 tenant deny on archive/forget).
 
 ### Known issues (tracked for v0.37.0 in TODOS.md)
+
 - **p99 latency:** measured 58.4ms vs 50ms target on 10k store. Architecture ships; latency hardening lands in v0.37.0. Profiling candidates: per-request DB open, audit-emit roundtrip, JSON serialization, hybrid embedding wiring.
 - HIPPO_API_KEY silently dropped on stale-pidfile fallback (HIPPO_REQUIRE_SERVER knob coming in v0.37.0).
 - Concurrent `hippo serve` on the same hippoRoot has no winner detection; second serve clobbers the first's pidfile.
@@ -3480,11 +3597,13 @@ helpers gained a required `tenantId` parameter.
 - MCP-over-HTTP SSE is keepalive-only; no server-pushed messages.
 
 ### Deferred to v2 (full multi-tenant)
+
 No new deferrals. A5 v2 follow-ups still tracked in TODOS.md.
 
 ## 0.35.0 (2026-04-29)
 
 ### Added
+
 - **A5 stub auth track.** Schema v16 adds `tenant_id` to `memories`, `working_memory`, `consolidation_runs`, `task_snapshots`, `memory_conflicts` (default 'default') plus composite indexes. New tables: `api_keys` (scrypt-hashed) and `audit_log` (append-only mutation trail).
 - **API key primitives.** `createApiKey` / `validateApiKey` / `revokeApiKey` / `listApiKeys` in src/auth.ts. scrypt + timingSafeEqual. Plaintext returned exactly once on create.
 - **Audit log primitives.** `appendAuditEvent` / `queryAuditEvents` in src/audit.ts. Hooks on every mutation: remember, recall, promote, supersede, forget, archive_raw, auth_revoke.
@@ -3494,15 +3613,18 @@ No new deferrals. A5 v2 follow-ups still tracked in TODOS.md.
 - **SSO/SCIM stubs** in src/sso.ts. `ssoLogin`, `scimProvisionUser`, `scimDeprovisionUser` throw `NotImplementedError` referencing v2.
 
 ### Fixed
+
 - Empty `HIPPO_TENANT` env coerces to 'default' (whitespace-trimmed).
 - bigint-safe JSON serialization for audit metadata (mirrors the raw-archive pattern).
 - `archiveRawMemory` audit event now uses the row's tenant_id, not the operator's env.
 
 ### Internal
+
 - 30 new tests across schema, auth, audit, tenant, store, CLI surfaces. Cross-tenant isolation negative test covers CLI + MCP + dashboard.
 - All review findings closed: 4 HIGH (tenant filter holes on MCP/explain/dashboard/context), 7 MEDIUM, 8 LOW.
 
 ### Deferred to v2 (tracked in TODOS.md)
+
 - Multi-tenant per-key isolation (one key -> one tenant). Stub treats deployments as single-tenant.
 - OAuth/OIDC, SCIM provisioning.
 - Audit log retention policy.
@@ -3511,6 +3633,7 @@ No new deferrals. A5 v2 follow-ups still tracked in TODOS.md.
 ## 0.34.0 (2026-04-29)
 
 ### Added
+
 - **A3 provenance envelope.** Every memory now carries `kind` (`raw | distilled | superseded | archived`), `scope`, `owner`, and `artifact_ref` columns. `hippo recall --why` surfaces the envelope; `hippo remember` accepts `--kind`, `--scope`, `--owner`, `--artifact-ref` flags. See `MEMORY_ENVELOPE.md`.
 - **Append-only invariant on `kind='raw'`.** SQLite trigger `trg_memories_raw_append_only` aborts direct DELETE on raw rows. The only legitimate path is `archiveRawMemory(db, id, { reason, who })` which snapshots into the new `raw_archive` table, purges the FTS row, and removes the memory in one SAVEPOINT (sets up A4 right-to-be-forgotten).
 - **Schema v14 + v15.** v14 adds the envelope columns, the `raw_archive` table, the append-only trigger, and INSERT/UPDATE CHECK-substitute triggers (ALTER TABLE cannot add CHECK in SQLite). v15 closes a NULL-kind bypass in those triggers and adds `UNIQUE(memory_id, archived_at)` to `raw_archive`. Backwards compatible, auto-migrates.
@@ -3518,6 +3641,7 @@ No new deferrals. A5 v2 follow-ups still tracked in TODOS.md.
 - **Enterprise execution roadmap (`ROADMAP-RESEARCH.md`).** 90-day plan re-sequenced after Codex + eng-review pass: A3 envelope first (this release), then A5 stub auth, A1 server, E1.3 Slack ingestion. Cuts 7 deferred items into days 91-180.
 
 ### Fixed
+
 - **FTS leak in `archiveRawMemory`.** Archived raw content stayed in `memories_fts` until next DB-open backfill; defeated GDPR right-to-be-forgotten. Archive now purges the FTS row inside the same SAVEPOINT.
 - **CLI `--kind raw` gated.** Existing `hippo forget` / consolidation / conflict-resolution paths abort on raw rows via the trigger. Until those paths route through `archiveRawMemory`, the CLI restricts `--kind` to `{distilled, superseded}` so users cannot create unforgettable memories.
 - **NULL-kind trigger bypass.** v14 triggers used `WHEN NEW.kind IS NOT NULL AND NEW.kind NOT IN (...)`, so a direct `kind=NULL` write silently bypassed the CHECK substitute. v15 rejects NULL.
@@ -3525,12 +3649,14 @@ No new deferrals. A5 v2 follow-ups still tracked in TODOS.md.
 - **`--scope` envelope trim.** Matched the pre-existing scope-tag trim behavior.
 
 ### Internal
+
 - 730 tests (+15 from v0.33.0). New: `tests/a3-envelope-migration.test.ts`, `tests/raw-archive.test.ts`, `tests/recall-why-envelope.test.ts`.
 - Reviewed via `/codex`, `/plan-eng-review`, `/review` (Claude pass + adversarial subagent), `/self-review`, `/ship-check`. All ship-blockers resolved before release.
 
 ## 0.33.0 (2026-04-23)
 
 ### Added
+
 - **Write-time fact extraction.** During `hippo sleep`, episodic memories are now processed by an LLM to extract standalone facts (up to 8 per memory). Facts are stored as semantic-layer entries with `extracted_from` linking back to the source. Extracted facts get a 1.3x search boost and automatically deduplicate against their source entries in results, so users see the precise fact instead of the raw conversation.
 - **DAG summarization.** Extracted facts are clustered by Jaccard similarity (>= 0.5) on speaker:/topic: entity tags, then summarized into dag_level=2 parent nodes. When a summary matches a query, its children are injected into results at 0.9x parent score, giving hierarchical drill-down.
 - **Multi-hop retrieval.** `hippo recall --multihop` and `multihopSearch()` run a two-pass entity-chained search. Pass 1 retrieves top-K and extracts entity tags not in the original query. Pass 2 reformulates the query with discovered entities and retrieves again. Results merge by highest score per ID.
@@ -3539,17 +3665,20 @@ No new deferrals. A5 v2 follow-ups still tracked in TODOS.md.
 - **Schema v12-v13.** v12 adds `extracted_from` column, v13 adds `dag_level` + `dag_parent_id` with backfill and index. Backwards compatible, auto-migrates on first open.
 
 ### Fixed
+
 - **`temporalBoost` O(N^2) refactored to O(N).** Previously called `Math.min(...timestamps)` per entry inside the search loop, risking stack overflow on large stores. Now precomputes range once via `computeTemporalRange()`.
 - **Config scoping bug in `consolidate.ts`.** `config` was block-scoped inside the extraction `if` block but referenced from the DAG section outside it. Would cause ReferenceError when no extraction candidates exist but extracted facts are ready for DAG processing.
 - **Dead `seenIds` variables removed** from both search paths (populated but never read).
 
 ### Internal
+
 - 674 tests (+41 from v0.32.0). 16 new test files covering extraction, DAG, multi-hop, temporal scoring, CLI commands, and integration smoke tests.
 - Reviewed via `/review` + `/self-review` + `/qa` + `/ship-check` + senior code review agent.
 
 ## 0.32.0 (2026-04-22)
 
 ### Added
+
 - **Bi-temporal memory: correction without deletion.** When a belief changes, the old memory stays as historical truth instead of being overwritten. Default recall filters superseded entries so agents see current reality; historical views are explicit. Schema v11 adds `valid_from` and `superseded_by` columns, backwards compatible with v10 stores (ADD COLUMN only, no data transform).
 - **`hippo supersede <old-id> "<new content>"`.** Creates a successor memory and links the old one via `superseded_by`. Cycle prevention: if the target is already superseded, the command errors with the successor's ID so you can supersede that one instead. Reuses `--layer`, `--tag`, `--pin` from `remember`.
 - **`--include-superseded`** on `hippo recall` / `explain`. Returns historical memories with a `[superseded]` marker in output. Default recall hides them.
@@ -3557,14 +3686,17 @@ No new deferrals. A5 v2 follow-ups still tracked in TODOS.md.
 - **Partial index for fast current-only queries.** `CREATE INDEX idx_memories_current ON memories(layer, created) WHERE superseded_by IS NULL` makes the default recall path cheap even with large archives.
 
 ### Changed
+
 - **`markRetrieved` is a no-op for superseded entries.** Retrieving a historical memory (via `--include-superseded`) no longer strengthens it or extends its half-life. Historical reads shouldn't revive dead beliefs.
 - **`detectConflicts` skips superseded pairs.** No point flagging "these contradict" when one side is historically dead.
 
 ### Research
+
 - **Physics search ablation: CUT verdict.** Benchmarked physics-on vs physics-off over 60 stratified LongMemEval-oracle questions (paired bootstrap, 5000 iters). Physics OFF: MRR 0.8388, Recall@5 84.31%, NDCG@5 0.7888. Physics ON: MRR 0.6848, Recall@5 74.17%, NDCG@5 0.6570. All metrics statistically worse with physics; 95% CI excludes zero. Results in `benchmarks/physics-ablation/`. Physics remains in the codebase and is not removed in this release; a decision on removal is tracked as follow-up.
 - **LoCoMo harness built.** `benchmarks/locomo/run.py` scores hippo against snap-research's long-conversation memory benchmark using Claude as judge. Sanity run (3 QAs): 2 adversarial abstentions correct, 1 open-domain miss. Full 10-conversation run requires overnight batch due to ~2 turns/sec ingestion.
 
 ### Internal
+
 - 633 tests pass (+8 from v0.31.0). 3 new test files: `bi-temporal-migration.test.ts`, `cli-supersede.test.ts`, `bi-temporal-recall.test.ts`.
 - 4 commits on master: `091e6de` (schema v11), `026988b` (supersede command), `b538c0d` (recall filters), `7108187` (review fixes).
 - Reviewed via `/review` + `/self-review` + `/ship-check`. Two fixes landed: `--as-of` date validation (previously silent no-op on invalid input) and `cmdSupersede --tag` parity with `cmdRemember` (previously only accepted comma-separated, dropped repeated flags).
@@ -3572,12 +3704,14 @@ No new deferrals. A5 v2 follow-ups still tracked in TODOS.md.
 ## 0.31.0 (2026-04-22)
 
 ### Added
+
 - **Scope-aware corrections.** Memories can now be tagged with a context scope (e.g. `scope:plan-eng-review`, `scope:qa`) via `hippo remember --scope <name>`. During recall, memories whose scope matches the active scope get a 1.5x boost; memories with a mismatching scope are suppressed 0.5x; unscoped memories stay neutral. A correction said during one skill no longer pollutes unrelated contexts.
 - **Auto-detection from env vars.** `detectScope()` reads `HIPPO_SCOPE`, `GSTACK_SKILL`, or `OPENCLAW_SKILL` in priority order. When any is set, `hippo remember` / `recall` / `context` / `explain` auto-apply the scope without explicit flags. Pure env var reads, no I/O on hot paths.
 - **`--scope <name>` flag** on `hippo remember`, `hippo recall`, `hippo context`, `hippo explain`. Explicit scope overrides auto-detection.
 - **`scopeBoost` in score breakdown.** `hippo explain --why` shows the scope multiplier when it is not 1.0, making scope routing debuggable.
 
 ### Internal
+
 - 625 tests pass (+21 from v0.30.1). 3 new test files: `scope.test.ts`, `scope-boost.test.ts`, `scope-context.test.ts`.
 - New module: `src/scope.ts` (32 lines). `scopeBoost` added to `src/search.ts` alongside existing `decisionBoost` / `pathBoost` / `outcomeBoost` multipliers.
 - Reviewed via `/review` + `/self-review`. Git-branch fallback in `detectScope()` was proposed but dropped after review: it forked git on every UserPromptSubmit hook call (~50-150ms latency per user message) and polluted the tag space with ephemeral branch names.
@@ -3585,17 +3719,20 @@ No new deferrals. A5 v2 follow-ups still tracked in TODOS.md.
 ## 0.30.1 (2026-04-22)
 
 ### Fixed
+
 - **`hippo recall --layer <L>` is now a strict filter.** Previously the flag was accepted but silently dropped, so results from other layers leaked in. This broke the intent of `recall --layer trace` and the RSI demo's headline example.
 - **`hippo status` now prints a `Trace:` counter.** The new trace layer was tracked internally but never surfaced in the status output.
 - **`hippo --version` / `-v` print the package version.** Previously errored with "Unknown command".
 
 ### Internal
+
 - 604 tests pass (+5 from v0.30.0). 3 new test files cover the three fixes end-to-end via `execFileSync` against `bin/hippo.js`.
 - Caught by `/review` (senior-code-reviewer) + npm smoke test before the GitHub Release for v0.30.0 went public.
 
 ## 0.30.0 (2026-04-21) — Sequence binding (recursive-self-improvement foundation)
 
 ### Added
+
 - **`Layer.Trace`** — a new memory layer for ordered action→outcome sequences. Traces are first-class `MemoryEntry` rows; they inherit decay, retrieval-strengthening, conflict detection, embeddings, replay, and physics from the existing infrastructure. Four inheritance smoke tests lock that claim.
 - **`trace_outcome` + `source_session_id` columns** (schema v3 migration, with a regression test that a pre-v3 store with existing data migrates without loss). `trace_outcome` is `'success' | 'failure' | 'partial' | null`. `source_session_id` is indexed for idempotent auto-promotion.
 - **`hippo session complete --session <id> --outcome <...>`** — the terminal event that marks a session as finished with a given outcome. Phase C auto-promotion depends on this event type existing.
@@ -3606,17 +3743,21 @@ No new deferrals. A5 v2 follow-ups still tracked in TODOS.md.
 - **`src/trace.ts`** — `renderTraceContent(rec)` for markdown rendering; `parseSteps(json)` for step validation.
 
 ### Changed
+
 - **`detectConflicts` now skips trace-vs-trace pairs.** Two successful traces for "refactor auth" are variants of each other, not contradictions. One-line filter in the conflict pass.
 - **Default recall JSON output** includes `layer` always, and `trace_outcome` when present. Additive — existing consumers are unaffected.
 
 ### Config
+
 - `config.autoTraceCapture: boolean` (default `true`) — master switch for auto-promotion.
 - `config.autoTraceWindowDays: number` (default `7`) — only sessions with a `session_complete` event in the last N days are eligible.
 
 ### Grant / positioning
+
 This is the foundation for a recursive-self-improvement story. Three of hippo's primitives (outcome-modulated decay, retrieval-strengthening, conflict resolution) were already aligned with RSI needs. Sequence binding adds the fourth: **bound outcome-linked traces**. Counterfactual memory and executable skill-tier are the next two; they compose on top of this.
 
 ### Internal
+
 - 599 tests pass (+28 from v0.29.3). Breakdown: 8 Phase A (enum + fields + v2-with-data migration), 11 Phase B (session complete + trace module + record command + --outcome filter with non-trace pass-through), 9 Phase C (auto-promote + idempotency + windowing + conflict skip + 4 inheritance smokes).
 - Phase A applied 3 eng-review blocker fixes before any code: indexed `source_session_id` for idempotency, explicit `hippo session complete` contract, dead `trace_steps_json` column dropped.
 - Full plan + post-review revisions at `docs/plans/2026-04-21-sequence-binding.md`.
@@ -3624,45 +3765,55 @@ This is the foundation for a recursive-self-improvement story. Three of hippo's 
 ## 0.29.3 (2026-04-21) — Friendly post-install nudge for Claude Code users
 
 ### Added
+
 - **Post-install banner on fresh installs.** `npm install -g hippo-memory` now detects whether Claude Code is present (`~/.claude/` exists) AND whether the Hippo `UserPromptSubmit` hook is already wired (`settings.json` contains `hippo context --pinned-only`). If Claude Code is present and the hook is absent, prints a three-line message pointing the user at `hippo init`. Silent on machines without Claude Code or on reinstalls where the hook is already wired. Opt out with `HIPPO_SKIP_POSTINSTALL=1`.
 - **No config writes.** The banner is read-only — it prints to stderr. No surprise edits to `~/.claude/settings.json`, which would be rude and trip security scanners.
 
 ### Rationale
+
 Before this, a new user's flow was: `npm install -g` → run some command → "wait, why is nothing happening?" → search docs → find `hippo init`. Three friction points. Now: install → see the banner → copy-paste `hippo init`. One friction point, already highlighted.
 
 ## 0.29.2 (2026-04-21) — Fix UserPromptSubmit hook in non-initialized directories
 
 ### Fixed
+
 - **`UserPromptSubmit` hook no longer errors in fresh cwds.** The v0.29.x `hippo context --pinned-only` path hard-failed `requireInit` whenever Claude Code opened a session in a directory without a local `.hippo/` store, producing a visible "No .hippo directory found. Run `hippo init` first." error on every user message. Now the pinned-only path falls back to global-only when no local store exists. The non-pinned `hippo context` path still requires init (unchanged).
 - **Hook no longer auto-creates `.hippo/` in arbitrary cwds.** Previously, `loadActiveTaskSnapshot` and `loadAllEntries` inside `cmdContext` would silently create `.hippo/` on first invocation. Now both are guarded by `isInitialized(hippoRoot)` so the hook leaves fresh directories untouched.
 
 ### Internal
+
 - 571 tests pass (+2): regression tests covering the "missing local .hippo" case and the "neither local nor global has pinned memories" empty-cwd path. Both assert zero `.hippo/` pollution.
 
 ## 0.29.1 (2026-04-21) — Raise default pinnedInject.budget to 1500
 
 ### Changed
+
 - **`config.pinnedInject.budget` default: 500 → 1500.** The initial 500-token default was too tight for mature hippo installs. Smoke-testing on a store with 10 existing pinned memories (685 tokens) showed new invariants silently dropped off the bottom of the rehearsed set. 1500 matches `defaultContextBudget` and comfortably fits typical pinned-memory counts. Users with a `.hippo/config.json` override keep their explicit value; only the default changes.
 
 ### Fixed
+
 - **Test assertion.** `tests/config.test.ts` updated to match the new default.
 
 ## 0.29.0 (2026-04-21) — Replay + mid-session pinned re-injection
 
 ### Added
+
 - **Replay pass in `hippo sleep`.** Hippo now rehearses a small sample of surviving memories on every consolidation cycle, mirroring hippocampal replay during slow-wave sleep. The sampler weights by reward feedback, emotional valence, under-rehearsal, idle time, and remaining strength. Rehearsed memories get the same retrieval-strengthening that a real `hippo recall` applies (retrieval_count +1, half_life +2 days, last_retrieved refreshed). Exposed via new `src/replay.ts` (`sampleForReplay`, `replayPriority`). Sleep output now emits a `💭 replayed N memories: <ids>` line between the decay and physics passes.
 - **`config.replay.count`.** Number of memories to rehearse per sleep cycle (default: 5). Set to 0 to disable. Stale-confidence memories are never rehearsed — staleness is a deliberate signal we don't want to erase.
 - **Mid-session pinned-rule re-injection (Claude Code).** Addresses the Opus 4.7 complaint that the model "forgets" rules mid-session. `hippo context` now accepts `--pinned-only` (restrict to pinned memories) and `--format additional-context` (emit Claude Code's `{"hookSpecificOutput":{"hookEventName":"UserPromptSubmit","additionalContext":"..."}}` JSON shape). `hippo hook install claude-code` (and `opencode`) now installs a `UserPromptSubmit` hook that invokes this every turn, so pinned rules stay in context every message, not just at SessionStart. Read-only: no retrieval_count inflation.
 - **`config.pinnedInject.{enabled,budget}`.** Controls the hook behaviour. Defaults: `enabled: true`, `budget: 500` tokens. Disable with `{"pinnedInject":{"enabled":false}}`. Zero output when no pinned memories exist (zero per-turn tax).
 
 ### Behaviour changes (users should know)
+
 - **Replay.** Every user's next `hippo sleep` will begin rehearsing up to 5 memories by default. Non-destructive, small positive bias toward high-value memories staying alive. Opt out with `{"replay":{"count":0}}`.
 - **Pinned re-injection.** Existing users must re-run `hippo hook install claude-code` (or `opencode`) to pick up the new `UserPromptSubmit` entry — it is NOT auto-added to existing installs. Once installed, every turn's context carries the (read-only) pinned block. Opt out per-user with `{"pinnedInject":{"enabled":false}}`.
 
 ### Grant context
+
 Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism-audit.md`. The Frontier AI Discovery feasibility study pitch claimed 7 hippocampal mechanisms; pre-audit the code implemented 6. Replay is now `PRESENT` with unit + integration tests.
 
 ### Internal
+
 - 569 tests pass (+29 from v0.28.0): 14 unit tests for the replay sampler + priority, 3 integration tests for the consolidation pass wiring, 7 tests for `--pinned-only` command behaviour (filtering, JSON shape, read-only guarantee, config respect, multi-memory injection), 3 tests for the UserPromptSubmit hook install/uninstall/idempotency, 2 tests for the `pinnedInject` config schema.
 - Phase A model-profile benchmark infrastructure (`evals/model-profile-bench.json`, `scripts/run-model-profile-bench.mjs`, `scripts/model-profile-judge.mjs`) shipped as a reusable harness. Baseline run produced a null result (4.6 and 4.7 perform identically on our failure modes) — see `docs/plans/2026-04-21-phase-a-decision.md`.
 - O1 soak test harness (`scripts/soak-test.mjs`, `scripts/soak-all.mjs`, `benchmarks/soak/`) validates the physics engine stays energy-bounded across 10 synthetic workload profiles. Current sweep at 100 ticks × 80 particles is a smoke scale, not a 100-hour study.
@@ -3672,18 +3823,22 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.28.0 (2026-04-20) — Budget saturation fix + LongMemEval parity
 
 ### Added
+
 - **`minResults` option on all search functions.** `hybridSearch`, `physicsSearch`, `search`, and `searchBothHybrid` accept `minResults` to guarantee at least N results regardless of token budget. Prevents budget saturation when memories are large (e.g. LongMemEval's 14k-char session dumps fit only 1 per budget=4000). Production default: 1 (backward compatible). CLI: `hippo recall <q> --min-results 5`.
 - **`scoring: 'rrf'` option on `hybridSearch`.** Reciprocal rank fusion as an alternative to score blending. Combines BM25 and cosine ranks instead of scores. Available for experimentation; default remains `'blend'`.
 - **`hippo refine` command.** LLM-powered semantic rewrite of memories for improved recall quality.
 
 ### Fixed
+
 - **LongMemEval regression was benchmark methodology, not scoring.** The v0.27 benchmark runner used `budget=4000` (fitting ~1 memory per query) while v0.11 used FTS5 `top_k=10` with no budget. Corrected benchmark defaults to `budget=1000000, minResults=10`. With fair comparison, v0.27 R@10 = 81.0% vs v0.11 R@10 = 82.6% (1.6pp gap, down from apparent 35pp). v0.27 wins on R@3 (+0.4pp) and answer_in_content@5 (+3.0pp).
 - **MMR O(N^2) on large candidate sets.** Capped re-ranking to top-100 candidates. Per-query time dropped from ~50s to ~9s.
 
 ### Performance
-- **`preparedCorpus` option on `hybridSearch`.** Batch callers skip per-query O(N*docLen) tokenization. Further per-query drop to ~6-7s.
+
+- **`preparedCorpus` option on `hybridSearch`.** Batch callers skip per-query O(N\*docLen) tokenization. Further per-query drop to ~6-7s.
 
 ### Internal
+
 - 540 tests pass (up from 537). New coverage: `minResults` guarantees for sync search, async hybridSearch, and edge case (minResults > available).
 - Benchmark runner (`retrieve_inprocess.mjs`) defaults updated for fair evaluation.
 - Full LongMemEval results documented in `evals/README.md` with corrected methodology.
@@ -3691,6 +3846,7 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.27.0 (2026-04-20) — Recall observability + quality
 
 ### Added
+
 - **`hippo explain <query>`.** Read-only diagnostic that shows the full score breakdown per retrieved memory: BM25 raw + normalized + weight + matched query terms, cosine + weight, base blend, strength/recency/decision/path/source/outcome multipliers, age, and final composite. Does NOT mark memories as retrieved, so it's safe as a debugging tool. `--json` for programmatic consumers.
 - **`hippo trace <id>`.** Single-memory dossier: content, layer/confidence/pinned/tags, age, strength trajectory with 30-day and 90-day projections, effective half-life with reward-factor breakdown, retrieval count + staleness, outcome pos/neg, consolidation parents, and any open conflicts. `--json` supported.
 - **`hippo eval [<corpus.json>]`.** Measure recall quality against a test corpus. Metrics: MRR, Recall@5, Recall@10, NDCG@10. `--bootstrap` generates a synthetic corpus from current memories (useful as a smoke test). `--show-cases` prints per-case details so eval doubles as a debugger. `--min-mrr <f>` gates CI by exiting non-zero when mean MRR drops below threshold. `--no-mmr` / `--mmr-lambda <f>` / `--embedding-weight <f>` to A/B tune.
@@ -3699,10 +3855,12 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 - **Real eval corpus** at `evals/real-corpus.json` with 15 hand-curated cases spanning project rules, dev-environment gotchas, external project references, and architecture notes. `scripts/build-eval-corpus.mjs` regenerates from the live store. Baseline numbers documented in `evals/README.md`.
 
 ### Fixed
+
 - **Misleading `hybrid` mode label.** When the query was embedded but no document had a cached vector, explain output showed `mode: hybrid` even though only BM25 was contributing. Now split: `hybrid` when a cached vector was used, `hybrid-no-vec` with a hint to run `hippo embed` when not. No scoring change — labeling only.
 - **`hippo eval --bootstrap --out <nested/path>.json`** now auto-creates the parent directory instead of failing on ENOENT.
 
 ### Internal
+
 - New `src/eval.ts` exports pure-function metrics (`mrr`, `recallAtK`, `ndcgAtK`), a `runEval` driver, and `bootstrapCorpus`.
 - `SearchResult.breakdown?: ScoreBreakdown` opt-in via `{ explain: true }` on hybridSearch / physicsSearch / searchBothHybrid. Zero-cost when unset.
 - `mmrRerank` helper exported for direct unit testing.
@@ -3711,15 +3869,18 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.26.0 (2026-04-20) — Memory quality
 
 ### Added
+
 - **`hippo audit` command.** Checks memory quality and flags low-value entries: too-short content, release/merge/WIP commit noise, sentence fragments, vague entries with no specific details. `--fix` removes errors (auto-deletes). Severities: `error` (removed on fix) and `warning` (reported only).
 - **Sleep-time auto-cleanup.** `hippo sleep` now runs the audit and silently removes junk memories (severity `error`). Prevents commit-noise like `"release 0.24.1"` or `"Merge branch main"` from surviving consolidation.
 - **Capture quality gate.** `cmdCapture` (markdown importer, Claude Code hooks) filters extractions through `isContentWorthStoring()` so fragments and version bumps never enter the store.
 
 ### Fixed
+
 - **Conflict detector over-fires.** Previous detector flagged 800+ spurious "negation polarity mismatch" conflicts from scanning entire memory bodies. Rewritten with stopword-filtered Jaccard, a minimum rare-shared-token gate, and opening-window polarity: enabled/disabled, true/false, and always/never checks now only fire on tokens near the start of a memory. Removes false positives where common English prepositions ("on", "off", "in", "out") happened to co-occur deep in unrelated prose.
 - **`hippo remember` accepts empty/tiny inputs.** Now rejects content under 3 characters with a clear error.
 
 ### Internal
+
 - New `src/audit.ts` with `auditMemory`, `auditMemories`, `isContentWorthStoring`.
 - `scripts/resolve-stale-conflicts.mjs` — one-off migration that marks the pre-0.26 spurious conflicts as resolved so they vanish from the UI and reports.
 - Schema migration to version 9 adds `parents_json` and `starred` columns to the memory store (reserved for future UI work; unused in this release).
@@ -3727,6 +3888,7 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.25.0 (2026-04-16) — Brain Observatory
 
 ### Added
+
 - **Living Map UI.** `hippo dashboard` now serves an interactive particle visualization of your agent's memory. Memories rendered as glowing particles on a 2D canvas with force-directed layout.
   - Color by layer (buffer = blue, episodic = amber, semantic = green)
   - Size by retrieval count, opacity by current strength
@@ -3739,112 +3901,135 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 - **Static file serving.** Dashboard serves pre-built React SPA from `dist-ui/` with SPA fallback routing. Legacy inline HTML preserved when UI is not built.
 
 ### Changed
+
 - `prepublishOnly` now runs `build:all` (TypeScript + UI) to include `dist-ui/` in the npm package.
 
 ## 0.24.2 (2026-04-16)
 
 ### Added
+
 - **Machine-level daily runner.** `hippo init` now registers each workspace in a global registry and installs one daily runner at 6:15am instead of creating one OS task per project. The new `hippo daily-runner` command sweeps all registered workspaces and runs `hippo learn --git --days 1` followed by `hippo sleep`.
 
 ### Changed
+
 - **OpenClaw session-end autosleep is detached.** When the native OpenClaw plugin has `autoSleep` enabled, it now spawns `hippo sleep` in a detached background process on `session_end` so shutdown is not blocked by consolidation.
 - **Docs now describe local + global retrieval plus daily refresh separately.** OpenClaw, OpenCode, Pi, and other agent integrations now document the split between query-time retrieval, session-end hooks, and the machine-level daily runner.
 
 ### Internal
+
 - Added `src/scheduler.ts` and `tests/scheduler.test.ts` for workspace registry handling, command generation, and daily sweep execution. Full suite passes: 494 tests.
 
 ## 0.24.1 (2026-04-15)
 
 ### Fixed
+
 - **Conflict detection now gates on content overlap, not shared tags.** `hippo sleep` no longer flags unrelated `feedback` / `policy` memories as contradictions just because they share coarse tags and opposite polarity words.
 - **Reworded contradictions still surface.** Opposites like `API auth must be enabled in prod` / `Disable API auth in prod` stay detectable instead of being filtered out by a blunt overlap threshold.
 - **`must` and `always` now count as positive polarity.** Contradictions like `Production deploys must require approval` / `Production deploys should not require approval` are caught consistently.
 
 ### Internal
+
 - Added regression tests for the exact false-positive pairs from the migrated-store report plus a broader contradiction matrix (`must` vs `should not`, `available` vs `missing`, `works` vs `broken`). Full suite passes: 491 tests.
 
 ## 0.24.0 (2026-04-15)
 
 ### Added
+
 - **Codex auto-wrap on install and update.** Installing or upgrading `hippo-memory` now runs a postinstall step that looks for `codex` on `PATH`, renames the original launcher to a sibling backup such as `codex.hippo-real.cmd` / `codex.hippo-real.exe`, and drops a Hippo wrapper at the command path users already run. No extra PATH prep, no manual launcher swap.
 - **Codex self-heal install path.** Common Hippo commands now opportunistically install the Codex wrapper if Hippo was installed before Codex or the postinstall step could not run at package install time.
 - **Codex transcript capture support.** `hippo capture --last-session` now understands Codex rollout transcript JSONL and extracts user and assistant message text from Codex `response_item` payloads.
 
 ### Changed
+
 - **Codex integration is no longer AGENTS-only.** `hippo setup` and `hippo hook install codex` now wrap the detected launcher in place instead of asking users to put `~/.hippo/bin` first on `PATH`.
 - **Codex docs updated to match the real install path.** README and integration docs now describe automatic wrapping on install/update and the in-place launcher behavior.
 
 ### Internal
+
 - Added `src/postinstall.ts` plus `scripts/postinstall.cjs` so published packages apply the Codex integration automatically without making `npm install` fail when Codex is absent.
 - Added `tests/codex-wrapper.test.ts` for in-place launcher wrapping, uninstall restore, PATH discovery, and Codex transcript resolution. Full suite passes: 487 tests.
 
 ## 0.23.0 (2026-04-13)
 
 ### Fixed
+
 - **SessionEnd hook no longer gets SIGTERM'd by TUI teardown.** 0.22.1 installed `hippo sleep --log-file` and `hippo capture --last-session --log-file` as two parallel SessionEnd entries. Claude Code and OpenCode fire SessionEnd hooks while tearing down the TUI, and the process group is killed before the children finish — so the log usually only contained the `consolidating memory...` / `capturing session...` start lines, never the `sleep complete` / `capture complete` markers. 0.23.0 collapses both into a single `hippo session-end --log-file <path>` entry whose parent returns in <100ms after spawning a fully detached Node child (via `child_process.spawn({detached: true, stdio: 'ignore', windowsHide: true}).unref()`). The detached child runs sleep → capture in sequence and writes both outputs to the log. Cross-platform (Windows/macOS/Linux) — no shell wrappers, no `nohup`, no `start /B` quoting hell.
 
 ### Added
+
 - **`hippo session-end` subcommand.** Reads stdin synchronously to extract `transcript_path` from the SessionEnd payload, spawns the detached worker, and exits. Short SessionEnd timeout (5s) because the parent returns immediately.
 - **Internal `__session-end-worker` subcommand.** Runs sleep → capture sequentially inside the detached child. Failures in one stage do not block the other; both tee their output to the shared log file.
 
 ### Changed
+
 - **Auto-migration from 0.22.x split entries.** Re-running `hippo init`, `hippo hook install <target>`, or `hippo setup` detects the old split `hippo sleep --log-file` + `hippo capture --last-session --log-file` SessionEnd entries and collapses them into a single `hippo session-end --log-file` entry. Idempotent — existing 0.22.x installs just need one invocation.
 - **Claude Code plugin `hooks.json`** switched its SessionEnd to `hippo session-end`, matching the JSON-hook install path. Also added `hippo last-sleep` to SessionStart so plugin users see the previous session's consolidation output between banners.
 
 ### Internal
+
 - `InstallResult` replaced `installedSessionCapture` with `migratedSplitSessionEnd` (the migration flag for the 0.22.x two-entry form).
 - `tests/hooks.test.ts` rewritten against the single-entry schema; all 19 cases plus the 481 full-suite tests pass.
 
 ## 0.22.1 (2026-04-13)
 
 ### Fixed
-- **Session-end capture output is no longer invisible.** In 0.22.0 the SessionEnd `hippo capture --last-session` hook printed its "Captured N items" output during TUI teardown, so users never saw it. 0.22.1 adds a `--log-file` flag to `hippo capture` that tees stdout/stderr to the same log file as `hippo sleep`, and `hippo init` / `hippo setup` / `hippo hook install <target>` now install the capture entry as `hippo capture --last-session --log-file "<path>"`. `hippo last-sleep` on the next session start prints both sleep *and* capture output between the banners so you can confirm they ran.
+
+- **Session-end capture output is no longer invisible.** In 0.22.0 the SessionEnd `hippo capture --last-session` hook printed its "Captured N items" output during TUI teardown, so users never saw it. 0.22.1 adds a `--log-file` flag to `hippo capture` that tees stdout/stderr to the same log file as `hippo sleep`, and `hippo init` / `hippo setup` / `hippo hook install <target>` now install the capture entry as `hippo capture --last-session --log-file "<path>"`. `hippo last-sleep` on the next session start prints both sleep _and_ capture output between the banners so you can confirm they ran.
 - **Auto-migration from 0.22.0.** Re-running any install path detects legacy `hippo capture --last-session` entries (no `--log-file`) and replaces them with the new form. No manual reinstall needed.
 
 ### Added
+
 - **`--transcript <path>` short-circuits stdin read.** When an explicit transcript path is passed, `hippo capture --last-session` no longer attempts to read stdin — avoids blocking in scripted / test contexts.
 
 ## 0.22.0 (2026-04-13)
 
 ### Added
+
 - **`hippo capture --last-session` is now fully implemented.** Previously a placeholder, it now reads the JSONL transcript of the last agent session and extracts actionable memories (decisions, rules, errors, preferences). Resolution priority: explicit `--transcript <path>` flag, then stdin JSON payload (`{transcript_path, session_id, cwd}` — the shape Claude Code / OpenCode SessionEnd hooks pass), then auto-discovery of the newest `.jsonl` under `~/.claude/projects/`. Skips `thinking` blocks, `tool_use`, and `tool_result` noise; keeps the tail (last 20 user messages, last 10 assistant replies) since session-end is about what was decided near the end.
 - **SessionEnd `hippo capture` hook auto-installed.** `hippo init`, `hippo hook install <target>`, and `hippo setup` now install a second SessionEnd entry: `hippo capture --last-session` (timeout 15s). Runs once per session, not per turn — addresses the common request to "capture a session summary at /exit without burning tokens on every reply." Existing installs pick up the new entry automatically on re-run (idempotent).
 - **Claude Code plugin (`extensions/claude-code-plugin`) moved `hippo sleep` + `hippo outcome --good` from `Stop` to `SessionEnd`** and added the `hippo capture --last-session` entry alongside. Plugin behavior now matches the JSON-hook install path.
 
 ### Internal
+
 - New `summariseTranscript()` and `resolveLastSessionTranscript()` exports in `src/capture.ts`, covered by `tests/capture-last-session.test.ts` (10 cases: tail-truncation, block filtering, malformed JSONL, stdin payload resolution, auto-discovery, graceful fallbacks).
 - `InstallResult` gained `installedSessionCapture: boolean`. Uninstall markers now include `hippo capture --last-session` so `hippo hook uninstall <target>` cleans up every entry.
 
 ## 0.21.1 (2026-04-12)
 
 ### Fixed
+
 - **`hippo init` now installs OpenCode JSON hooks too, not just Claude Code.** The auto-install path was only wiring up `SessionEnd`/`SessionStart` entries for Claude Code, even though `hippo hook install opencode` and `hippo setup` already did so. Now all three entry points behave consistently: any detected JSON-hook tool gets its settings file patched.
 - **`hippo setup --dry-run` shows the real filename per tool.** The dry-run message previously hard-coded `settings.json`, so OpenCode was reported as writing to `opencode/settings.json` instead of `opencode.json`.
 
 ## 0.21.0 (2026-04-12)
 
 ### Added
+
 - **`hippo setup` command.** One-shot configuration across every AI coding tool on the box. Detects installed tools by checking for their config directories (`~/.claude`, `~/.config/opencode`, `~/.openclaw`, `~/.codex`, `~/.cursor`, `~/.pi`) and installs all available SessionEnd + SessionStart hooks in one pass. Idempotent. Supports `--all` (install even if not detected) and `--dry-run`.
 - **OpenCode JSON hooks.** OpenCode added Claude-Code-compatible `SessionStart`/`SessionEnd` hooks in Jan 2026, so `hippo setup` and `hippo hook install opencode` now install them into `~/.config/opencode/opencode.json`. Same per-tool log isolation as Claude Code.
 - **`hippo last-sleep` command.** Prints the contents of the last `hippo sleep --log-file` output and clears it. Used by the new `SessionStart` hook so users actually see what was consolidated last time (previously, `SessionEnd` stdout was swallowed by the TUI tearing down).
 - **`hippo sleep --log-file <path>`.** Tees stdout/stderr to a log file while still printing to the terminal. Cross-platform (no shell redirection needed).
 
 ### Changed
+
 - **Claude Code hook now uses `hippo sleep --log-file` + `hippo last-sleep` pair.** Replaces the old `echo ... && hippo sleep` command that produced invisible output. On next session start, the previous consolidation is printed between banners and the log is cleared. Re-running `hippo hook install claude-code` or `hippo setup` migrates existing installs automatically.
 - **Per-tool log paths.** Each tool writes to its own log file in `~/.hippo/logs/` (`claude-code-sleep.log`, `opencode-sleep.log`). Prevents Claude Code's SessionEnd from clobbering OpenCode's, and vice versa.
 
 ### Internal
+
 - Hook install/uninstall moved from `src/cli.ts` to a dedicated `src/hooks.ts` so tests and third-party callers can use it without running the CLI main().
 - New `tests/hooks.test.ts` covers fresh install, idempotency, legacy Stop migration, legacy SessionEnd migration, per-tool log isolation, and uninstall.
 
 ## 0.20.3 (2026-04-12)
 
 ### Changed
+
 - **Visible confirmation on `SessionEnd` hook.** The `hippo sleep` hook installed by `hippo hook install claude-code` (and the Claude Code plugin) now echoes `[hippo] consolidating memory...` before the run and `[hippo] sleep complete` / `[hippo] sleep failed` after, so users can see that consolidation actually ran on session exit. Previous versions swallowed all output with `2>/dev/null || true`. Existing installs need a reinstall (`hippo hook uninstall claude-code && hippo hook install claude-code`) to pick up the new command — the installer's idempotency check treats any entry containing `hippo sleep` as already installed.
 
 ## 0.20.2 (2026-04-12)
 
 ### Fixed
+
 - **Claude Code hook now uses `SessionEnd` instead of `Stop`.** Earlier versions installed a `Stop` hook, which fires at the end of every assistant turn — so `hippo sleep` (consolidation + dedup + auto-share) ran on every reply. That was expensive, noisy, and could make the UI feel stuck behind the hook timeout. `SessionEnd` fires once when the session actually terminates, which is the intended behaviour.
 - **Automatic migration.** Re-running `hippo hook install claude-code` (or `hippo init` in a project with Claude Code) detects any legacy `Stop` entry that runs `hippo sleep`, removes it, and installs the new `SessionEnd` entry. `hippo hook uninstall claude-code` now cleans up both old and new entries.
 - **Never create a new agent-instructions file.** `hippo hook install <target>` and `hippo init` used to create a fresh `CLAUDE.md` / `AGENTS.md` / etc. when none existed in the current directory — polluting the working tree of unrelated projects. Hippo now only patches agent-instruction files that already exist. For `claude-code`, the `SessionEnd` hook in `~/.claude/settings.json` is still installed unconditionally (that's the user-level config, not the project).
@@ -3852,21 +4037,25 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.20.1 (2026-04-12)
 
 ### Changed
+
 - **Session-end capture in all hook templates.** All agent hooks (claude-code, codex, openclaw, opencode, pi) now instruct the agent to summarize the session (decisions, errors, lessons) into `hippo capture` before exiting. Zero friction — the agent does it automatically as its last action.
 
 ## 0.20.0 (2026-04-12)
 
 ### Added
+
 - **`hippo dedup` command.** Scans the store for near-duplicate memories (default: 70% Jaccard overlap), keeps the stronger copy, removes the weaker. Shows clear reasoning: count by type (redundant semantic patterns, duplicate episodic lessons, cross-layer duplicates), similarity percentage, and content preview for each pair. Supports `--dry-run` and `--threshold <n>`.
 - **Auto-dedup on sleep.** `hippo sleep` now runs dedup after consolidation with a categorized summary of what was removed and why.
 - **MEMORY.md import on init and sleep.** `hippo init` and `hippo sleep` scan Claude Code memory files (`~/.claude/projects/<project>/memory/*.md`) and import new entries with deduplication against existing memories.
 
 ### Fixed
+
 - **Windows CRLF in MEMORY.md frontmatter.** Frontmatter regex now handles `\r\n` line endings.
 
 ## 0.19.1 (2026-04-09)
 
 ### Fixed
+
 - **Configured embedding model propagation.** `hippo embed`, hybrid search, and physics search now all respect `embeddings.model` from `config.json` instead of silently falling back to the default model.
 - **Stale embedding index on model change.** Switching `embeddings.model` now forces a full embedding rebuild and physics-state reset so query vectors and cached vectors stay compatible.
 - **Model-specific pipeline caching.** Embedding pipeline instances are now cached per model instead of being reused across different configured models.
@@ -3875,6 +4064,7 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.19.0 (2026-04-08)
 
 ### Added
+
 - **Pi coding agent extension.** Native extension at `extensions/pi-extension/` with automatic context injection, error capture (noise filtered + rate limited + deduped), session-end consolidation, and 5 registered tools (hippo_recall, hippo_remember, hippo_outcome, hippo_status, hippo_context).
 - `hippo hook install pi` patches AGENTS.md with hippo instructions.
 - Pi auto-detected during `hippo init` when `.pi/` directory exists.
@@ -3882,32 +4072,38 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.18.0 (2026-04-08)
 
 ### Added
+
 - **Multi-project auto-discovery.** `hippo init --scan [dir]` finds all git repos under a directory (default: home, max 2 levels deep) and initializes each one with a `.hippo/` store. Seeds with a full year of git history by default. Also initializes the global store. Use `--days <n>` to control history depth, `--no-learn` to skip git seeding.
 
 ## 0.17.0 (2026-04-08)
 
 ### Added
+
 - **Auto-share to global on sleep.** `hippo sleep` now promotes high-transfer-score memories (>= 0.6) to the global store after consolidation. Universal lessons (error patterns, tool gotchas) are shared; project-specific memories (file paths, deploy configs) are filtered out. Content dedup prevents duplicates. Configurable via `autoShareOnSleep` in config (default: true). Skip with `--no-share`.
 
 ## 0.16.2 (2026-04-08)
 
 ### Fixed
+
 - **OpenClaw plugin registers once.** Added module-level guard to prevent repeated tool registration on WebSocket reconnection. Previously, every reconnect attempt re-registered all 10 tools.
 
 ## 0.16.1 (2026-04-08)
 
 ### Changed
+
 - **`deduplicateLesson` performance.** Accepts pre-loaded `MemoryEntry[]` instead of reloading from disk on every iteration. Eliminates N redundant `loadAllEntries` calls during `hippo learn --git`.
 
 ## 0.16.0 (2026-04-08)
 
 ### Added
+
 - **Auto-learn from git on init.** `hippo init` now seeds the store with 30 days of git history on first setup. New users get instant memory from their commit history. Skip with `--no-learn`.
 - **Auto-learn from git on sleep.** `hippo sleep` now runs `learn --git --days 1` before consolidation, capturing recent commit lessons automatically. Configurable via `autoLearnOnSleep` in config (default: true). Skip with `--no-learn`.
 
 ## 0.15.0 (2026-04-08)
 
 ### Added
+
 - **Adaptive decay for intermittent agents.** Memories now decay based on how often the agent runs, not just wall-clock time. An agent that runs weekly gets 7x longer half-lives automatically. Three modes available via `decayBasis` in config:
   - `"adaptive"` (default) — auto-scales half-life by average session interval. Daily agents behave identically to before. Weekly agents keep memories ~7x longer.
   - `"session"` — decay by sleep cycle count instead of days. Each `hippo sleep` = 1 "day" in the decay formula. Best for agents with unpredictable schedules.
@@ -3918,11 +4114,13 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.14.0 (2026-04-08)
 
 ### Added
+
 - **Automatic backup cleanup on OpenClaw boot.** The plugin now removes stale `hippo-memory.bak-*` directories from `~/.openclaw/extensions/` at registration time. These leftovers from plugin updates cause duplicate plugin ID errors on next boot.
 
 ## 0.13.3 (2026-04-08)
 
 ### Fixed
+
 - **`rebuildIndex` ROLLBACK safety.** Wrapped in try-catch to prevent masking the original error if BEGIN fails.
 - **MCP bare `require` replaced.** `child_process` now imported at top level instead of dynamic `require()` inside ESM module.
 - **MCP notification protocol compliance.** All unknown `notifications/*` methods return null (no response), preventing malformed JSON-RPC responses with `id: undefined`.
@@ -3934,6 +4132,7 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.13.2 (2026-04-08)
 
 ### Fixed
+
 - **Windows schtasks `%` expansion.** Schedule setup now rejects paths containing `%` on Windows, preventing environment variable injection in Task Scheduler commands. Also fixed quote escaping from `\"` to `""` (correct for `schtasks /tr`).
 - **MCP `conflict_id: 0` rejected.** The `!conflictId` check treated ID `0` as invalid due to JavaScript's `!0 === true`. Now uses `isNaN()`.
 - **MCP swallowed async errors.** Failed tool executions now send a JSON-RPC error response instead of silently dropping, preventing clients from hanging.
@@ -3945,11 +4144,13 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.13.1 (2026-04-08)
 
 ### Reverted
+
 - **Physics simulation behavior changes.** Reverted co-location perturbation, position collapse reset, and repulsion direction changes from v0.13.0. These need local validation before shipping. The `velocityAlignmentBonus` NaN guard and `Float32Array` alignment fix are kept (pure safety, no behavior change).
 
 ## 0.13.0 (2026-04-08)
 
 ### Fixed
+
 - **SECURITY: Command injection in OpenClaw plugin.** `runHippo` now uses `execFileSync` with an args array instead of shell string interpolation. All 15 call sites converted. Tag, ID, and session key parameters are no longer injectable.
 - **MCP server Content-Length byte/char mismatch.** Incoming message parser now works with raw Buffers instead of decoded strings, correctly handling multi-byte Unicode characters.
 - **NaN propagation in `calculateStrength`.** Added guards for zero `half_life_days` and NaN-safe clamping. Memory IDs now use `crypto.randomUUID` for stronger entropy.
@@ -3971,22 +4172,26 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.12.0 (2026-04-08)
 
 ### Added
+
 - **Configurable global store location.** The global Hippo store now respects `$HIPPO_HOME`, then `$XDG_DATA_HOME/hippo`, falling back to `~/.hippo/`. Set `HIPPO_HOME=/path/to/hippo` to keep your home directory clean. Works across CLI, MCP server, and OpenClaw plugin. Closes #5.
 
 ## 0.11.2 (2026-04-08)
 
 ### Fixed
+
 - **Cross-platform path handling in OpenClaw plugin.** `resolveHippoCwd()` now uses `path/posix` after normalizing backslashes, so Windows-style paths like `C:\repo\.hippo` are correctly parsed on Unix systems. Previously, `path.basename` on Unix treated backslashes as valid filename characters, causing `.hippo` detection to fail. Closes #6.
 
 ## 0.11.1 (2026-04-07)
 
 ### Fixed
+
 - **OpenClaw plugin: error capture filtering.** The `autoLearn` hook now filters tool errors before storing them as memories. Three filters prevent memory pollution: a noise pattern filter (skips known transient errors like browser timeouts, `ECONNREFUSED`, image path restrictions, `Navigation timeout`), a per-session rate limit (max 5 error memories), and per-session deduplication (same error from same tool captured only once). Previously, every tool failure was stored, causing up to 78% of all memories to be garbage error noise that consolidation then amplified into hundreds of synthetic semantic memories.
 - **Orphaned embedding pruning.** `hippo embed` now removes cached vectors for memories that no longer exist. Previously, embedding vectors accumulated indefinitely after memory deletion. `hippo status` and `hippo embed --status` now show orphan counts with a prune hint.
 
 ## 0.10.0 (2026-04-07)
 
 ### Added
+
 - **Active invalidation**: `hippo learn --git` detects migration/breaking commits and actively weakens memories referencing the old pattern. Manual invalidation via `hippo invalidate "<pattern>"`.
 - **Architectural decisions**: `hippo decide` stores one-off decisions with 90-day half-life and verified confidence. Supports `--context` for reasoning and `--supersedes` to chain decisions.
 - 1.2x recall boost for decision-tagged memories so they surface despite low retrieval frequency.
@@ -3998,6 +4203,7 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.9.1 (2026-04-06)
 
 ### Added
+
 - `hippo hook install claude-code` now also installs a Stop hook in `~/.claude/settings.json` that runs `hippo sleep` automatically when Claude Code exits. No more forgetting to consolidate.
 - `hippo init` auto-installs the Stop hook when Claude Code is detected.
 - `hippo hook uninstall claude-code` cleanly removes the Stop hook from settings.json.
@@ -4005,6 +4211,7 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.8.0 (2026-03-27)
 
 ### Added
+
 - Multi-agent shared memory: `hippo share <id>` shares memories with attribution and transfer scoring. Memories tagged with universal patterns (error, platform, gotcha) score higher for sharing; project-specific ones (config, deploy, file-path) are filtered out.
 - `hippo share --auto` auto-shares all high-scoring memories. `--dry-run` previews candidates.
 - `hippo peers` lists all projects contributing to the global store with memory counts.
@@ -4015,12 +4222,14 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 - OpenClaw plugin: added same 4 tools (9 total).
 
 ### Changed
+
 - `hippo resolve` without `--keep` now shows both conflicting memories for comparison.
 - Version bumped to 0.8.0 across all manifests.
 
 ## 0.7.0 (2026-03-27)
 
 ### Added
+
 - Hybrid search: `hippo recall` and `hippo context` now blend BM25 keyword scores with cosine embedding similarity when `@xenova/transformers` is installed. Falls back to pure BM25 otherwise.
 - `SearchResult.cosine` field on all search results (0 when embeddings not used).
 - `searchBothHybrid()` async function for cross-store (local + global) hybrid search.
@@ -4031,6 +4240,7 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 - `tests/hybrid-search.test.ts`, `tests/agent-eval.test.ts`, `tests/schema-fit.test.ts`.
 
 ### Changed
+
 - `hippo recall`, `hippo context`, and MCP tools (`hippo_recall`, `hippo_context`) upgraded from synchronous BM25-only search to async hybrid search.
 - MCP server request handling is now async to support embedding pipeline.
 - `hippo remember`, `hippo learn --git`, and `hippo watch` now auto-compute schema_fit instead of defaulting to 0.5.
@@ -4038,24 +4248,29 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.6.3 (2026-03-21)
 
 ### Fixed
+
 - `hippo learn --git` now distinguishes between "not a git repo" and "real repo with no commits in the lookback window", so multi-repo learn reports the correct status instead of false `No git history found` messages.
 - Synced release metadata across package, OpenClaw plugin manifests, and MCP server version reporting.
 
 ## 0.6.2 (2026-03-19)
 
 ### Added
+
 - `hippo-memory` now exposes root-level OpenClaw package metadata and a root plugin manifest, so `openclaw plugins install hippo-memory` works directly from npm.
 - Added an OpenClaw npm-install smoke test script to verify the packed tarball can be installed into an isolated OpenClaw state directory.
 
 ### Fixed
+
 - Normalized the published CLI `bin` entry to avoid npm auto-correct warnings during publish.
 
 ## 0.6.1 (2026-03-19)
 
 ### Added
+
 - OpenClaw plugin package is now included in the npm tarball so npm installs carry the integration files as well as the CLI.
 
 ### Changed
+
 - OpenClaw plugin now resolves Hippo from the active workspace instead of arbitrary process cwd, preserving the intended local `.hippo/` plus global `~/.hippo/` lookup model.
 - OpenClaw plugin `autoLearn` and `autoSleep` config now map to real hook behavior, including failed-tool capture and session-end consolidation.
 - Release metadata is aligned across package, MCP server, lockfile, and OpenClaw plugin manifests.
@@ -4063,17 +4278,20 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.5.1 (2026-03-15)
 
 ### Added
+
 - `hippo init` now auto-creates a daily cron job (6:15am) for `hippo learn --git --days 1 && hippo sleep`. Cross-platform: crontab on Linux/macOS, Task Scheduler on Windows. Use `--no-schedule` to skip.
 
 ## 0.5.0 (2026-03-15)
 
 ### Added
+
 - Configurable `defaultHalfLifeDays` in `.hippo/config.json` (default: 7). Adjust for teams that code in bursts.
 - Configurable `defaultBudget` (4000) and `defaultContextBudget` (3000) for recall and context commands.
 - Auto-sleep: triggers `hippo sleep` after 50 new memories in 24 hours. Configure via `autoSleep.enabled` and `autoSleep.threshold`.
 - Configurable `gitLearnPatterns` array for `hippo learn --git`. Default now includes: fix, revert, bug, error, hotfix, bugfix, refactor, perf, chore, breaking, deprecate.
 
 ### Changed
+
 - Embeddings default to `"auto"`: uses `@xenova/transformers` if installed, falls back to BM25 silently.
 - MCP server refactored to use programmatic API directly (no child process spawning). 10x faster tool calls.
 - Git learn patterns broadened: now catches refactor, perf, chore, breaking, and deprecate commits in addition to fix/revert/bug.
@@ -4082,18 +4300,21 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.4.1 (2026-03-15)
 
 ### Added
+
 - `hippo mcp` command: MCP server over stdio transport. Works with Cursor, Windsurf, Cline, Claude Desktop, and any MCP-compatible client.
 - MCP server exposes 6 tools: hippo_recall, hippo_remember, hippo_outcome, hippo_context, hippo_status, hippo_learn.
 
 ## 0.4.0 (2026-03-15)
 
 ### Added
+
 - `hippo init` auto-detects agent frameworks (Claude Code, Codex, Cursor, OpenClaw) and installs hooks automatically. Use `--no-hooks` to skip.
 - `hippo learn --git --repos <paths>` scans multiple repos in one pass (comma-separated paths).
 - Codex integration guide (`integrations/codex.md`).
 - CHANGELOG.md with full version history.
 
 ### Changed
+
 - README rewritten with auto-hook install docs, multi-repo learn section, and updated comparison table.
 - PLAN.md updated with shipped feature status.
 - All integration guides updated for auto-install workflow.
@@ -4101,17 +4322,20 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.3.1 (2026-03-15)
 
 ### Added
+
 - `hippo init` auto-detects agent frameworks (Claude Code, Codex, Cursor, OpenClaw) and installs hooks automatically. Use `--no-hooks` to skip.
 - `hippo learn --git --repos <paths>` scans multiple repos in one pass (comma-separated paths).
 - Codex integration guide (`integrations/codex.md`).
 
 ### Changed
+
 - README rewritten with auto-hook install docs, multi-repo learn section, and updated comparison table.
 - OpenClaw integration guide updated with auto-install instructions and multi-repo cron example.
 
 ## 0.3.0 (2026-03-13)
 
 ### Added
+
 - Cross-tool import: `hippo import --chatgpt`, `--claude`, `--cursor`, `--markdown`, `--file`.
 - Conversation capture: `hippo capture --stdin` / `--file` (pattern-based, no LLM).
 - Confidence tiers: `--verified`, `--observed`, `--inferred`. Auto-stale after 30 days.
@@ -4122,6 +4346,7 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.2.0 (2026-03-10)
 
 ### Added
+
 - `hippo learn --git` scans recent commits for fix/revert/bug lessons.
 - `hippo watch "<command>"` auto-learns from command failures.
 - `hippo context --auto` smart context injection (auto-detects task from git).
@@ -4132,6 +4357,7 @@ Closes the replay gap documented in `docs/plans/2026-04-21-hippocampal-mechanism
 ## 0.1.0 (2026-03-01)
 
 ### Added
+
 - Core memory system: buffer, episodic, semantic stores.
 - `hippo init`, `hippo remember`, `hippo recall`, `hippo sleep`.
 - Decay by default (7-day half-life).

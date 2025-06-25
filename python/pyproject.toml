@@ -9,7 +9,7 @@ description = "Python SDK (async + sync) for hippo-memory (biologically-inspired
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-authors = [{name = "Kit", email = "skfsk27@gmail.com"}]
+authors = [{name = "jeremias", email = "jeremiasaguero0323@gmail.com"}]
 keywords = ["memory", "ai-agents", "rag", "hippo-memory"]
 classifiers = [
   "Development Status :: 3 - Alpha",
@@ -31,9 +31,9 @@ dependencies = [
 test = ["pytest>=8", "pytest-asyncio>=0.23"]
 
 [project.urls]
-Repository = "https://github.com/kitfunso/hippo-memory"
-Issues = "https://github.com/kitfunso/hippo-memory/issues"
-Changelog = "https://github.com/kitfunso/hippo-memory/blob/master/CHANGELOG.md"
+Repository = "https://github.com/jeremiasaguero0322/hippo-memory"
+Issues = "https://github.com/jeremiasaguero0322/hippo-memory/issues"
+Changelog = "https://github.com/jeremiasaguero0322/hippo-memory/blob/master/CHANGELOG.md"
 
 [tool.uv.build-backend]
 # Distribution name is hippo-memory-sdk (PyPI similarity blocker on hippo-memory),

@@ -12,7 +12,7 @@ class AppendixPDF(FPDF):
     def footer(self):
         self.set_y(-12)
         self.set_font("Helvetica", "I", 7)
-        self.cell(0, 10, f"KITFUNSO LTD | Frontier AI Discovery | Page {self.page_no()}/1", align="C")
+        self.cell(0, 10, f"jeremiasaguero0322 LTD | Frontier AI Discovery | Page {self.page_no()}/1", align="C")
 
 
 def generate() -> None:

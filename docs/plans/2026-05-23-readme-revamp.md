@@ -3,6 +3,7 @@
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Revision history:**
+
 - **Rev 0** (2026-05-23 09:59 UTC): initial draft. plan-eng-critic returned `fail` (score 58, 1 crit + 4 high + 3 med + 3 low). Cut range mislabeled (claimed v1.5.1-v1.10.1, actual is v0.37.0-v1.10.1); line-count budget off by ~50; mega-Edit fragile; release-workflow gates missing; verify lacks automated link check; SVG-on-GitHub render untested.
 - **Rev 1** (2026-05-23 10:02 UTC): cut range corrected to lines 88-344 (v1.10.1 → v0.37.0), with the existing line-345 CHANGELOG pointer extended (not deleted). SVG-animation-on-GitHub finding investigated and refuted via web search ([scalar.com](https://blog.scalar.com/p/how-we-created-an-animated-responsive), [eamonncottrell](https://blog.eamonncottrell.com/animate-svgs-for-github-readmes), [DEV](https://dev.to/grahamthedev/take-your-github-readme-to-the-next-level-responsive-and-light-and-dark-modes--3kpc), [egghead.io](https://egghead.io/lessons/css-use-svg-with-inline-css-animations-to-personalize-your-github-profile)): GitHub renders `<animate>` + CSS `@keyframes` inside `<style>` inside SVG when embedded as `<img>` in a README. Only `<script>` is stripped. New Task 2 Step 0 still gates on a throwaway-branch GitHub render check before continuing. Line-count budget re-derived (≈ 878 lines, success window 820-920). Mega-Edit split into 3 smaller cuts. `/review` + `/ship-check` gates added explicitly. Verify upgraded with `test -f` link-existence sweep + optional markdownlint. Out-of-scope statement promoted to header. Commits split per concern.
 
@@ -17,11 +18,13 @@
 ## Scope decision (promoted from "out of scope" per critic feedback)
 
 **Roughly 85% of the README is unchanged.** This is intentional. The user's "complete revamp" framing is delivered through:
+
 1. The 311-line bloat cut (changelog duplication).
 2. The 3 visual additions (hero SVG + 2 Mermaid diagrams) that change the above-the-fold experience.
 3. Light prose polish on section openings.
 
 **What is NOT touched** and why:
+
 - **Key Features** (lines 531-769, 240 lines). Each sub-section documents a real shipped capability (`hippo decide`, `hippo invalidate`, `hippo conflicts`, etc.) with a working CLI example. Cutting on taste violates `feedback_safety_file_conservative_edits`.
 - **CLI Reference** (lines 772-855, 80+ rows). Earned reference table; loss of discoverability for net-zero size gain.
 - **Receipts, Cross-Tool Import, Framework Integrations, The Neuroscience, Comparison, Benchmarks, Contributing, License**. Already strong; not patching for the sake of activity.
@@ -47,6 +50,7 @@ Per `/writing-plans` § "Research Before Writing", I read the existing README in
 ## Task 1: Branch + asset directory scaffold
 
 **Files:**
+
 - Create: `assets/` (new directory at repo root)
 - Modify: working tree only — `git checkout -b feat/readme-revamp` from current `master`
 
@@ -70,6 +74,7 @@ Expected: directory exists.
 ## Task 2: Author hero animated SVG (`assets/hippo-init.svg`)
 
 **Files:**
+
 - Create: `assets/hippo-init.svg`
 
 A self-contained SVG that mimics a terminal recording of `npm install -g hippo-memory && hippo init --scan ~`. Uses `<style>` + CSS `@keyframes` for the type-in effect and a `<rect>` cursor blink. ~120 lines of SVG markup.
@@ -99,6 +104,7 @@ After confirming animation, revert the probe commit:
 **Step 0a (pre-condition before force push):** Run `git branch -a -r` and confirm `origin/feat/readme-revamp` is the ONLY remote ref for this branch (no other developer is on it). If any other ref exists for this branch, STOP — coordinate before force-pushing.
 
 **Step 0b:** Once Step 0a passes:
+
 ```bash
 git reset --hard HEAD~1   # revert the probe commit (clean slate for the real work)
 rm -f assets/test-animation.svg
@@ -110,6 +116,7 @@ git push -f               # safe because Step 0a confirmed sole ownership
 **Step 1: Write the hero SVG**
 
 Content shape:
+
 - `<svg viewBox="0 0 800 360" xmlns="http://www.w3.org/2000/svg">`
 - `<defs><style>` with `@keyframes` for line reveal (each line opacity 0→1 over 0.3s at staggered delays) and cursor blink
 - Rounded-rect background `#1a1a1f` (terminal dark)
@@ -145,6 +152,7 @@ git commit -m "docs(readme): add animated SVG terminal demo for hippo init"
 ## Task 3: Author Mermaid architecture diagram (inline in README)
 
 **Files:**
+
 - (will be inlined into `README.md` in Task 6 — the diagram is authored here for review)
 
 Mermaid `flowchart` representing the 3-layer biology with the consolidation arrow back from semantic to episodic.
@@ -176,6 +184,7 @@ No commit yet — inlined in Task 6.
 ## Task 4: Author Mermaid sequence diagram (inline in README)
 
 **Files:**
+
 - (will be inlined into `README.md` in Task 7)
 
 Mermaid `sequenceDiagram` showing a memory's lifecycle across a few user interactions.
@@ -213,12 +222,14 @@ No commit yet — inlined in Task 7.
 ## Task 5: Cut the duplicated "What's new in vX.Y.Z" tail (REVISED bounds)
 
 **Files:**
+
 - Modify: `README.md` (delete lines 87-344 — verified bounds in Research notes)
 
 **Step 1: Re-verify exact line bounds before each Edit**
 
 Run: `grep -nE '^### What' README.md`
 Expected output (verbatim):
+
 - First match: line 88 = `### What's new in v1.10.1`
 - Last match: line 337 = `### What's new in v0.37.0`
 
@@ -239,8 +250,9 @@ The full ~256-line block can be cut in three contiguous chunks, each well under 
 - **Cut 3 (~87 lines)**: covering v0.39.0 → v0.37.0. After Cut 2, re-grep — the FIRST remaining match should now be `### What's new in v0.39.0` at line 87. Cut from that line down through the end of the `### What's new in v0.37.0` block (immediately before the surviving `For everything since v0.8.0` pointer).
 
 After all three cuts, the remaining pointer line (originally line 345) is now near the top of the slimmed region. Replace it with a richer pointer in a 4th tiny Edit:
+
 - `old_string`: `For everything since v0.8.0, see [CHANGELOG.md](./CHANGELOG.md).`
-- `new_string`: `Full release history: **[CHANGELOG.md](./CHANGELOG.md)** · [GitHub Releases](https://github.com/kitfunso/hippo-memory/releases)`
+- `new_string`: `Full release history: **[CHANGELOG.md](./CHANGELOG.md)** · [GitHub Releases](https://github.com/jeremiasaguero0322/hippo-memory/releases)`
 
 **Step 3: Verify the cut**
 
@@ -265,11 +277,13 @@ git commit -m "docs(readme): cut 256 lines of duplicated changelog, link to CHAN
 ## Task 6: Insert hero SVG above the install one-liner
 
 **Files:**
+
 - Modify: `README.md` (insert after the badge line, before `A memory layer for AI agents...`)
 
 **Step 1: Edit**
 
 Use the Edit tool. The current opening (lines 4-7 approximately, verify with Read before editing):
+
 ```markdown
 [![npm](https://img.shields.io/npm/v/hippo-memory)](https://npmjs.com/package/hippo-memory)
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
@@ -278,6 +292,7 @@ A memory layer for AI agents.
 ```
 
 Insert one paragraph between the badge block and the prose:
+
 ```markdown
 [![npm](https://img.shields.io/npm/v/hippo-memory)](https://npmjs.com/package/hippo-memory)
 [![license](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
@@ -306,6 +321,7 @@ git commit -m "docs(readme): insert animated SVG hero above the fold"
 ## Task 7: Replace ASCII box diagram with Mermaid in "How It Works"
 
 **Files:**
+
 - Modify: `README.md` (replace the ASCII box block in `## How It Works`)
 
 **Step 1: Edit**
@@ -313,6 +329,7 @@ git commit -m "docs(readme): insert animated SVG hero above the fold"
 Re-grep first: `grep -n '^## How It Works' README.md` and `grep -n '+-----+' README.md`.
 
 Use the Edit tool. Replace the triple-backticked ASCII block (the region with the `+-----+ Buffer +-----+` boxes) with the Mermaid `flowchart TD` block from Task 3. Keep the surrounding prose lines:
+
 - BEFORE: `Input enters the buffer. Important things get encoded...` (one line)
 - AFTER: (delete the standalone `hippo sleep: decay + replay + merge` line — the diagram label now carries that)
 
@@ -333,6 +350,7 @@ git commit -m "docs(readme): replace ASCII box diagram with Mermaid flowchart"
 ## Task 8: Add Mermaid lifecycle sequence to "Key Features" intro
 
 **Files:**
+
 - Modify: `README.md` (insert above the `### Decay by default` sub-section)
 
 **Step 1: Edit**
@@ -341,7 +359,7 @@ Re-grep first: `grep -n '^### Decay by default' README.md`.
 
 Use the Edit tool. Insert immediately after the `## Key Features` heading and before `### Decay by default`. Include a framing sentence above the diagram (per critic feedback med #4):
 
-```markdown
+````markdown
 ## Key Features
 
 A memory's life across a typical session, before walking each feature in turn:
@@ -349,9 +367,11 @@ A memory's life across a typical session, before walking each feature in turn:
 ```mermaid
 <sequence diagram from Task 4 — verbatim>
 ```
+````
 
 ### Decay by default
-```
+
+````
 
 **Step 2: Verify**
 
@@ -363,13 +383,14 @@ Expected: count = 2 (one for architecture, one for lifecycle).
 ```bash
 git add README.md
 git commit -m "docs(readme): add lifecycle sequence diagram to Key Features intro"
-```
+````
 
 ---
 
 ## Task 9: Light prose polish (CONDITIONALLY SKIPPABLE)
 
 **Files:**
+
 - Modify: `README.md` (only if a concrete defect is found)
 
 **This task is skippable.** The pre-plan research pass did NOT flag any specific defective opening sentence; the existing voice is already strong. Task 9 fires only if Step 1 surfaces a concrete defect named in Step 2.
@@ -377,6 +398,7 @@ git commit -m "docs(readme): add lifecycle sequence diagram to Key Features intr
 **Step 1: Sweep for slop (read-only)**
 
 Walk each top-level section opening sentence (the lines immediately following each `## Heading`). Apply the Stop Slop checklist from the project CLAUDE.md:
+
 - Em dashes in restricted contexts — README is internal prose, em dashes OK per global rule. SKIP this check.
 - Throat-clearing openers, adverbs, "not X, it's Y" structures.
 - Voice match against the existing "secret to good memory isn't remembering more" tone.
@@ -388,6 +410,7 @@ Output a bullet list of defects found, each with section + exact offending phras
 **Step 3a (Defect path): Apply Edits + diff sanity check + commit**
 
 For each named defect, make one targeted Edit. Then:
+
 - `git diff --stat README.md` — expected: small numbers.
 - `git add README.md && git commit -m "docs(readme): polish prose against Stop Slop checklist"`
 
@@ -400,6 +423,7 @@ Note in the verify manifest that Task 9 found zero defects and was skipped. Proc
 ## Task 10: Verify final length, structure, and link integrity
 
 **Files:**
+
 - Read-only checks against `README.md`
 
 **Step 1: Line count**
@@ -426,14 +450,16 @@ grep -oE '\]\(([^)]+)\)' README.md | sed -E 's/^\]\(([^)]+)\)$/\1/' | \
     if [ ! -e "$path" ]; then echo "MISSING: $target"; fi
   done
 ```
+
 Expected: no `MISSING:` lines. Every relative link resolves to an existing file or directory.
 
 **Step 4: Mermaid + SVG references**
 
-```bash
+````bash
 grep -c '```mermaid' README.md
 grep -c 'hippo-init.svg' README.md
-```
+````
+
 Expected: ≥2 mermaid blocks, exactly 1 SVG reference.
 
 **Step 5: Optional — Markdown lint**
@@ -452,6 +478,7 @@ gh pr view --web                         # if PR exists, otherwise gh browse
 ```
 
 Open the rendered README on GitHub. Confirm:
+
 1. Hero SVG appears at the top, **animates** (verified-rendering already in Task 2 Step 0; this is a sanity recheck on the final SVG).
 2. Mermaid `flowchart TD` (How It Works) renders as a diagram, not a code block.
 3. Mermaid `sequenceDiagram` (Key Features intro) renders as a sequence diagram.

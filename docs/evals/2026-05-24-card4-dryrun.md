@@ -1,9 +1,10 @@
 # Card 4 dry-run — 2026-05-24
 
 **Status:** (a) source-read PASS + (b) dry-run PASS. Card 4 cleared for
-pre-reg lock pending Keith's signoff.
+pre-reg lock pending Jeremias's signoff.
 
 **Update history:**
+
 - 2026-05-24 13:36 — initial report claimed regression (C2 lateMean
   0.25 → 0.11). Status: BLOCKED.
 - **2026-05-24 13:50 — RETRACTED.** Bisect attempt revealed v1.7.7 binary
@@ -59,13 +60,13 @@ deterministic seed sequence as the v1.8 baseline, **with the v1.8 baseline's
 
 ### Result
 
-| Metric | v1.8 baseline (2026-05-09, hippo 1.7.7, restrict_late_to=4) | Master 1.12.6 (2026-05-24, restrict_late_to=4) | Delta |
-| --- | --- | --- | --- |
-| overall_trap_hit_rate | 0.42 | 0.41 | −0.01 (rounding) |
-| phases.early | 0.77 | 0.74 | −0.03 |
-| phases.mid | 0.09 | 0.10 | +0.01 |
-| **phases.late** | **0.25** | **0.25** | **0.00** ✓ |
-| hook_failures.push / complete | 0 / 0 | 0 / 0 | — |
+| Metric                        | v1.8 baseline (2026-05-09, hippo 1.7.7, restrict_late_to=4) | Master 1.12.6 (2026-05-24, restrict_late_to=4) | Delta            |
+| ----------------------------- | ----------------------------------------------------------- | ---------------------------------------------- | ---------------- |
+| overall_trap_hit_rate         | 0.42                                                        | 0.41                                           | −0.01 (rounding) |
+| phases.early                  | 0.77                                                        | 0.74                                           | −0.03            |
+| phases.mid                    | 0.09                                                        | 0.10                                           | +0.01            |
+| **phases.late**               | **0.25**                                                    | **0.25**                                       | **0.00** ✓       |
+| hook_failures.push / complete | 0 / 0                                                       | 0 / 0                                          | —                |
 
 Per-seed late values (master): `[0.2500, 0.2500, 0.2500]` — perfect
 determinism. All 3 seeds match v1.8 baseline's seed-0/1/2 (also 0.25, 0.25,
@@ -137,9 +138,9 @@ forensics path. This report supersedes its findings.**
 
 The decision to LOCK Card 4 is substantive — 3 prior retractions in this
 mechanism family + 4th would freeze the line per v1.8.1 retraction
-discipline. Surfacing rather than auto-locking; Keith's call.
+discipline. Surfacing rather than auto-locking; Jeremias's call.
 
-If Keith locks, the pre-reg gates from the original card draft stand:
+If Jeremias locks, the pre-reg gates from the original card draft stand:
 
 - C3 lateMean STRICTLY_HIGHER than C2 on ≥ 12/20 seeds (paired
   permutation CI)

@@ -7,10 +7,10 @@
 
 ## Scores
 
-| Category | Score | Target | Status |
-|---|---|---|---|
-| Accessibility | **97** | ≥85 | ✅ PASS (+12) |
-| Performance | **32** | ≥80 | ❌ MISS (−48) |
+| Category      | Score  | Target | Status        |
+| ------------- | ------ | ------ | ------------- |
+| Accessibility | **97** | ≥85    | ✅ PASS (+12) |
+| Performance   | **32** | ≥80    | ❌ MISS (−48) |
 
 ## Accessibility — what we did right
 
@@ -27,11 +27,11 @@
 
 ## Accessibility — 3 minor audits that initially failed (all fixed in this round)
 
-| Audit | Cause | Fix |
-|---|---|---|
-| `landmark-one-main` | No `<main>` landmark | Wrapped LivingMap in `<main>` in App.tsx |
+| Audit                         | Cause                                                                                               | Fix                                                                                           |
+| ----------------------------- | --------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| `landmark-one-main`           | No `<main>` landmark                                                                                | Wrapped LivingMap in `<main>` in App.tsx                                                      |
 | `label-content-name-mismatch` | BottomBar `L list (305)` had `aria-label="Open memory list view..."` not starting with visible text | Restructured `aria-label` to start with visible text: `"L list (305), open memory list view"` |
-| `target-size` | BottomBar Kbd shortcut spans were <24px tall | Added `padding: 6px 4px` + `display: inline-flex` for ≥24px hit target |
+| `target-size`                 | BottomBar Kbd shortcut spans were <24px tall                                                        | Added `padding: 6px 4px` + `display: inline-flex` for ≥24px hit target                        |
 
 ## Performance — honest shortfall
 
@@ -43,6 +43,7 @@ protocol; v0.26 ships with this known miss. v0.27 will target ≥85.**
 Primary cause: bundle size + canvas init time.
 
 After E5 S7's `manualChunks` vendor split:
+
 - `three`: 510KB (gzip 129KB)
 - `index` (app code): 257KB (gzip 77KB)
 - `react`: 12KB (gzip 4KB)
@@ -71,8 +72,9 @@ LCP lands at ~5-6s on Lighthouse's simulated mobile profile.
 
 Ship v0.26 with perf=32. Surface in CHANGELOG.md AND the ship-readiness-critic
 input. v0.27 perf epic tracks 4 fixes above. Not blocking ship because:
+
 1. The dashboard is a single-user local tool, not a public web app.
-2. Real users (Keith on RTX 5080) experience near-instant load.
+2. Real users (Jeremias on RTX 5080) experience near-instant load.
 3. The Lighthouse profile is simulated cellular3G + 1.6KB CPU — extreme worst case.
 
 ## Files

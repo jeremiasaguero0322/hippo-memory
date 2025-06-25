@@ -29,6 +29,7 @@ New `ui/src/components/Drawer.tsx`:
 - Wrapper: `<div role="region" aria-label="Memory list view">`. Internal `<table>` without default browser borders.
 
 **Table CSS lock-in (design-critic LOW #7):**
+
 - Headers: `font: small-caps 10px var(--font-serif); letter-spacing: 0.6px; color: var(--dim);` (matches mockup line 202)
 - Rows: 28px tall with `7px 20px` padding; `border-left: 2px solid transparent` (becomes `var(--accent)` on selection); hover `background: rgba(196, 185, 168, 0.12)`
 - Columns: id (10ch mono `var(--dim)`) · content (ellipsis at 55 chars, serif 12px `var(--text)`) · layer (7px colored dot only, no text — too small to scan at row-density) · strength (mono 12px numeric) · age (`Nd` mono 12px `var(--dim)`)
@@ -59,6 +60,7 @@ New `ui/src/components/Drawer.tsx`:
 New `ui/src/components/SkipLink.tsx`. Renders **first in LivingMap body** (not App — see S1 state-location decision), hidden off-screen by default (`position: absolute; left: -9999px`); visible only on focus.
 
 **Visual treatment on focus (design-critic LOW #5):**
+
 - Position: absolute, top-left of LivingMap, z-index above header
 - Background: `var(--bg)` parchment
 - Border: `1px solid var(--accent)` rust
@@ -73,11 +75,13 @@ New `ui/src/components/SkipLink.tsx`. Renders **first in LivingMap body** (not A
 ### S4 — Canvas ARIA + role="search" + region (~0.3d) [v2: wrapper-aria-hidden + SR escape hatch]
 
 `LivingMap.tsx` canvas wrapper:
+
 - Outer map-frame container (the one introduced in E4) gets `role="region"` + `aria-label="Memory graph (visual representation)"`
 - **Wrap the renderer container div with `aria-hidden="true"`** (eng-critic MED #4 fix) — this avoids the setAttribute timing race. Canvas is opaque to AT regardless of attribute, so aria-hidden on the wrapper covers it without imperative DOM mutation after scene construction.
 - **SR escape hatch (design-critic LOW #8):** an `sr-only` `<button>` (NOT a span) reads "For a tabular alternative, view the memory list (N memories)". Click handler opens drawer + focuses first row (same as skip-link target). SR users who Tab INTO the canvas region get an actionable exit.
 
 `Header.tsx` search input wrapper:
+
 - `<div role="search">` around input + clear-X + match count.
 
 ### S5 — Focus rings (~0.3d)
@@ -100,6 +104,7 @@ explicitly drawn via `box-shadow` (none currently).
 **One-shot only (not subscription).** Subscribing to media query changes fights the user's manual freeze button (the "user unfreezes, OS re-emits, scene re-freezes silently" failure mode). One source of truth: `filterState.frozen`. OS preference seeds it on mount, then user controls it.
 
 `App.tsx`:
+
 - On mount, check `window.matchMedia('(prefers-reduced-motion: reduce)').matches`. If true, call `setFrozen(true)` once.
 - **Do NOT subscribe to `addEventListener('change')`.** User can override freely after mount; if they actually want OS-preference back, they can refresh the page.
 
@@ -112,6 +117,7 @@ explicitly drawn via `box-shadow` (none currently).
 **Step 1: bundle split (eng-critic MED #5 fix).** Before first Lighthouse run, configure `vite.config.ts` `manualChunks` to vendor-split three (~600KB), d3-force, react+react-dom into separate chunks. Target chunk sizes <250KB each so HTTP/2 multiplexing helps perf.
 
 **Step 2: run Lighthouse.**
+
 ```bash
 npx lighthouse@latest http://localhost:3333 \
   --only-categories=accessibility,performance \
@@ -119,9 +125,11 @@ npx lighthouse@latest http://localhost:3333 \
   --output-path=docs/evals/2026-05-24-e5-lighthouse.json \
   --chrome-flags="--headless"
 ```
+
 Pin version in eval doc for reproducibility.
 
 **Step 3: capture + decide.**
+
 - Target: a11y ≥85 (chrome regions only — canvas is exempted via aria-hidden wrapper)
 - Target: perf ≥80
 - Document score + per-audit findings in `docs/evals/2026-05-24-e5-lighthouse-report.md`
@@ -145,11 +153,12 @@ Pin version in eval doc for reproducibility.
 
 ### S10 — Final ship gate
 
-`ship-readiness-critic` then human (Keith) approval. Standard.
+`ship-readiness-critic` then human (Jeremias) approval. Standard.
 
 ## Total estimate (v2 revision)
 
 **~4.5d** across S1-S10 + critic loops. v1 estimated 3.8d; v2 +0.7d for:
+
 - +0.3d S1 (empty state + table CSS lock-in + camera offset)
 - +0.1d S3 (skip-link visual spec + aria-live loading)
 - +0.2d S7 (manualChunks BEFORE first Lighthouse run)
@@ -174,13 +183,13 @@ Plus +0d S4 (wrapper aria-hidden is the same effort as setAttribute, just cleane
 
 ## Risks + mitigations
 
-| Risk | Mitigation |
-|---|---|
-| Lighthouse perf <80 due to 765KB bundle | If <80, add `manualChunks` for three + d3-force vendor split. If still <80, defer per-route splitting to v0.27. |
-| Lighthouse a11y <85 due to canvas being audited despite aria-hidden | Configure `--skip-audits=color-contrast` for canvas region OR use Lighthouse CLI's `--throttling=cellular3G --device-emulation=mobile` to match standard CI conditions. |
-| Drawer keyboard nav conflicts with global F-key freeze handler | Drawer keydown handler runs at row level (no window listener); F-key handler in App.tsx already skips when target is form input — add HTMLTableElement to the skip list. |
-| Skip-link focus race on mount (drawer not yet rendered) | Drawer renders always (Option D); skip-link target exists from first paint. |
-| Round-3 cap risk for plan critics | Same as E4: if both REVISE at R3, escalate to Keith with cap-hit. |
+| Risk                                                                | Mitigation                                                                                                                                                               |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lighthouse perf <80 due to 765KB bundle                             | If <80, add `manualChunks` for three + d3-force vendor split. If still <80, defer per-route splitting to v0.27.                                                          |
+| Lighthouse a11y <85 due to canvas being audited despite aria-hidden | Configure `--skip-audits=color-contrast` for canvas region OR use Lighthouse CLI's `--throttling=cellular3G --device-emulation=mobile` to match standard CI conditions.  |
+| Drawer keyboard nav conflicts with global F-key freeze handler      | Drawer keydown handler runs at row level (no window listener); F-key handler in App.tsx already skips when target is form input — add HTMLTableElement to the skip list. |
+| Skip-link focus race on mount (drawer not yet rendered)             | Drawer renders always (Option D); skip-link target exists from first paint.                                                                                              |
+| Round-3 cap risk for plan critics                                   | Same as E4: if both REVISE at R3, escalate to Jeremias with cap-hit.                                                                                                     |
 
 ## Out of scope (deferred)
 
@@ -197,4 +206,4 @@ Plus +0d S4 (wrapper aria-hidden is the same effort as setAttribute, just cleane
 ## Sign-off
 
 Pending `plan-eng-critic` + `plan-design-critic` round 1 (then iterate to PASS).
-Keith approves S1-S10 via "apply" or "S1-go" after critics clear.
+Jeremias approves S1-S10 via "apply" or "S1-go" after critics clear.

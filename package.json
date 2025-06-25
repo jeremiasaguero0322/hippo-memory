@@ -50,11 +50,11 @@
     "embeddings",
     "hybrid-search"
   ],
-  "author": "Keith",
+  "author": "Jeremias",
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/kitfunso/hippo-memory.git"
+    "url": "git+https://github.com/jeremiasaguero0322/hippo-memory.git"
   },
   "homepage": "https://hippo-memory.com",
   "engines": {

@@ -3,14 +3,15 @@
 **Status:** Draft v3 (lean scope after R2 cap-3 risk; per-project anchors spun out to E5; absorbs the 6 core E4 must-fixes from R2)
 **Episode:** 01KSFNTGDZQHMFYW7BPJG800R8
 **Branch:** feat-force-layout (off feat-local-view; rebases when E3 PR #63 lands)
-**Owner:** Claude (Keith review)
+**Owner:** Claude (Jeremias review)
 
 ## Changes from v2 (R2 must-fix + scope split)
 
 **Scope cut: per-project anchors spun out to E5.** R2 surfaced 3 anchor-specific HIGH issues (sort-index mass-resettle, no in-app legend, settling-clause refresh-vs-initial). Each needs its own design decision (persisted append-only ordering, legend UI, signaling). Bundling them with the core force-layout work raised plan-cap-3 escalation risk. v3 = lean d3-force replacement of PCA. E5 (task #106) tracks anchors with own design budget.
 
 **v3 engineering fixes (6 of 7 R2 must-fix; the anchor sort-index one is gone with the scope):**
-- **Warm-start contradiction RESOLVED** — single source: seedPositions are taken from POST-jitter basePositions on first populate, lastSettledPositions on subsequent. The line-13 "node.x = pos[0] * bound" vestige removed. S1 step 1 has one concrete formula.
+
+- **Warm-start contradiction RESOLVED** — single source: seedPositions are taken from POST-jitter basePositions on first populate, lastSettledPositions on subsequent. The line-13 "node.x = pos[0] \* bound" vestige removed. S1 step 1 has one concrete formula.
 - **runToCompletion freeze BOUNDED** — new `maxTicksOnFreeze = 80` config (default). `runToCompletion(maxTicks?)` accepts an optional cap. setReducedMotion calls it with the freeze cap. Worst-case main-thread block: 80 × 5ms = 400ms instead of 1.5s. Below the perceptual "instant" threshold for typical hardware.
 - **forceSettling delivery PICKED** — `onSettleStateChange((settling: boolean) => void)` callback fires once at start and once at done. NOT per-tick render. LivingMap stores in state via the existing onSceneReady pattern.
 - **alphaDecay formula SYNTAX FIXED** — `.alphaDecay(alphaDecay ?? (1 - Math.pow(alphaMin, 1 / maxTicks)))` (parens added; `Math.pow` replaces `^`).
@@ -18,11 +19,13 @@
 - **Settling clause discriminator** — even without project anchors, `· layout: settling (initial)` vs `· layout: settling (refresh)` distinguishes first-load from memory-refresh. Discriminator = `lastSettledPositions === null`. **NEW R4 fix:** suppressed entirely when `prefers-reduced-motion` is active (or any caller of setReducedMotion completed the layout via runToCompletion). Reduced-motion users never see a clause for animation they don't experience. useCanvasEngine subscription receives `(settling, source)` — when `source === 'reduced-motion'`, skip the React state update.
 
 **v3 LOW fixes folded:**
+
 - jsdoc note on factory: d3-force mutates link source/target strings to ForceNode refs after init; callers must build links fresh per populate.
 - lastSettledPositions monotonic-growth note + prune step at populate-tail (delete ids not in current memories set).
 - Density math arithmetic corrected (43%, not 97%).
 
 **Removed from v2 (anchor scope deferred to E5):**
+
 - `projectAnchor` field on `ForceNode`, `projectAnchorStrength` config, `projectAnchorRadius` config
 - forceX/forceY per-node anchor accessors
 - pickPathTag helper (no longer needed)
@@ -34,6 +37,7 @@
 ## Changes from v1
 
 **Engineering (plan-eng-critic R1, 6 must-fix):**
+
 - **S1 collide FIXED.** Shrunk `collideRadius` from 1.5 → **0.6** (matches max node visual radius ~0.5 + 20% buffer). Grew `bound` from 20 → **30**. Density now 1373 × π × 0.6² ≈ 1552 / (60×60) = 1600 → 97% packed but achievable. Adds new AC asserting alpha decays below alphaMin AND no node within ε=0.5 of `±bound` at `done()`.
 - **S2(a) layer-Y EXPLICIT.** Scene populate edit named: `scene.ts:275 y = pos[1] * SPREAD * 0.5 + layerY + jitter` becomes `y = layerY + jitter`. PCA's y-component dropped. New AC8b verifies.
 - **S1 step 1 CONCRETE formula.** PCA returns positions normalized to [-1, 1]. Warm-start: `node.x = pos[0] * bound` (clamped just in case); `node.y = pos[2] * bound` (force-Y = scene-Z). No undefined `spread`.
@@ -42,6 +46,7 @@
 - **S1 step 2 link shape EXPLICIT.** Links are `{source: aId, target: bId}` strings. Note added: d3-force mutates these to ForceNode refs after init. New test: adjacency entries with stale (memory-deleted) ids filter cleanly without throw.
 
 **Design (plan-design-critic R1, 7 must-fix):**
+
 - **First-frame snap FIXED.** Force factory now seeds from POST-jitter basePositions, not raw PCA. populate sets basePosition with jitter as today, THEN reads those into the seedPositions arg passed to buildForceLayout. First force-tick mutates basePosition to a value epsilon-close to where it already was. No snap.
 - **Memory-refresh re-settle PREVENTED.** Scene caches the previous forceLayout's converged positions in `lastSettledPositions: Map<string, {x, z}>`. On subsequent populates, the SEED for the new layout is `lastSettledPositions ?? jitteredBasePositions ?? PCA`. Result: an existing memory's position barely moves; only the truly new/deleted memories trigger meaningful settle. `done()` typically reached in ~20-40 ticks instead of 300.
 - **Freeze mid-settle FIXED.** New `forceLayout.runToCompletion()` ticks the simulation to `done()` synchronously without rAF. `setReducedMotion(true)` calls it BEFORE `snapParticlesToFinal` so the snapped pose is the converged final layout, not the mid-settle interim.
@@ -61,6 +66,7 @@ E4 is the final episode of the Obsidian-inspired stack.
 ## Goal
 
 Replace `projectTo3D` PCA-based positioning with d3-force layout driven by:
+
 1. E3's `buildAdjacency` (conflict + shared-tag pairs) as attractive links
 2. Node repulsion (forceManyBody) + collision (forceCollide) + weak center pull
 
@@ -125,17 +131,17 @@ export interface ForceNode {
 }
 
 export interface ForceLayoutConfig {
-  alphaMin?: number;          // default 0.01
-  alphaDecay?: number;        // default 1 - alphaMin^(1/maxTicks) (auto-aligned)
-  maxTicks?: number;          // default 300
+  alphaMin?: number; // default 0.01
+  alphaDecay?: number; // default 1 - alphaMin^(1/maxTicks) (auto-aligned)
+  maxTicks?: number; // default 300
   /** v3 — cap ticks when runToCompletion is called from setReducedMotion.
    * Trades a slightly-less-converged freeze pose for sub-perceptual block. */
-  maxTicksOnFreeze?: number;  // default 80 (~400ms block worst case)
-  linkStrength?: number;      // default 0.4
-  chargeStrength?: number;    // default -30
-  centerStrength?: number;    // default 0.05
-  collideRadius?: number;     // default 0.6  (v1 was 1.5; over-saturated)
-  bound?: number;             // default 30   (v1 was 20; tight for collide)
+  maxTicksOnFreeze?: number; // default 80 (~400ms block worst case)
+  linkStrength?: number; // default 0.4
+  chargeStrength?: number; // default -30
+  centerStrength?: number; // default 0.05
+  collideRadius?: number; // default 0.6  (v1 was 1.5; over-saturated)
+  bound?: number; // default 30   (v1 was 20; tight for collide)
 }
 
 const DEFAULTS = {
@@ -182,7 +188,7 @@ export function buildForceLayout(
    * setReducedMotion with maxTicksOnFreeze to bound the freeze block. */
   runToCompletion(maxTicks?: number): void;
   done(): boolean;
-  position(id: string): { x: number; z: number } | undefined;  // O(1)
+  position(id: string): { x: number; z: number } | undefined; // O(1)
   ticksRun(): number;
   /** Snapshot all node positions for use as seedPositions on the NEXT populate. */
   settledPositions(): Map<string, { x: number; z: number }>;
@@ -190,7 +196,9 @@ export function buildForceLayout(
    * tick() is first called from a not-done state, once with `false` when
    * done() flips. Returns unsubscribe. */
   onSettleStateChange(cb: (settling: boolean) => void): () => void;
-} { /* impl */ }
+} {
+  /* impl */
+}
 ```
 
 **Algorithm:**
@@ -253,7 +261,10 @@ for (const node of this.nodes) {
   if (prior) {
     seedPositions.set(node.id, prior);
   } else {
-    seedPositions.set(node.id, { x: node.basePosition.x, z: node.basePosition.z });
+    seedPositions.set(node.id, {
+      x: node.basePosition.x,
+      z: node.basePosition.z,
+    });
   }
 }
 this.forceLayout = buildForceLayout(memories, adjacency, seedPositions);
@@ -374,13 +385,20 @@ useEffect(() => {
   const scene = sceneRef.current;
   if (!scene || memories.length === 0) return;
   const positions = projectTo3D(embeddings);
-  scene.populate(memories, positions, conflicts, adjacency);  // ← adjacency added
+  scene.populate(memories, positions, conflicts, adjacency); // ← adjacency added
   setEdgeCounts(scene.getEdgeCounts());
 }, [memories, embeddings, conflicts, adjacency]);
 
 // Existing return — caller (LivingMap) already destructures edgeCounts.
 // Add `adjacency` to the return so LivingMap uses the SAME instance.
-return { containerRef, handleMouseMove, handleClick, handleKeyDown, edgeCounts, adjacency };
+return {
+  containerRef,
+  handleMouseMove,
+  handleClick,
+  handleKeyDown,
+  edgeCounts,
+  adjacency,
+};
 ```
 
 `ui/src/views/LivingMap/LivingMap.tsx`: replace its own `buildAdjacency` useMemo with the one returned from useCanvasEngine:
@@ -426,7 +444,9 @@ export function buildAffordance(
 **Delivery mechanism (locked v3):** `BrainScene.onSettleStateChange((settling: boolean, source?: 'tick' | 'reduced-motion') => void)` subscription. Source param lets the React subscriber suppress the settling clause when the settle was driven by setReducedMotion (no actual animation visible). useCanvasEngine wires:
 
 ```typescript
-const [forceSettling, setForceSettling] = useState<"initial" | "refresh" | undefined>(undefined);
+const [forceSettling, setForceSettling] = useState<
+  "initial" | "refresh" | undefined
+>(undefined);
 const settlingKindRef = useRef<"initial" | "refresh">("initial"); // first populate = "initial"
 
 useEffect(() => {
@@ -451,6 +471,7 @@ Per-project anchor forces deferred to E5 (task #106) with own design budget for 
 ### S7 — Tests
 
 NEW `ui/src/engine/forceLayout.test.ts`:
+
 - `buildForceLayout` factory returns the contract (tick / runToCompletion / done / position / ticksRun / settledPositions).
 - Warm-start: seedPositions taken, initial position(id) matches (within bound clamp).
 - No-warm-start: positions populated from d3-force default polar init.
@@ -477,46 +498,46 @@ Covered in S3 above.
 
 ## Acceptance criteria
 
-| # | Criterion | Verifies |
-|---|---|---|
-| AC1 | `forceLayout.ts` pure factory; no auto-tick | S1 |
-| AC2 | Warm-start: seedPositions honored | S1 |
-| AC3 | `done()` true at alphaMin OR maxTicks | S1 |
-| AC4 | Settled positions within ±bound clamp | S1 |
-| AC4b | Alpha decays to alphaMin within maxTicks on 1373-fixture | S7 |
-| AC4c | At done(), every node \|x\| AND \|y\| < bound − 0.5 (collide fits) | S7 |
-| AC5 | `position(id)` O(1) — 10K sequential calls <1ms | S7 |
-| AC6 | scene.populate calls buildForceLayout(memories, adjacency, seedPositions) | S2a |
-| AC7 | scene.animate ticks forceLayout when !done; updates basePosition.x AND .z (NOT .y) | S2b |
-| AC8 | done() → animate skip; zero force-tick cost per frame | S2b |
-| AC8b | scene.populate sets basePosition.y = LAYER_Y_OFFSET[layer] + jitter ONLY; no pos[1] contribution | S2a |
-| AC9 | First force-tick after first populate produces basePosition within epsilon of jittered seed (no snap) | S2a |
-| AC10 | Subsequent populates use lastSettledPositions as seed; settle converges in ≤50 ticks for unchanged memory set | S2a |
-| AC11 | setReducedMotion(true) runs forceLayout to completion BEFORE snapParticlesToFinal | S2c |
-| AC12 | Drift physics pauses while forceSettling; resumes on done() | S2b R6 |
-| AC13 | BottomBar appends `· layout: settling (initial)` on first populate, `(refresh)` thereafter; drops on done | S5 |
-| AC14 | useCanvasEngine memoizes adjacency over [memories, conflicts]; LivingMap consumes hoisted instance | S3 |
-| AC15 | runToCompletion accepts optional maxTicks cap; setReducedMotion calls with 80; worst-case main-thread block <500ms on 1373-fixture | S2c |
-| AC16 | Stale adjacency (id not in memories) does not throw; link filtered cleanly | S1 R4 |
-| AC17 | populate() including new buildForceLayout + setColorMode tail <400ms on 1373-fixture | S2a |
-| AC18 | 300 ticks on 1373-node + 2100-edge fixture <2.0s (perf test with mulberry32(42) for determinism) | S7 |
-| AC19 | Force-tick perf: <8ms per tick on 1373-node fixture | S7 |
-| AC20 | lastSettledPositions prunes ids not in current memories at populate-tail | S2a |
-| AC21 | E1+E2+E3 features (color modes, edges, local view, BottomBar) all still work | regression |
-| AC22 | No test regressions: full ui/ + repo-root suites green | regression |
+| #    | Criterion                                                                                                                          | Verifies   |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| AC1  | `forceLayout.ts` pure factory; no auto-tick                                                                                        | S1         |
+| AC2  | Warm-start: seedPositions honored                                                                                                  | S1         |
+| AC3  | `done()` true at alphaMin OR maxTicks                                                                                              | S1         |
+| AC4  | Settled positions within ±bound clamp                                                                                              | S1         |
+| AC4b | Alpha decays to alphaMin within maxTicks on 1373-fixture                                                                           | S7         |
+| AC4c | At done(), every node \|x\| AND \|y\| < bound − 0.5 (collide fits)                                                                 | S7         |
+| AC5  | `position(id)` O(1) — 10K sequential calls <1ms                                                                                    | S7         |
+| AC6  | scene.populate calls buildForceLayout(memories, adjacency, seedPositions)                                                          | S2a        |
+| AC7  | scene.animate ticks forceLayout when !done; updates basePosition.x AND .z (NOT .y)                                                 | S2b        |
+| AC8  | done() → animate skip; zero force-tick cost per frame                                                                              | S2b        |
+| AC8b | scene.populate sets basePosition.y = LAYER_Y_OFFSET[layer] + jitter ONLY; no pos[1] contribution                                   | S2a        |
+| AC9  | First force-tick after first populate produces basePosition within epsilon of jittered seed (no snap)                              | S2a        |
+| AC10 | Subsequent populates use lastSettledPositions as seed; settle converges in ≤50 ticks for unchanged memory set                      | S2a        |
+| AC11 | setReducedMotion(true) runs forceLayout to completion BEFORE snapParticlesToFinal                                                  | S2c        |
+| AC12 | Drift physics pauses while forceSettling; resumes on done()                                                                        | S2b R6     |
+| AC13 | BottomBar appends `· layout: settling (initial)` on first populate, `(refresh)` thereafter; drops on done                          | S5         |
+| AC14 | useCanvasEngine memoizes adjacency over [memories, conflicts]; LivingMap consumes hoisted instance                                 | S3         |
+| AC15 | runToCompletion accepts optional maxTicks cap; setReducedMotion calls with 80; worst-case main-thread block <500ms on 1373-fixture | S2c        |
+| AC16 | Stale adjacency (id not in memories) does not throw; link filtered cleanly                                                         | S1 R4      |
+| AC17 | populate() including new buildForceLayout + setColorMode tail <400ms on 1373-fixture                                               | S2a        |
+| AC18 | 300 ticks on 1373-node + 2100-edge fixture <2.0s (perf test with mulberry32(42) for determinism)                                   | S7         |
+| AC19 | Force-tick perf: <8ms per tick on 1373-node fixture                                                                                | S7         |
+| AC20 | lastSettledPositions prunes ids not in current memories at populate-tail                                                           | S2a        |
+| AC21 | E1+E2+E3 features (color modes, edges, local view, BottomBar) all still work                                                       | regression |
+| AC22 | No test regressions: full ui/ + repo-root suites green                                                                             | regression |
 
 ## Risks (revised)
 
-| # | Risk | Lik. | Mitigation |
-|---|---|---|---|
-| R1 | Force-tick exceeds 8ms on slow hardware | M | done() stops cost; lastSettledPositions seed makes subsequent settles ≤50 ticks; if main thread jank visible in smoke, drop maxTicks to 150 + recompute alphaDecay |
-| R2 | First-load mass drift distracting (large divergence between PCA seed and structure-driven equilibrium) | M | BottomBar settling affordance gives the cue. R6 drift-pause keeps motion clean. If still jarring, drop chargeStrength to -15 (gentler push). |
-| R3 | Subsequent populate where memory set unchanged but conflicts updated triggers full re-settle | L | lastSettledPositions seed means existing memories barely move (~30 ticks); only force-tick cost is per-tick BFS-like quadtree operation, ~0.5-1s acceptable |
-| R4 | Stale adjacency throws on init | L | Link-filter in S1 step 3 removes; tested |
-| R5 | Determinism via simulation.randomSource only covers d3 jiggle; warm-start path takes seedPositions which IS deterministic | L | Document; no-warm-start branch acceptably non-deterministic (only test fixtures hit it) |
-| R6 | Compounding drift+force wobble | L | FIXED: drift gated on done() |
-| R7 | runToCompletion freeze pause noticeable on slow hardware | L | maxTicksOnFreeze=80 caps at ~400ms; sub-perceptual on typical hardware; first-unfreeze finishes the remaining settle naturally |
-| R8 | populate >400ms blocks main thread | M | AC17 enforces; if exceeded, plan commits to `queueMicrotask(() => this.forceLayout = buildForceLayout(...))` after populate returns; force-tick skips first frame until init done |
+| #   | Risk                                                                                                                      | Lik. | Mitigation                                                                                                                                                                        |
+| --- | ------------------------------------------------------------------------------------------------------------------------- | ---- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| R1  | Force-tick exceeds 8ms on slow hardware                                                                                   | M    | done() stops cost; lastSettledPositions seed makes subsequent settles ≤50 ticks; if main thread jank visible in smoke, drop maxTicks to 150 + recompute alphaDecay                |
+| R2  | First-load mass drift distracting (large divergence between PCA seed and structure-driven equilibrium)                    | M    | BottomBar settling affordance gives the cue. R6 drift-pause keeps motion clean. If still jarring, drop chargeStrength to -15 (gentler push).                                      |
+| R3  | Subsequent populate where memory set unchanged but conflicts updated triggers full re-settle                              | L    | lastSettledPositions seed means existing memories barely move (~30 ticks); only force-tick cost is per-tick BFS-like quadtree operation, ~0.5-1s acceptable                       |
+| R4  | Stale adjacency throws on init                                                                                            | L    | Link-filter in S1 step 3 removes; tested                                                                                                                                          |
+| R5  | Determinism via simulation.randomSource only covers d3 jiggle; warm-start path takes seedPositions which IS deterministic | L    | Document; no-warm-start branch acceptably non-deterministic (only test fixtures hit it)                                                                                           |
+| R6  | Compounding drift+force wobble                                                                                            | L    | FIXED: drift gated on done()                                                                                                                                                      |
+| R7  | runToCompletion freeze pause noticeable on slow hardware                                                                  | L    | maxTicksOnFreeze=80 caps at ~400ms; sub-perceptual on typical hardware; first-unfreeze finishes the remaining settle naturally                                                    |
+| R8  | populate >400ms blocks main thread                                                                                        | M    | AC17 enforces; if exceeded, plan commits to `queueMicrotask(() => this.forceLayout = buildForceLayout(...))` after populate returns; force-tick skips first frame until init done |
 
 ## Out of scope (named, deferred)
 
@@ -535,6 +556,7 @@ Covered in S3 above.
 ## Rollback
 
 Single PR, revertible:
+
 - Revert → forceLayout.ts removed; scene.populate signature reverts (drops adjacency arg); scene.animate's force-tick branch removed; scene.populate restores `y = pos[1]*SPREAD*0.5 + layerY + jitter`; setReducedMotion drops runToCompletion call; useCanvasEngine drops adjacency useMemo + adjacency return; LivingMap restores its own buildAdjacency useMemo; BottomBar drops forceSettling prop/clause.
 - No data migration; pure positioning + ergonomics change.
 

@@ -10,8 +10,8 @@
  * build-log warning so a persistently-failing fetch is noticed, not silently shipped.
  */
 
-const REPO_API = 'https://api.github.com/repos/kitfunso/hippo-memory';
-const NPM_API = 'https://api.npmjs.org/downloads/point/last-month/hippo-memory';
+const REPO_API = "https://api.github.com/repos/jeremiasaguero0322/hippo-memory";
+const NPM_API = "https://api.npmjs.org/downloads/point/last-month/hippo-memory";
 
 // Last-known values (2026-06-02), used only when a fetch fails.
 const FALLBACK = { stars: 679, downloads: 9858 } as const;
@@ -25,11 +25,17 @@ export interface Stats {
 
 let cache: Promise<Stats> | null = null;
 
-async function fetchJson(url: string, ms = 3000): Promise<Record<string, unknown>> {
+async function fetchJson(
+  url: string,
+  ms = 3000,
+): Promise<Record<string, unknown>> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
-    const res = await fetch(url, { signal: controller.signal, headers: { Accept: 'application/json' } });
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return (await res.json()) as Record<string, unknown>;
   } finally {
@@ -39,8 +45,9 @@ async function fetchJson(url: string, ms = 3000): Promise<Record<string, unknown
 
 /** 9858 -> "9.9k", 679 -> "679", 1200000 -> "1.2M". */
 function compact(n: number): string {
-  if (n >= 1_000_000) return (n / 1_000_000).toFixed(1).replace(/\.0$/, '') + 'M';
-  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, '') + 'k';
+  if (n >= 1_000_000)
+    return (n / 1_000_000).toFixed(1).replace(/\.0$/, "") + "M";
+  if (n >= 1000) return (n / 1000).toFixed(1).replace(/\.0$/, "") + "k";
   return String(n);
 }
 
@@ -52,21 +59,32 @@ export function getStats(): Promise<Stats> {
 
     try {
       const gh = await fetchJson(REPO_API);
-      if (typeof gh.stargazers_count === 'number') stars = gh.stargazers_count;
-      else throw new Error('no stargazers_count');
+      if (typeof gh.stargazers_count === "number") stars = gh.stargazers_count;
+      else throw new Error("no stargazers_count");
     } catch (err) {
-      console.warn(`[stats] GitHub stars fetch failed, using fallback ${FALLBACK.stars}:`, String(err));
+      console.warn(
+        `[stats] GitHub stars fetch failed, using fallback ${FALLBACK.stars}:`,
+        String(err),
+      );
     }
 
     try {
       const npm = await fetchJson(NPM_API);
-      if (typeof npm.downloads === 'number') downloads = npm.downloads;
-      else throw new Error('no downloads');
+      if (typeof npm.downloads === "number") downloads = npm.downloads;
+      else throw new Error("no downloads");
     } catch (err) {
-      console.warn(`[stats] npm downloads fetch failed, using fallback ${FALLBACK.downloads}:`, String(err));
+      console.warn(
+        `[stats] npm downloads fetch failed, using fallback ${FALLBACK.downloads}:`,
+        String(err),
+      );
     }
 
-    return { stars, downloads, starsLabel: compact(stars), downloadsLabel: compact(downloads) };
+    return {
+      stars,
+      downloads,
+      starsLabel: compact(stars),
+      downloadsLabel: compact(downloads),
+    };
   })();
   return cache;
 }

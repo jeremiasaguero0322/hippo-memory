@@ -3,14 +3,16 @@
 **Status:** Draft v3 (addressing R2 must-fix from plan-eng-critic + plan-design-critic)
 **Episode:** 01KSDY9X4SYYJV0DSN5NJ7GBVY
 **Branch:** feat-color-by-tag (off feat-fading-feature, rebases onto master when PR #60 lands)
-**Owner:** Claude (Keith review)
+**Owner:** Claude (Jeremias review)
 
 ## Changes from v2 (R2 must-fix incorporated)
 
 **Scope reduction:**
+
 - **Confidence mode DROPPED from v1.** plan-design-critic R2 caught that any confidence-mode palette would either collide with TAG_PALETTE hex values (the v2 mistake — 3 of 4 confidence colors duplicated tag colors) or fail mutual luminance contrast on parchment. Cleanly fixing requires a fresh design budget for a separate hue family. Confidence remains a FILTER (existing FilterPanel checkbox row); it just isn't a color view in v1. Deferred to v0.28 ticket. **Mode list: layer | tag | path** (3, down from 4).
 
 **Engineering (plan-eng-critic R2):**
+
 - **S4** — Parallel prop chains made explicit. `UseSceneOptions` interface gains `colorMode: ColorMode`. `DrawerProps`, `BottomBarProps`, `MemoryTooltipProps` all gain `colorMode` (and tooltip also gains `colorTag: string | null`). All call sites in `LivingMap.tsx` enumerated.
 - **S3 / S4** — Populate/setColorMode race fixed: `populate()` ends with a call to `this.setColorMode(this.currentColorMode, memories)`. Single source of truth — re-populate always re-applies the current mode. Eliminates effect-ordering hazard.
 - **S3** — Pseudocode names corrected: class is `BrainScene`, iteration is `for (const node of this.nodes)` (array, not Map).
@@ -18,6 +20,7 @@
 - **S8** — False "focusable proxy already exists" claim removed. Honest a11y story: tooltip is hover-only for v1 (existing limitation, not a regression); keyboard / color-blind users get the color-driving tag via the Drawer's new "tag" column (Drawer is keyboard-accessible from E5).
 
 **Design (plan-design-critic R2):**
+
 - **S2** — `#527e2e` (olive, 4.48:1 boundary) darkened to `#4d762a` (~5.0:1) for safety margin.
 - **S5** — ViewPanel position LOCKED: between "Selected memory" section and "Filters" header row in `Sidebar.tsx` (between L93-L96).
 - **S5** — 3 buttons (down from 4) fit 300px content area comfortably. Math: 300/3 = 100px per button > 66px needed for "confidence" (no longer a label anyway).
@@ -28,6 +31,7 @@
 ## Changes from v1 (R1 must-fix incorporated)
 
 Engineering (plan-eng-critic R1):
+
 - **S1+S4** — App.tsx `resetFilters` explicitly preserves `colorMode` alongside `frozen`.
 - **S3** — Tendril rebuild SKIPPED on mode change (tendrils retain their layer-color midpoint — see Open Q1 resolution). Removes the need for `rebuildTendrils()`/`clearTendrils()` entirely.
 - **S4** — Path corrected: `ui/src/views/LivingMap/useCanvasEngine.ts` (not `ui/src/hooks/`).
@@ -37,6 +41,7 @@ Engineering (plan-eng-critic R1):
 - **S7** — `scene.test.ts` dropped from must-have; covered by manual visual smoke.
 
 Design (plan-design-critic R1):
+
 - **NEW S8** — A11y non-color channel: `MemoryTooltip` shows the color-driving tag; `Drawer` gains a "tag" column; tooltip works via focus (aria-describedby) not just hover.
 - **S6 (rewritten)** — Legend strategy LOCKED: **static layer legend retained always**; active color mode shown as a compact chip directly below the segmented radio control. Dynamic legend deferred to v0.28.
 - **S5 (rewritten)** — Control moved out of FilterPanel into a new **"View"** section in `Sidebar.tsx` ABOVE the existing "Filters" header. Control is a **segmented radio group** (4 buttons), not a native `<select>`. OS-chrome popup risk eliminated.
@@ -52,6 +57,7 @@ Design (plan-design-critic R1):
 `recall` against the current dashboard: 1373 memories, 1232 episodic. The only color axis is layer, so 90% of the canvas renders as one blue blob. Tag dimension (156 unique tags, top-12 covers ~70% of memories) is sitting in the data unused.
 
 This is E1 of 4 in the Obsidian-inspired stack picked 2026-05-24:
+
 1. **E1 (this plan)** — tag-based coloring + per-tag palette
 2. E2 — real edges from `parents`/`conflicts_with`/shared-tags
 3. E3 — local graph view (N-hop from selected, needs E2)
@@ -63,11 +69,11 @@ E1 ships first because it's orthogonal to layout and edges, and the most direct 
 
 Add a "Color by" segmented radio in a new `View` section of the Sidebar with 3 modes:
 
-| Mode | Source | Palette |
-|---|---|---|
-| `layer` (default) | `memory.layer` | LAYER_COLORS (existing, 3 colors) |
-| `tag` | shortest non-`path:*` tag (alpha tiebreak), fallback grey | 10-color parchment-tuned stable palette |
-| `path` | shortest `path:*` tag (alpha tiebreak), fallback grey | 8-color sub-palette |
+| Mode              | Source                                                    | Palette                                 |
+| ----------------- | --------------------------------------------------------- | --------------------------------------- |
+| `layer` (default) | `memory.layer`                                            | LAYER_COLORS (existing, 3 colors)       |
+| `tag`             | shortest non-`path:*` tag (alpha tiebreak), fallback grey | 10-color parchment-tuned stable palette |
+| `path`            | shortest `path:*` tag (alpha tiebreak), fallback grey     | 8-color sub-palette                     |
 
 Switching modes recolors nodes in-place. **Tendrils are NOT recolored** (layer-color midpoint kept; documented). No filter change, no layout change.
 
@@ -91,6 +97,7 @@ conflicts > 0: 0%  (drives E2 scope, not E1)
 ```
 
 Decisions driven by this data:
+
 1. Tag namespaces are real → `path` is its own mode (separate palette).
 2. `trace` (4 memories) has no LAYER_COLORS entry — out of scope, separate ticket.
 3. `buffer` (0 memories) — type kept, palette entry kept.
@@ -153,15 +160,29 @@ import type { ColorMode } from "../state/filterState.js";
  * computed values, not hand-eyeballed.)
  */
 export const TAG_PALETTE: readonly string[] = [
-  "#1e5a7d", "#2d5e2b", "#6b2876", "#155a5a", "#8a4d2e",
-  "#6f4f1f", "#2d4d6b", "#4d762a", "#7f4848", "#4a4a72",
+  "#1e5a7d",
+  "#2d5e2b",
+  "#6b2876",
+  "#155a5a",
+  "#8a4d2e",
+  "#6f4f1f",
+  "#2d4d6b",
+  "#4d762a",
+  "#7f4848",
+  "#4a4a72",
 ] as const;
 
 /** Path-mode sub-palette (8 colors, subset of TAG_PALETTE chosen for
  * project-grouping legibility — bluer/cooler so paths read as a family). */
 export const PATH_PALETTE: readonly string[] = [
-  "#1e5a7d", "#155a5a", "#2d4d6b", "#4a4a72",
-  "#6b2876", "#2d5e2b", "#4d762a", "#7f4848",
+  "#1e5a7d",
+  "#155a5a",
+  "#2d4d6b",
+  "#4a4a72",
+  "#6b2876",
+  "#2d5e2b",
+  "#4d762a",
+  "#7f4848",
 ] as const;
 // (Note: #527e2e in v2 → #4d762a in v3 in both TAG_PALETTE and PATH_PALETTE
 // for AA contrast safety margin — design-critic R3 LOW catch.)
@@ -176,7 +197,9 @@ export const TAG_FALLBACK_COLOR = "#6a6a6a";
 
 /** Stable FNV-1a hash → palette index. Same tag always gets same color
  * across sessions. Linear-probe disambiguation on collision (tested). */
-function fnv1aHash(s: string): number { /* deterministic 32-bit FNV-1a */ }
+function fnv1aHash(s: string): number {
+  /* deterministic 32-bit FNV-1a */
+}
 
 /** Options for buildPalette. */
 export interface PaletteOpts {
@@ -197,7 +220,9 @@ export interface PaletteOpts {
 export function buildPalette(
   memories: readonly Memory[],
   opts: PaletteOpts,
-): Map<string, string> { /* count tags meeting include/exclude → top-N → hash-stable assign with linear-probe on collision */ }
+): Map<string, string> {
+  /* count tags meeting include/exclude → top-N → hash-stable assign with linear-probe on collision */
+}
 
 /**
  * Pick the color-driving tag for a memory under a given mode.
@@ -207,7 +232,9 @@ export function buildPalette(
 export function pickColorTag(
   memory: Memory,
   mode: "tag" | "path",
-): string | null { /* filter tags by mode (exclude/include path:), sort by (length, alpha), return first */ }
+): string | null {
+  /* filter tags by mode (exclude/include path:), sort by (length, alpha), return first */
+}
 
 /**
  * Color resolution for one memory + mode. Pure function.
@@ -217,7 +244,9 @@ export function resolveColor(
   mode: ColorMode,
   tagPalette: Map<string, string>,
   pathPalette: Map<string, string>,
-): string { /* dispatch on mode; layer=LAYER_COLORS, tag/path=pickColorTag then palette OR fallback */ }
+): string {
+  /* dispatch on mode; layer=LAYER_COLORS, tag/path=pickColorTag then palette OR fallback */
+}
 ```
 
 - `buildPalette` is **pure** + deterministic. Same input → same output across calls and sessions (FNV-1a hash + linear-probe collision resolution → identical assignments).
@@ -259,7 +288,12 @@ class BrainScene {
     }
     this.currentColorMode = mode;
     for (const node of this.nodes) {
-      const color = resolveColor(node.memory, mode, this.tagPalette, this.pathPalette);
+      const color = resolveColor(
+        node.memory,
+        mode,
+        this.tagPalette,
+        this.pathPalette,
+      );
       (node.mesh.material as THREE.MeshStandardMaterial).color.set(color);
       // Halo color (selection ring) tracks node color via shared material instance.
       // Tendrils NOT updated — see comment above.
@@ -306,19 +340,23 @@ Two independent paths to wire — one for the UI control (Sidebar chain), one fo
 **Chain B — Engine (App → LivingMap → useCanvasEngine → scene):**
 
 4. **`ui/src/views/LivingMap/useCanvasEngine.ts`** — extend `UseSceneOptions` interface:
+
    ```typescript
    export interface UseSceneOptions {
      memories: readonly Memory[];
      // ...existing fields...
-     colorMode: ColorMode;  // NEW
+     colorMode: ColorMode; // NEW
    }
    ```
+
    Add a `useEffect` (declared AFTER populate's effect so it runs second on re-render):
+
    ```typescript
    useEffect(() => {
      scene?.setColorMode(filterState.colorMode, memories);
    }, [filterState.colorMode, scene, memories]);
    ```
+
    Note: populate's internal setColorMode call (S3) makes this effect mostly redundant on memory-refresh — it remains for the case where ONLY colorMode changes (user clicks ViewPanel) without memories changing.
 
 5. **`ui/src/components/FilterPanel.tsx`** — UNCHANGED (color control lives in ViewPanel per S5).
@@ -346,9 +384,13 @@ interface ViewPanelProps {
 }
 
 const COLOR_MODES: Array<{ key: ColorMode; label: string; aria: string }> = [
-  { key: "layer", label: "layer", aria: "Color nodes by layer (buffer, episodic, semantic)" },
-  { key: "tag",   label: "tag",   aria: "Color nodes by top topic tags" },
-  { key: "path",  label: "path",  aria: "Color nodes by project path" },
+  {
+    key: "layer",
+    label: "layer",
+    aria: "Color nodes by layer (buffer, episodic, semantic)",
+  },
+  { key: "tag", label: "tag", aria: "Color nodes by top topic tags" },
+  { key: "path", label: "path", aria: "Color nodes by project path" },
 ];
 
 export function ViewPanel({ filterState, setColorMode }: ViewPanelProps) {
@@ -425,7 +467,8 @@ const segmentBtn = {
   padding: "5px 8px",
   borderRadius: 3,
   cursor: "pointer",
-  transition: "color 150ms ease, border-color 150ms ease, background 150ms ease",
+  transition:
+    "color 150ms ease, border-color 150ms ease, background 150ms ease",
   border: "1px solid",
 };
 ```
@@ -492,37 +535,37 @@ This is a 5-line edit (interface + prop wiring + conditional template literal), 
 
 ## Acceptance criteria
 
-| # | Criterion | Verifies |
-|---|---|---|
-| AC1 | Sidebar shows "View" section between "Selected memory" and "Filters" with 3-button segmented radio | S5 |
-| AC2 | Default mode `layer` reproduces current render exactly (visual no-op for default) | back-compat |
-| AC3 | Selecting any non-default mode recolors all 1373 nodes within 10ms (measured); tendrils NOT recolored (documented) | S2, S3, perf |
-| AC4 | `tag` mode: no two top-10 tags share a color (linear-probe collision-free) | S2 |
-| AC5 | `path` mode applies distinct palette to `path:*`-tagged memories; non-path get TAG_FALLBACK_COLOR | S2 |
-| AC6 | Reload page → same tag → same color (hash-stable) | S2 |
-| AC7 | Selection halo, hover emphasis, fading rings all work in every mode | regression |
-| AC8 | `colorMode` is NOT in `isFilterActive`; toggling does not show filter-active UI | semantic correctness |
-| AC9 | `resetFilters` preserves `colorMode` (App.tsx test) | UX |
-| AC10 | Every TAG_PALETTE **and PATH_PALETTE** color has >= 4.5:1 contrast vs COLOR_MAP_BG (computed assertion) | a11y / palette |
-| AC11 | MemoryTooltip shows color-driving tag in tag/path modes when hovered | a11y |
-| AC12 | Drawer "tag" column appears in tag/path modes, hidden in layer mode (column header not shown) | a11y |
-| AC13 | BottomBar affordance key shows `color: <mode>` when non-layer | discoverability |
-| AC14 | Visual smoke pass: 3 modes × screenshot in PR | review |
-| AC15 | populate() re-applies current colorMode at tail; refreshing memories does NOT flash layer colors when user is in tag/path mode | race-fix |
-| AC16 | No test regressions: full `ui/` vitest run green | regression |
+| #    | Criterion                                                                                                                      | Verifies             |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------- |
+| AC1  | Sidebar shows "View" section between "Selected memory" and "Filters" with 3-button segmented radio                             | S5                   |
+| AC2  | Default mode `layer` reproduces current render exactly (visual no-op for default)                                              | back-compat          |
+| AC3  | Selecting any non-default mode recolors all 1373 nodes within 10ms (measured); tendrils NOT recolored (documented)             | S2, S3, perf         |
+| AC4  | `tag` mode: no two top-10 tags share a color (linear-probe collision-free)                                                     | S2                   |
+| AC5  | `path` mode applies distinct palette to `path:*`-tagged memories; non-path get TAG_FALLBACK_COLOR                              | S2                   |
+| AC6  | Reload page → same tag → same color (hash-stable)                                                                              | S2                   |
+| AC7  | Selection halo, hover emphasis, fading rings all work in every mode                                                            | regression           |
+| AC8  | `colorMode` is NOT in `isFilterActive`; toggling does not show filter-active UI                                                | semantic correctness |
+| AC9  | `resetFilters` preserves `colorMode` (App.tsx test)                                                                            | UX                   |
+| AC10 | Every TAG_PALETTE **and PATH_PALETTE** color has >= 4.5:1 contrast vs COLOR_MAP_BG (computed assertion)                        | a11y / palette       |
+| AC11 | MemoryTooltip shows color-driving tag in tag/path modes when hovered                                                           | a11y                 |
+| AC12 | Drawer "tag" column appears in tag/path modes, hidden in layer mode (column header not shown)                                  | a11y                 |
+| AC13 | BottomBar affordance key shows `color: <mode>` when non-layer                                                                  | discoverability      |
+| AC14 | Visual smoke pass: 3 modes × screenshot in PR                                                                                  | review               |
+| AC15 | populate() re-applies current colorMode at tail; refreshing memories does NOT flash layer colors when user is in tag/path mode | race-fix             |
+| AC16 | No test regressions: full `ui/` vitest run green                                                                               | regression           |
 
 ## Risks (revised)
 
-| # | Risk | Lik. | Mitigation |
-|---|---|---|---|
-| R1 | 1373-memory recolor still too slow | L | Skip-tendrils removes biggest cost; ~10ms target measured baseline. If exceeded, batch into rAF only then. |
-| R2 | Hash collision in top-N | VL | Linear-probe disambiguation; unit test enforces no-dup in top-N. |
-| R3 | Tag color of a memory's "shortest tag" picks something non-representative | M | Document the rule in the tooltip ("color from tag: X"). User sees what's driving the color. Add follow-up ticket to make this user-controllable if it's a problem. |
-| R4 | TAG_FALLBACK_COLOR dark grey clashes with selection halo in some layouts | L | Halo is rust accent (high luminance contrast vs dark grey). Visual smoke verifies. |
-| R5 | Static layer legend feels "stale" when mode != layer | M | Active-mode chip (S6) explicitly names the current mode. Users learn quickly. |
-| R6 | colorMode lost on page refresh | L | Out of scope v1; v0.28 localStorage persistence ticket. |
-| R7 | Confidence categorical colors don't convey ordinality | L | Radio control left-to-right ordering communicates rank visually; tooltip text confirms. |
-| R8 | Drawer "tag" column takes too much width | L | 80px cap with truncation; layout test verifies horizontal scroll doesn't appear. |
+| #   | Risk                                                                      | Lik. | Mitigation                                                                                                                                                         |
+| --- | ------------------------------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| R1  | 1373-memory recolor still too slow                                        | L    | Skip-tendrils removes biggest cost; ~10ms target measured baseline. If exceeded, batch into rAF only then.                                                         |
+| R2  | Hash collision in top-N                                                   | VL   | Linear-probe disambiguation; unit test enforces no-dup in top-N.                                                                                                   |
+| R3  | Tag color of a memory's "shortest tag" picks something non-representative | M    | Document the rule in the tooltip ("color from tag: X"). User sees what's driving the color. Add follow-up ticket to make this user-controllable if it's a problem. |
+| R4  | TAG_FALLBACK_COLOR dark grey clashes with selection halo in some layouts  | L    | Halo is rust accent (high luminance contrast vs dark grey). Visual smoke verifies.                                                                                 |
+| R5  | Static layer legend feels "stale" when mode != layer                      | M    | Active-mode chip (S6) explicitly names the current mode. Users learn quickly.                                                                                      |
+| R6  | colorMode lost on page refresh                                            | L    | Out of scope v1; v0.28 localStorage persistence ticket.                                                                                                            |
+| R7  | Confidence categorical colors don't convey ordinality                     | L    | Radio control left-to-right ordering communicates rank visually; tooltip text confirms.                                                                            |
+| R8  | Drawer "tag" column takes too much width                                  | L    | 80px cap with truncation; layout test verifies horizontal scroll doesn't appear.                                                                                   |
 
 ## Out of scope (named, deferred to separate tickets)
 
@@ -540,6 +583,7 @@ This is a 5-line edit (interface + prop wiring + conditional template literal), 
 ## Rollback
 
 Single PR, fully revertible:
+
 - Revert → `colorMode` field disappears, components return to layer-only rendering, no data loss.
 - If palette colors feel off: keep PR, follow-up tweaks TAG_PALETTE / PATH_PALETTE hex values.
 - If A11y additions cause Drawer layout issues: gate the "tag" column behind a feature flag, ship coloring without it (acceptable downgrade).
